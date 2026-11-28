@@ -1799,6 +1799,41 @@
     daily: "TSI PortaCount operating manual (daily checks: particle check, then zero check with the HEPA/zero filter fitted), done once each day before the first fit test",
     passLevel: "Pass level: 100 for a half-mask (elastomeric or filtering facepiece), 500 for a full-facepiece (Part I.C.3)"
   };
+  /* v48.19: "Stuck? Watch how" links. One config object: replace the entries below (or set envssFit.FIT_HELP at runtime) to point at
+     ENVSS's own videos later. Official TSI links for now. Links open in a new tab and never block the app. */
+  const FIT_HELP = {
+    note: "Official TSI videos (open in a new tab).",
+    steps: {
+      portacount: [
+        { label: "TSI resources: Set Up", url: "https://tsi.com/learn/portacount-fit-testing-videos-resources" },
+        { label: "TSI 8040/8048 playlist", url: "https://www.youtube.com/playlist?list=PLhVqGWPimcyl96eMMdm2bPwAjXOVjChbn" }
+      ],
+      daily: [
+        { label: "TSI resources: Daily Check", url: "https://tsi.com/learn/portacount-fit-testing-videos-resources" },
+        { label: "TSI 8040/8048 playlist", url: "https://www.youtube.com/playlist?list=PLhVqGWPimcyl96eMMdm2bPwAjXOVjChbn" }
+      ],
+      person: [
+        { label: "TSI resources: Mask Prep, FitCheck and a failed test", url: "https://tsi.com/learn/portacount-fit-testing-videos-resources" },
+        { label: "TSI video", url: "https://www.youtube.com/watch?v=TtitRvSfrEA" }
+      ]
+    }
+  };
+  function helpLinksHtml(key) {
+    const list = (FIT_HELP.steps && FIT_HELP.steps[key]) || [];
+    if (!list.length) return "";
+    return "<p class=\"help fit-help-links\" data-help=\"" + esc(key) + "\">Stuck? Watch how: "
+      + list.map(function (l) { return "<a href=\"" + esc(l.url) + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + esc(l.label) + "</a>"; }).join(" · ")
+      + " <span class=\"fit-offline\"" + (isOffline() ? "" : " hidden") + ">(needs internet)</span></p>";
+  }
+  function syncOfflineNotes() {
+    const off = isOffline();
+    document.querySelectorAll(".fit-offline").forEach(function (e) { e.hidden = !off; });
+  }
+  if (typeof window !== "undefined" && window.addEventListener && !window.__fitOfflineNote) {
+    window.__fitOfflineNote = true;
+    window.addEventListener("online", syncOfflineNotes);
+    window.addEventListener("offline", syncOfflineNotes);
+  }
   function walkState(ev) {
     const reps = reportsOf(ev.id);
     const inst = ev.fitInstrument && ev.fitInstrument.serial ? ev.fitInstrument : null;
@@ -1833,7 +1868,7 @@
     return "<div class=\"card fit-walk\" id=\"fitWalk\">"
       + "<ol class=\"fit-steps\" aria-label=\"Fit test steps\">" + items + "</ol>"
       + "<div class=\"fit-next\" id=\"fitNext\"><strong>" + esc(nx.head) + "</strong><p>" + esc(nx.body) + "</p>"
-      + (nx.cite ? "<p class=\"help\" id=\"fitCite\">" + esc(nx.cite) + "</p>" : "") + "</div></div>";
+      + (nx.cite ? "<p class=\"help\" id=\"fitCite\">" + esc(nx.cite) + "</p>" : "") + helpLinksHtml(["portacount", "daily", "person"][w.cur] || "") + "</div></div>";
   }
   /* The per-person strip on the confirm and sign screens: photo/manual > confirm and checks > sign. */
   function personWalkHtml(n, nextText) {
@@ -1843,7 +1878,7 @@
         const cls = i + 1 < n ? "done" : (i + 1 === n ? "cur" : "todo");
         return "<li class=\"" + cls + "\"><span class=\"fit-step-n\">" + (i + 1 < n ? "✓" : (i + 1)) + "</span><span class=\"fit-step-t\">" + esc(x) + "</span></li>";
       }).join("") + "</ol>"
-      + "<div class=\"fit-next\" id=\"fitPersonNext\"><strong>Next:</strong> " + esc(nextText) + "</div></div>";
+      + "<div class=\"fit-next\" id=\"fitPersonNext\"><strong>Next:</strong> " + esc(nextText) + "</div>" + helpLinksHtml("person") + "</div>";
   }
   function protocolNote(rep) {
     const k = protocolKind(rep && rep.protocol);
@@ -1877,6 +1912,7 @@
       + typedHtml
       + "<p class=\"fit-inst-line\" id=\"fitInstLine\">" + (inst && inst.serial ? esc(instLine(inst)) : "") + "</p>"
       + "<p class=\"fit-chk " + stt.cls + "\" id=\"fitInstStatus\">" + esc(stt.text) + "</p>"
+      + helpLinksHtml("portacount")
       + "</div>";
   }
   function dailySummaryText(rec) {
@@ -1908,6 +1944,7 @@
       + "<p class=\"help\">Once each day before the first fit test: the zero check with the HEPA filter fitted, and the particle count check (required on every PortaCount). Record both here. The check passes only if both pass. Method: TSI PortaCount operating manual daily checks.</p>"
       + status
       + "<button type=\"button\" class=\"btn mid\" id=\"fitDailyOpen\">Record daily check</button>"
+      + helpLinksHtml("daily")
       + hist + "</div>";
   }
   function newDailyDraft(ev) {
@@ -1925,6 +1962,7 @@
       + "<button class=\"btn ghost back-ctl\" id=\"fitDailyBack\">← " + esc(ev.code) + "</button>"
       + "<h2 class=\"brand-type\" style=\"color:var(--navy)\">Step 2 · PortaCount daily check</h2>"
       + "<div class=\"fit-next\" id=\"fitDailyNext\"><strong>Next:</strong> save the check, then go back and start step 3 (fit test each person). Method: " + esc(CITE.daily) + ". " + esc(CITE.cnc) + ".</div>"
+      + helpLinksHtml("daily")
       + "<p class=\"help\">" + esc(instLabel(inst)) + " · " + esc(dmy(d.date)) + "</p>"
       + "<div class=\"card\">"
       + "<label>Time<input id=\"fitDailyTime\" type=\"time\" value=\"" + esc(d.time) + "\"></label>"
@@ -2296,6 +2334,7 @@
       + dailyCardHtml(ev)
       + "<h3 class=\"brand-type\" id=\"fitStep3\" style=\"margin:14px 0 2px\">Step 3 · Fit test each person</h3>"
       + "<p class=\"help\">For each person: photograph the printout (or enter it manually), check the fields and the Checks panel, then the person signs. Protocol: " + esc(CITE.ffr) + " or " + esc(CITE.elast) + ".</p>"
+      + helpLinksHtml("person")
       + "<div class=\"fit-actions\" id=\"fitEventActions\">"
       + "<div class=\"fit-action\"><button type=\"button\" class=\"btn mid\" id=\"fitAddReport\">Add individual report</button>"
       + "<p class=\"help fit-action-help\">Photograph the PortaCount printout. The app reads the fields, then you check them and the person who was tested signs.</p></div>"
@@ -3595,6 +3634,7 @@
       + ".fit-steps li{flex:1 1 70px;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#1B2547;color:#9AA7CF;font-size:13px;font-weight:700}"
       + ".fit-steps li.cur{background:#F0801E;color:#fff}.fit-steps li.done{background:#12301F;color:#B8F0CC}"
       + ".fit-step-n{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18)}"
+      + ".fit-help-links{margin:6px 0 0}.fit-help-links a{color:#9CC4FF;font-weight:700}.fit-offline{color:#FFE9A8;font-weight:700}"
       + ".fit-next{font-size:14px;line-height:1.4}.fit-next p{margin:4px 0 0}"
       + ".fit-card{margin:10px 0}.fit-card select,.fit-card input[type=date],.fit-card input,.fit-card textarea{width:100%;box-sizing:border-box}"
       + ".fit-inst-typed label,.fit-card label{display:block;margin:8px 0 0;font-weight:700}"
@@ -3630,7 +3670,7 @@
     api.blankReport = blankReport;
     api.reportLabel = reportLabel;
     api.isReportSigned = isReportSigned;
-    api.fitChecks = fitChecks; api.gateReport = gateReport; api.dailyStatus = dailyStatus; api.portaList = portaList; api.dailyHostById = dailyHostById; api.loadPortaList = loadPortaList; api.instStatus = instStatus; api.PROTOCOLS = PROTOCOLS; api.snapOf = snapOf; api.sha256Hex = sha256Hex;
+    api.FIT_HELP = FIT_HELP; api.helpLinksHtml = helpLinksHtml; api.fitChecks = fitChecks; api.gateReport = gateReport; api.dailyStatus = dailyStatus; api.portaList = portaList; api.dailyHostById = dailyHostById; api.loadPortaList = loadPortaList; api.instStatus = instStatus; api.PROTOCOLS = PROTOCOLS; api.snapOf = snapOf; api.sha256Hex = sha256Hex;
     api.runOcr = runOcr;
     api.deviceRead = deviceRead;
     api.deviceOcrReady = deviceOcrReady;

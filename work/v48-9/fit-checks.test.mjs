@@ -2,6 +2,7 @@
    Usage: ROOT=/workspace/envss-v4819-fit-help node work/v48-9/fit-checks.test.mjs [pixel7|chromebook] */
 import fs from "fs"; import path from "path"; import { execSync } from "child_process";
 import { serve, launch, VIEWPORTS, mockSupabase, sleep, SESSION, root as REPO } from "./harness.mjs";
+const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), "fit-fixtures");
 const OUT = process.env.OUT || "/tmp/fit-checks"; fs.mkdirSync(OUT, { recursive: true });
 const SHOTS = "/workspace/guard-shots/v4819"; fs.mkdirSync(SHOTS, { recursive: true });
 const results = [];
@@ -251,7 +252,7 @@ async function ui(vp) {
   await click(page, "#fitDailyOpen"); await sleep(300);
   await setSel(page, "fitDailyZero", "pass"); await setSel(page, "fitDailyPart", "pass");
   await page.evaluate(() => { const e = document.getElementById("fitDailyZeroReading"); e.value = "0"; });
-  const inp = await page.$("#fitDailyPhotoInput"); await inp.uploadFile("/tmp/daily1.jpg"); await sleep(1200);
+  const inp = await page.$("#fitDailyPhotoInput"); await inp.uploadFile(FIX + "/daily1.jpg"); await sleep(1200);
   const withPhoto = await page.evaluate(() => ({ img: !!document.getElementById("fitDailyPhotoImg") || !!document.querySelector("#fitDailyPhotoWrap img, #fitDailyPhotoWrap div"), refs: Object.keys(view.fitDailyDraft.photoRefs || {}).length, photo: view.fitDailyDraft.photo, keep: document.getElementById("fitDailyZeroReading").value }));
   check(`[${vp}] daily photo attaches to the draft through the photo queue and keeps typed values`, withPhoto.refs === 1 && /^envss-photo:/.test(withPhoto.photo) && withPhoto.keep === "0", JSON.stringify(withPhoto));
   page.dialogs.length = 0;
@@ -350,7 +351,7 @@ async function photoFlow(vp) {
   const list = await page.evaluate(() => [...document.querySelectorAll("#fitInstSel option")].map(o => o.textContent));
   check(`[${vp}] live view v_field_portacounts replaces the seed (decommissioned left out)`, list.length === 3 && list.some(o => /9999999999/.test(o)) && !list.some(o => /8048203606/.test(o)), JSON.stringify(list));
   /* photo with OCR */
-  const inp = await page.$("#fitNewPhoto"); await inp.uploadFile("/tmp/dup1.jpg");
+  const inp = await page.$("#fitNewPhoto"); await inp.uploadFile(FIX + "/dup1.jpg");
   for (let i = 0; i < 30 && !(await page.evaluate(() => !!document.getElementById("fitConfirm"))); i++) await sleep(400);
   await sleep(500);
   const read = await page.evaluate(() => { const r = db.fitReports[0]; return { snap: !!r.ocrSnap, last: r.ocrSnap && r.ocrSnap.lastName, ff: r.ocrSnap && r.ocrSnap.overallFf, ex: r.ocrSnap && r.ocrSnap.exercises.length, hash: (r.photoHash || "").length, src: r.ocrSource, panel: document.getElementById("fitChecks").innerText }; });
@@ -381,7 +382,7 @@ async function photoFlow(vp) {
   check(`[${vp}] with the date change acknowledged (event-day warn) the report continues and the summary is flagged to the office`, page.dialogs.length === 0 && afterReason.daily && afterReason.checks && afterReason.checks.flagged && /Test was the day before/.test(afterReason.checks.reason), JSON.stringify(afterReason) + page.dialogs.join("|"));
   /* second report from the same photo file: duplicate */
   await page.evaluate(() => { view.fitScreen = ""; openEvent("eFit"); }); await sleep(400);
-  const inp2 = await page.$("#fitNewPhoto"); await inp2.uploadFile("/tmp/dup1.jpg");
+  const inp2 = await page.$("#fitNewPhoto"); await inp2.uploadFile(FIX + "/dup1.jpg");
   for (let i = 0; i < 30 && !(await page.evaluate(() => db.fitReports.length === 2 && !!document.getElementById("fitConfirm"))); i++) await sleep(400);
   await sleep(500);
   const dup = await page.evaluate(() => document.getElementById("fitChecks").innerText);
@@ -391,9 +392,61 @@ async function photoFlow(vp) {
   await page.close();
 }
 
+/* ---------- 4. "Stuck? Watch how" links ---------- */
+async function helpLinks(vp) {
+  const page = await boot(vp);
+  const PAGE = "https://tsi.com/learn/portacount-fit-testing-videos-resources", LIST = "https://www.youtube.com/playlist?list=PLhVqGWPimcyl96eMMdm2bPwAjXOVjChbn", VID = "https://www.youtube.com/watch?v=TtitRvSfrEA";
+  const links = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s + " a")].map(a => ({ href: a.href, target: a.target, rel: a.rel, text: a.textContent })), sel);
+  const okSet = (ls, hrefs) => hrefs.every(h => ls.some(l => l.href === h && l.target === "_blank" && /noopener/.test(l.rel))) ;
+  await page.evaluate(() => openEvent("eFit")); await sleep(500);
+  const walk1 = await links(page, "#fitNext .fit-help-links"), inst = await links(page, "#fitInstCard .fit-help-links"), daily = await links(page, "#fitDailyCard .fit-help-links");
+  const step3 = await page.evaluate(() => [...document.querySelectorAll("#fitStep3 ~ .fit-help-links a")].map(a => ({ href: a.href, target: a.target, rel: a.rel })));
+  const lead = await page.evaluate(() => (document.querySelector("#fitNext .fit-help-links") || {}).innerText || "");
+  check(`[${vp}] step 1 and 2 help: PortaCount card links to TSI Set Up page + 8040/8048 playlist, daily card to Daily Check page + playlist, all new-tab`, /^Stuck\? Watch how/.test(lead) && okSet(inst, [PAGE, LIST]) && okSet(daily, [PAGE, LIST]) && okSet(walk1, [PAGE, LIST]) && /Set Up/.test(inst[0].text) && /Daily Check/.test(daily[0].text), JSON.stringify({ lead, inst, daily }));
+  check(`[${vp}] step 3 (each person) help: TSI page (Mask Prep, FitCheck/failed test) + TSI video TtitRvSfrEA`, okSet(step3, [PAGE, VID]), JSON.stringify(step3));
+  await page.screenshot({ path: path.join(SHOTS, `fit2-${vp}-help-links.png`), fullPage: false });
+  /* walkthrough link follows the current step */
+  await page.evaluate((INST, D) => { const ev = eventById("eFit"); ev.fitInstrument = INST; ev.fitDaily = { [new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth" }).format(new Date())]: { "8048192704": [Object.assign({}, D, { date: new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth" }).format(new Date()) })] } }; render(); }, INST, DAILY({ eventId: "eFit" })); await sleep(300);
+  const walk3 = await links(page, "#fitNext .fit-help-links");
+  check(`[${vp}] when step 3 is current the walkthrough box offers the per-person links`, okSet(walk3, [PAGE, VID]), JSON.stringify(walk3));
+  /* confirm, sign and daily screens */
+  await page.evaluate(() => { const ev = eventById("eFit"); const r = envssFit.blankReport(ev); db.fitReports.push(r); persist(); view.page = "event"; view.eventId = "eFit"; view.fitScreen = "confirm"; view.fitReportId = r.id; render(); }); await sleep(400);
+  const conf = await links(page, "#fitPersonWalk .fit-help-links");
+  await page.evaluate(() => { view.fitScreen = "sign"; render(); }); await sleep(300);
+  const sgn = await links(page, "#fitPersonWalk .fit-help-links");
+  await page.evaluate(() => { db.fitReports = []; view.fitScreen = ""; view.fitDailyDraft = { id: "dcx", eventId: "eFit", projectId: "p489", date: "2026-11-25", time: "09:00", zeroRes: "", zeroReading: "", partRes: "", partReading: "", note: "", photoRefs: {}, photo: "" }; view.fitScreen = "daily"; render(); }); await sleep(300);
+  const dl = await links(page, "#fitDaily .fit-help-links");
+  check(`[${vp}] confirm and sign screens link to the per-person help; the daily check screen links to the daily-check help`, okSet(conf, [PAGE, VID]) && okSet(sgn, [PAGE, VID]) && okSet(dl, [PAGE, LIST]), JSON.stringify({ conf, sgn, dl }));
+  await page.evaluate(() => { view.fitDailyDraft = null; view.fitScreen = ""; render(); }); await sleep(300);
+  /* one config object */
+  await page.evaluate(() => { envssFit.FIT_HELP.steps.daily = [{ label: "ENVSS daily check video", url: "https://envss.example/daily-check" }]; render(); }); await sleep(300);
+  const swapped = await links(page, "#fitDailyCard .fit-help-links");
+  check(`[${vp}] links come from one config object (envssFit.FIT_HELP): replacing the daily entry changes the link`, swapped.length === 1 && swapped[0].href === "https://envss.example/daily-check" && /ENVSS daily check video/.test(swapped[0].text), JSON.stringify(swapped));
+  /* offline: note shows, links remain, nothing blocked */
+  await page.setOfflineMode(true); await sleep(300);
+  const off = await page.evaluate(() => {
+    let prevented = null; const h = e => { prevented = e.defaultPrevented; e.preventDefault(); }; document.addEventListener("click", h, true);
+    const a = document.querySelector("#fitInstCard .fit-help-links a");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true }); document.removeEventListener("click", h, true);
+    let pv = null; const h2 = e => { pv = e.defaultPrevented; e.preventDefault(); }; document.addEventListener("click", h2); a.dispatchEvent(click); document.removeEventListener("click", h2);
+    return { notes: [...document.querySelectorAll(".fit-offline")].map(e => ({ hidden: e.hidden, text: e.textContent })), linkStillThere: !!a, defaultPrevented: pv, btnDisabled: ["fitAddReport", "fitAddManual", "fitDailyOpen", "fitMarkComplete"].some(i => document.getElementById(i).disabled) };
+  });
+  check(`[${vp}] offline: "(needs internet)" shows beside the links, links stay clickable, no button is disabled`, off.notes.length >= 3 && off.notes.every(n => !n.hidden && /needs internet/.test(n.text)) && off.linkStillThere && off.defaultPrevented === false && !off.btnDisabled, JSON.stringify(off));
+  await page.evaluate(() => render()); await sleep(300);
+  const offRender = await page.evaluate(() => [...document.querySelectorAll(".fit-offline")].every(e => !e.hidden));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(SHOTS, `fit2-${vp}-help-links-offline.png`), fullPage: false });
+  await page.setOfflineMode(false); await sleep(300);
+  const on = await page.evaluate(() => [...document.querySelectorAll(".fit-offline")].every(e => e.hidden));
+  check(`[${vp}] back online the note hides again (also after a re-render while offline it was shown)`, on && offRender, JSON.stringify({ on, offRender }));
+  const pageErrs = page.errs.filter(e => !/Failed to load|ocr-fit-report|jszip|pdf-lib|ERR_INTERNET_DISCONNECTED/i.test(e));
+  check(`[${vp}] no unexpected page errors`, pageErrs.length === 0, pageErrs.join(" | "));
+  await page.close();
+}
+
 const vps = process.argv[2] ? [process.argv[2]] : ["pixel7", "chromebook"];
 for (const vp of vps) {
-  for (const f of [matrix, ui, photoFlow]) { try { await f(vp); } catch (e) { check(`[${vp}] ${f.name} threw`, false, e && e.stack || e); } }
+  for (const f of [matrix, ui, photoFlow, helpLinks]) { try { await f(vp); } catch (e) { check(`[${vp}] ${f.name} threw`, false, e && e.stack || e); } }
 }
 await browser.close(); server.close();
 fs.writeFileSync(path.join(OUT, "fit-checks-results.json"), JSON.stringify({ results, repo: REPO }, null, 2));
