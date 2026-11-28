@@ -45,7 +45,9 @@ function fixture() {
     projects: [{ id: "p489", number: "0019489", name: "v48.12 fit-test", source: "field", site: "Test site" }],
     events: [
       { id: "eH", projectId: "p489", code: "0019489-001", type: "hygiene", date: TODAY, stage: "planned", audit: [] },
-      { id: "eFit", projectId: "p489", code: "0019489-FIT-001", type: "fit", date: TODAY, stage: "planned", parentEventId: "eH", audit: [] }
+      { id: "eFit", projectId: "p489", code: "0019489-FIT-001", type: "fit", date: "2026-11-25", stage: "planned", parentEventId: "eH", audit: [],
+        fitInstrument: { id: "seed-8048192704", source: "seed", make: "TSI", model: "8048", serial: "8048192704", lastCal: "2026-11-02", due: "2027-11-02" },
+        fitDaily: { "2026-11-25": { "8048192704": [{ id: "dc1", eventId: "eFit", date: "2026-11-25", time: "09:30", serial: "8048192704", zero: { result: "pass", reading: "0" }, particle: { result: "pass", reading: "1050" }, result: "pass", photoRefs: { px: { field: "fitDaily" } }, photo: "", at: "2026-11-25T01:30:00Z" }] } } }
     ],
     trains: [
       { id: "h1", eventId: "eH", trainKind: "airborne_personal", mode: "personal", sampleNo: 1, pouch: "1", contaminantId: "INH", status: "prepped", person: { first: "Sam", last: "Tester" }, rpd: {}, audit: [] }
@@ -109,7 +111,7 @@ async function signPad(page, id) {
 async function addManual(page) {
   await page.evaluate(() => openEvent("eFit"));
   await sleep(400);
-  await page.click("#fitAddManual");
+  await page.evaluate(() => document.getElementById("fitAddManual").click());
   await sleep(400);
 }
 
@@ -172,6 +174,7 @@ async function run(vp) {
   check(`[${vp}] Create COC is blocked on a fit event`, page.dialogs.some(d => /do not have a laboratory COC/i.test(d)), page.dialogs.join(" | "));
 
   await addManual(page);
+  if (false) console.log("ERRS", page.errs.join(" | "), page.dialogs.join(" ; "), JSON.stringify(await page.evaluate(() => { try { return { screen: view.fitScreen, rid: view.fitReportId, n: db.fitReports.length, html: eventHtml().slice(0, 80) }; } catch (e) { return String(e && e.stack || e); } })));
   const confirm = await page.evaluate(() => ({
     screen: !!document.getElementById("fitConfirm"),
     retake: !!document.getElementById("fitRetake"),
@@ -197,6 +200,9 @@ async function run(vp) {
     if (r) {
       r.lastName = "Breed"; r.firstName = "John"; r.model = "Aura 9322A+";
       r.testDateDisplay = "25/11/2026"; r.result = "PASS"; r.passLevel = "100"; r.overallFf = "200+";
+      r.testDate = { raw: "25/11/2026", iso: "2026-11-25", display: "25/11/2026", displayDashed: "25-11-2026", flag: "" }; r.testTime = "10:45";
+      r.portaCountSn = "8048192704"; r.protocol = "OSHA FAST-FILTERING FACE";
+      r.exercises = ["BENDING OVER", "TALKING", "HEAD SIDE TO SIDE", "HEAD UP AND DOWN"].map(n => ({ exercise: n, duration: "30", fitFactorRaw: "200+", pass: "yes", fitFactor: { raw: "200+", value: 200, plus: true } }));
     }
     persist();
     view.fitScreen = ""; view.fitReportId = "";
@@ -219,6 +225,7 @@ async function run(vp) {
   await sleep(400);
   await page.evaluate(() => { const b = document.getElementById("fitToSign"); if (b) b.scrollIntoView({ block: "center" }); });
   await sleep(200);
+  await page.evaluate(() => { const a = document.getElementById("fitAck"); if (a) a.checked = true; });
   await page.evaluate(() => { const b = document.getElementById("fitToSign"); if (b) b.click(); });
   await sleep(600);
   const onSign = await page.evaluate(() => {

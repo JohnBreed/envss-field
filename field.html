@@ -5407,7 +5407,7 @@ followUpComplete = function (t) {
   }
   async function count() { try { pending = (await all()).filter(r => !r.uploaded && !r.removed).length; } catch (e) { pending = 0; } try { paintSyncBar(); } catch (e) {} return pending; }
   function markOnRecord(rec) {
-    const t = (db.trains || []).find(x => x.id === rec.trainId) || (db.fitReports || []).find(x => x.id === rec.trainId); if (!t) return;
+    const t = (db.trains || []).find(x => x.id === rec.trainId) || (db.fitReports || []).find(x => x.id === rec.trainId) || (window.envssFit && envssFit.dailyHostById ? envssFit.dailyHostById(rec.trainId) : null); if (!t) return;
     let hit = false;
     if (t.photoRefs && t.photoRefs[rec.pid]) { t.photoRefs[rec.pid].uploaded = true; hit = true; }
     ((t.dailyLog && t.dailyLog.photos) || []).forEach(p => { if (p && p.pid === rec.pid) { p.uploaded = true; hit = true; } });
@@ -9161,12 +9161,13 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     const ev = (t && eventOf(t.eventId)) || (fit && eventOf(fit.eventId || rec.eventId)) || (rec.eventId && eventOf(rec.eventId));
     const p = ev && project(ev.projectId);
     const job = jobNumberOf(p);
-    const type = fit ? "fit" : photoTypeOf(rec.field);
+    const daily = !fit && !t && window.envssFit && envssFit.dailyHostById ? envssFit.dailyHostById(rec.trainId) : null;   /* v48.19: PortaCount daily check photo */
+    const type = fit || daily ? "fit" : photoTypeOf(rec.field);
     const n = items.filter(x => x.sampleId === rec.trainId && x.photoType === type).length + 1;
     const noise = t ? isNoise(t) : false;
     const sampleNo = t ? sampleNoOf(t) : 0;
-    const fileName = fit && ev
-      ? (String(ev.code).replace(/[^\w.-]+/g, "_") + "_fit_photo_" + n + ".jpg")
+    const fileName = (fit || daily) && ev
+      ? (String(ev.code).replace(/[^\w.-]+/g, "_") + (daily ? "_portacount_daily_check_" : "_fit_photo_") + n + ".jpg")
       : envssPhotoFileName_(ev ? ev.code : "event", noise, sampleNo, type, n);
     const item = {
       id: "drv_" + rec.pid, sourceKey, kind: "photo", baseName: fileName, fileName,
