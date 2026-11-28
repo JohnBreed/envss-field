@@ -127,6 +127,7 @@ async function matrix(vp) {
     res.dailyFailThenPass = ids(base(), mkEv({ fitDaily: { "2026-11-25": { "8048192704": [DAILY({ time: "07:00", result: "fail" }), DAILY({ id: "dc2", time: "09:00" })] } } }));
     res.dailyLate = ids(base(), mkEv({ fitDaily: { "2026-11-25": { "8048192704": [DAILY({ time: "11:30" })] } } }));
     res.dailyNoPhoto = ids(base(), mkEv({ fitDaily: { "2026-11-25": { "8048192704": [DAILY({ photoRefs: {} })] } } }));
+    res.dailyNaParticle = ids(base(), mkEv({ fitDaily: { "2026-11-25": { "8048192704": [DAILY({ particle: { result: "na" } })] } } }));
     res.dailyOtherSerial = ids(base(), mkEv({ fitDaily: { "2026-11-25": { "8038221014": [DAILY({ serial: "8038221014" })] } } }));
     const changedCrit = base(); changedCrit.overallFf = "100"; changedCrit.result = "PASS";
     res.snapCrit = ids(changedCrit);
@@ -176,6 +177,7 @@ async function matrix(vp) {
   check(`[${vp}] calibration past due is a block (stored due date, and last calibrated + 365 days)`, has("calPast", "block:cal-due") && has("calFromLast", "block:cal-due") && lacks("calFromLastOk", "block:cal-due"), d("calPast") + d("calFromLast") + d("calFromLastOk"));
   check(`[${vp}] calibration due within 30 days warns; no calibration data blocks`, has("calSoon", "warn:cal-soon") && has("calNone", "block:cal-unknown"), d("calSoon") + d("calNone"));
   check(`[${vp}] no daily check for that instrument and date is a block (also when only another instrument was checked)`, has("dailyNone", "block:daily-missing") && has("dailyOtherSerial", "block:daily-missing"), d("dailyNone") + d("dailyOtherSerial"));
+  check(`[${vp}] a daily check with particle count missing or "na" does not count as a pass`, has("dailyNaParticle", "block:daily-fail"), d("dailyNaParticle"));
   check(`[${vp}] latest daily check decides: fail blocks, pass-then-fail blocks, fail-then-pass clears`, has("dailyFail", "block:daily-fail") && has("dailyPassThenFail", "block:daily-fail") && lacks("dailyFailThenPass", "block:daily-fail", "block:daily-missing"), d("dailyFail") + d("dailyPassThenFail") + d("dailyFailThenPass"));
   check(`[${vp}] daily check after the first fit test warns; daily check without photo warns`, has("dailyLate", "warn:daily-late") && has("dailyNoPhoto", "warn:daily-nophoto"), d("dailyLate") + d("dailyNoPhoto"));
   check(`[${vp}] changed critical value after photo read needs a reason; changed minor value warns; filling an empty read is fine`, has("snapCrit", "reason:snap-crit") && has("snapMinor", "warn:snap-minor") && out.snapFill.length === 0, d("snapCrit") + d("snapMinor") + d("snapFill"));
@@ -225,11 +227,21 @@ async function ui(vp) {
   /* daily check screen */
   await click(page, "#fitDailyOpen"); await sleep(400);
   const form = await page.evaluate(() => ({ screen: !!document.getElementById("fitDaily"), time: document.getElementById("fitDailyTime").value, particle: [...document.querySelectorAll("#fitDailyPart option")].map(o => o.textContent) }));
-  check(`[${vp}] daily check screen: time defaults to now (Perth), particle count can be "not reported by this model"`, form.screen && /^\d{2}:\d{2}$/.test(form.time) && form.particle.some(t => /Not reported/.test(t)), JSON.stringify(form));
+  check(`[${vp}] daily check screen: time defaults to now (Perth); particle count has only Pass/Fail (no "not reported" option)`, form.screen && /^\d{2}:\d{2}$/.test(form.time) && form.particle.join("|") === "Choose…|Pass|Fail" && !/not reported/i.test(await page.evaluate(() => document.getElementById("fitDaily").innerText)), JSON.stringify(form));
   await shot(page, "daily-form");
   page.dialogs.length = 0;
   await click(page, "#fitDailySave"); await sleep(200);
   check(`[${vp}] saving with no zero result is refused`, page.dialogs.some(d => /zero check/.test(d)) && !!(await page.$("#fitDaily")), page.dialogs.join("|"));
+  await setSel(page, "fitDailyZero", "pass");
+  page.dialogs.length = 0;
+  await click(page, "#fitDailySave"); await sleep(200);
+  check(`[${vp}] saving with zero chosen but no particle count result is refused`, page.dialogs.some(d => /particle count check/.test(d) && /every PortaCount/.test(d)) && !!(await page.$("#fitDaily")), page.dialogs.join("|"));
+  await setSel(page, "fitDailyPart", "fail");
+  page.dialogs.length = 0;
+  await click(page, "#fitDailySave"); await sleep(500);
+  const pf = await page.evaluate(() => { const ev = eventById("eFit"); const day = Object.keys(ev.fitDaily)[0]; const r = ev.fitDaily[day]["8048192704"]; return { n: r.length, result: r[0].result, zero: r[0].zero.result, part: r[0].particle.result, card: document.getElementById("fitDailyStatus").textContent }; });
+  check(`[${vp}] zero Pass with particle count Fail is a FAILED daily check (both must pass)`, pf.n === 1 && pf.result === "fail" && pf.zero === "pass" && pf.part === "fail" && /FAILED/.test(pf.card) && /particle count check FAIL/.test(pf.card), JSON.stringify(pf));
+  await click(page, "#fitDailyOpen"); await sleep(300);
   await setSel(page, "fitDailyZero", "fail"); await setSel(page, "fitDailyPart", "pass");
   page.dialogs.length = 0;
   await click(page, "#fitDailySave"); await sleep(500);
@@ -245,7 +257,7 @@ async function ui(vp) {
   page.dialogs.length = 0;
   await click(page, "#fitDailySave"); await sleep(500);
   const passed = await page.evaluate(() => { const ev = eventById("eFit"); const day = Object.keys(ev.fitDaily)[0]; const rec = ev.fitDaily[day]["8048192704"]; return { n: rec.length, last: rec[rec.length - 1], card: document.getElementById("fitDailyStatus").textContent, list: document.getElementById("fitDailyList").textContent, host: !!envssFit.dailyHostById(rec[rec.length - 1].id) }; });
-  check(`[${vp}] passing daily check with photo: card green with photo noted, earlier FAIL kept in the list, record reachable for photo upload marking`, passed.n === 2 && passed.last.result === "pass" && Object.keys(passed.last.photoRefs).length === 1 && /✓ Daily check passed/.test(passed.card) && /photo attached/.test(passed.card) && /FAIL/.test(passed.list) && passed.host && page.dialogs.length === 0, JSON.stringify(passed));
+  check(`[${vp}] passing daily check with photo: card green with photo noted, earlier FAIL kept in the list, record reachable for photo upload marking`, passed.n === 3 && passed.last.result === "pass" && Object.keys(passed.last.photoRefs).length === 1 && /✓ Daily check passed/.test(passed.card) && /photo attached/.test(passed.card) && /FAIL/.test(passed.list) && passed.host && page.dialogs.length === 0, JSON.stringify(passed));
   await page.evaluate(() => window.scrollTo(0, 0)); await sleep(200);
   const w3 = await walk(page);
   check(`[${vp}] after a passing daily check, step 3 (fit tests) is current and the OSHA Fast protocols and pass levels are cited`, w3.cur.join() === "done,done,cur,todo" && /Step 3 of 4 · Fit test each person/.test(w3.next) && /Part I\.C\.5/.test(w3.cite) && /Part I\.C\.4/.test(w3.cite) && /100 for a half-mask/.test(w3.cite), JSON.stringify(w3));

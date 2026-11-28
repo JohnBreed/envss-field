@@ -1601,8 +1601,10 @@
     const list = dailyList(ev, dateIso, serial);
     if (!list.length) return { state: "none", list: list, latest: null, firstPass: null };
     const latest = list[list.length - 1];
-    const firstPass = list.find(function (r) { return r.result === "pass"; }) || null;
-    return { state: latest.result === "pass" ? "pass" : "fail", list: list, latest: latest, firstPass: firstPass };
+    /* A daily check passes only if the zero check AND the particle count check both pass (required on every PortaCount). */
+    const okRec = function (r) { return r.result === "pass" && r.zero && r.zero.result === "pass" && r.particle && r.particle.result === "pass"; };
+    const firstPass = list.find(okRec) || null;
+    return { state: okRec(latest) ? "pass" : "fail", list: list, latest: latest, firstPass: firstPass };
   }
   function dailyPhotoCount(rec) { return rec && rec.photoRefs ? Object.keys(rec.photoRefs).length : 0; }
 
@@ -1879,7 +1881,7 @@
   }
   function dailySummaryText(rec) {
     const z = rec.zero && rec.zero.result === "pass" ? "zero check pass" : "zero check FAIL";
-    const p = !rec.particle || rec.particle.result === "na" ? "particle count check not reported" : (rec.particle.result === "pass" ? "particle count check pass" : "particle count check FAIL");
+    const p = rec.particle && rec.particle.result === "pass" ? "particle count check pass" : (rec.particle && rec.particle.result === "fail" ? "particle count check FAIL" : "particle count check not recorded");
     return z + ", " + p;
   }
   function dailyCardHtml(ev) {
@@ -1903,7 +1905,7 @@
       }).join("") + "</ul>" : "";
     return "<div class=\"card fit-card\" id=\"fitDailyCard\">"
       + "<h3 class=\"brand-type\" style=\"margin:0 0 4px\">Step 2 · Daily check (compulsory, start of each testing day)</h3>"
-      + "<p class=\"help\">Once each day before the first fit test: the zero check with the HEPA filter fitted, and the particle count check if your PortaCount reports one. Record both here. Method: TSI PortaCount operating manual daily checks.</p>"
+      + "<p class=\"help\">Once each day before the first fit test: the zero check with the HEPA filter fitted, and the particle count check (required on every PortaCount). Record both here. The check passes only if both pass. Method: TSI PortaCount operating manual daily checks.</p>"
       + status
       + "<button type=\"button\" class=\"btn mid\" id=\"fitDailyOpen\">Record daily check</button>"
       + hist + "</div>";
@@ -1930,7 +1932,7 @@
       + sel("fitDailyZero", d.zeroRes, [["pass", "Pass"], ["fail", "Fail"]])
       + "<label>Zero check reading (optional)<input id=\"fitDailyZeroReading\" value=\"" + esc(d.zeroReading) + "\" placeholder=\"for example 0\"></label>"
       + "<label>2. Particle count check</label>"
-      + sel("fitDailyPart", d.partRes, [["pass", "Pass"], ["fail", "Fail"], ["na", "Not reported by this model"]])
+      + sel("fitDailyPart", d.partRes, [["pass", "Pass"], ["fail", "Fail"]])
       + "<label>Particle count reading (optional)<input id=\"fitDailyPartReading\" value=\"" + esc(d.partReading) + "\" placeholder=\"for example 1050\"></label>"
       + "<label>Photo of the PortaCount screen (recommended)</label>"
       + (pic ? "<div id=\"fitDailyPhotoWrap\">" + pic + "</div>" : "")
@@ -1953,12 +1955,12 @@
     const inst = ev.fitInstrument;
     if (!inst || !inst.serial) { alert("Pick the PortaCount on the event screen first."); return false; }
     if (!d.zeroRes) { alert("Choose Pass or Fail for the zero check."); return false; }
-    if (!d.partRes) { alert("Choose Pass, Fail or Not reported for the particle count check."); return false; }
+    if (!d.partRes) { alert("Choose Pass or Fail for the particle count check. It is required on every PortaCount."); return false; }
     if (!/^\d{2}:\d{2}$/.test(d.time || "")) { alert("Enter the time of the check."); return false; }
     if (!photoPidOf(d) && !d.photoInline) {
       if (!confirm("There is no photo of the PortaCount screen. A photo is the proof the check was done. Save without one?")) return false;
     }
-    const pass = d.zeroRes === "pass" && d.partRes !== "fail";
+    const pass = d.zeroRes === "pass" && d.partRes === "pass";
     const rec = {
       id: d.id, eventId: ev.id, projectId: ev.projectId, date: d.date, time: d.time, serial: cleanSerial(inst.serial),
       zero: { result: d.zeroRes, reading: d.zeroReading }, particle: { result: d.partRes, reading: d.partReading },
