@@ -156,9 +156,9 @@ async function run(vp) {
     const markHelp = ((document.getElementById("fitMarkComplete") || {}).closest(".fit-action") || {}).innerText || "";
     return {
       add: /Photograph the PortaCount printout/.test(addHelp) && /person who was tested signs/.test(addHelp),
-      man: /Type the report fields yourself/.test(manHelp),
+      man: /does not read a photo/.test(manHelp) && /Retake photo/.test(manHelp),
       mark: /Once all fit tests are done/.test(markHelp) && /every report is signed/.test(markHelp),
-      page: /Enter manually opens a blank form/.test(text) && /does not read a photo/.test(text),
+      page: (text.match(/does not read a photo/g) || []).length === 1,
       incomplete: ((document.getElementById("fitIncomplete") || {}).textContent || ""),
       ids: !!(document.getElementById("fitManualHelp") && document.getElementById("fitIncomplete") && document.getElementById("fitEventActions"))
     };
@@ -166,7 +166,7 @@ async function run(vp) {
   check(`[${vp}] event buttons have helper lines and Enter manually is explained on the page`, helpUi.add && helpUi.man && helpUi.mark && helpUi.page && helpUi.ids && /Add and sign at least one fit-test report/.test(helpUi.incomplete), JSON.stringify(helpUi));
   const shotDir = "/workspace/guard-shots/v4819";
   fs.mkdirSync(shotDir, { recursive: true });
-  await page.screenshot({ path: path.join(shotDir, `fit-${vp}-event.png`), fullPage: true });
+  await page.screenshot({ path: path.join(shotDir, `fit2-${vp}-event.png`), fullPage: true });
 
   const coc = await page.evaluate(async () => { const r = await createCoc(); return { r, dialogs: true }; });
   check(`[${vp}] Create COC is blocked on a fit event`, page.dialogs.some(d => /do not have a laboratory COC/i.test(d)), page.dialogs.join(" | "));
@@ -180,7 +180,7 @@ async function run(vp) {
   }));
   check(`[${vp}] manual entry opens the confirm form with retake photo`, confirm.screen && confirm.retake && confirm.last && /manually/i.test(confirm.msg), JSON.stringify(confirm));
   await shot(page, "02-confirm-manual");
-  await page.screenshot({ path: path.join(shotDir, `fit-${vp}-manual-confirm.png`), fullPage: true });
+  await page.screenshot({ path: path.join(shotDir, `fit2-${vp}-manual-confirm.png`), fullPage: true });
 
   await page.evaluate(() => {
     document.getElementById("fitLast").value = "Breed";
@@ -205,7 +205,7 @@ async function run(vp) {
   await sleep(400);
   const incomplete = await page.evaluate(() => (document.getElementById("fitIncomplete") || {}).textContent || "");
   check(`[${vp}] unsigned reports are listed on the event before complete is allowed`, /Not yet complete/.test(incomplete) && /Breed, John/.test(incomplete) && /Aura 9322A\+/.test(incomplete), incomplete);
-  await page.screenshot({ path: path.join(shotDir, `fit-${vp}-event-incomplete.png`), fullPage: true });
+  await page.screenshot({ path: path.join(shotDir, `fit2-${vp}-event-incomplete.png`), fullPage: true });
   page.dialogs.length = 0;
   await page.evaluate(() => { const b = document.getElementById("fitMarkComplete"); if (b) b.click(); });
   await sleep(300);
@@ -281,7 +281,7 @@ async function run(vp) {
   check(`[${vp}] mark complete follows signed reports`, done.ready && done.stage === "upload_ready", JSON.stringify(done));
   const noIncomplete = await page.evaluate(() => !document.getElementById("fitIncomplete"));
   check(`[${vp}] incomplete list is gone once every report is signed`, noIncomplete, await page.evaluate(() => (document.getElementById("fitIncomplete") || {}).textContent || ""));
-  await page.screenshot({ path: path.join(shotDir, `fit-${vp}-event-complete.png`), fullPage: true });
+  await page.screenshot({ path: path.join(shotDir, `fit2-${vp}-event-complete.png`), fullPage: true });
 
   /* zip */
   check(`[${vp}] Download all (zip) is offered after a signed report`, await page.evaluate(() => !!document.getElementById("fitZip")));

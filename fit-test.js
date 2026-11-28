@@ -1784,13 +1784,12 @@
       + "<p class=\"help fit-action-help\">Photograph the PortaCount printout. The app reads the fields, then you check them and the person who was tested signs.</p></div>"
       + "<input id=\"fitNewPhoto\" type=\"file\" accept=\"image/*\" capture=\"environment\" hidden>"
       + "<div class=\"fit-action\"><button type=\"button\" class=\"btn mid\" id=\"fitAddManual\">Enter manually</button>"
-      + "<p class=\"help fit-action-help\">Type the report fields yourself if you cannot photograph the printout, or if the photo will not read. You can still attach a photo later with Retake photo. Then the person who was tested signs.</p></div>"
+      + "<p class=\"help fit-action-help\" id=\"fitManualHelp\">Opens a blank form and does not read a photo. Use it when the printout will not photograph clearly, the PortaCount printer failed, or you would rather type than wait for a signal. You can attach a photo afterwards with Retake photo. Then the person who was tested signs. Photographing the printout is still the usual way, because the app fills the fields from it.</p></div>"
       + "<div class=\"fit-action\"><button type=\"button\" class=\"btn green\" id=\"fitMarkComplete\">Mark event complete</button>"
       + "<p class=\"help fit-action-help\">Once all fit tests are done and every report is signed. There is no laboratory chain of custody for fit testing.</p></div>"
       + (reps.some(r => r.signedAt || r.pdfBlob || r.pdfName) ? "<div class=\"fit-action\"><button type=\"button\" class=\"btn mid\" id=\"fitZip\">Download all (zip)</button>"
         + "<p class=\"help fit-action-help\">Save a zip of every signed report PDF from this event.</p></div>" : "")
       + "</div>"
-      + "<p class=\"help\" id=\"fitManualHelp\">Enter manually opens a blank form and does not read a photo. Use it when the PortaCount printer failed, the printout will not photograph clearly, or you would rather type than wait for a signal. You can attach a photo afterwards with Retake photo. A photograph is still the usual way, because the app can fill the fields from it.</p>"
       + incompleteHtml(reps)
       + rows
       + "<p class=\"help\" id=\"fitHowTo\"><a href=\"help/fit-test.html\" target=\"_blank\" rel=\"noopener\">How to record a fit test (video and step-by-step guide)</a></p>"
@@ -2961,8 +2960,7 @@
       + ".fit-action{flex:1 1 180px;max-width:320px;min-width:160px}"
       + ".fit-action .btn{width:100%}"
       + ".fit-action-help{margin:6px 0 0}"
-      + "#fitManualHelp{margin-top:0}"
-      + "#fitIncomplete{margin:8px 0 12px}"
+            + "#fitIncomplete{margin:8px 0 12px}"
       + "#fitIncomplete ul{margin:6px 0 0 1.2em}"
       + ".s-ok{background:#E5F4EE;color:#1F6B4A}.s-needs{background:#FFF4E5;color:#8A4B08}";
     document.head.appendChild(st);
