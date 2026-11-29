@@ -1,11 +1,11 @@
 [
  {
-  "name": "field.html APP_VERSION is 48.18",
+  "name": "field.html APP_VERSION is 48.20",
   "ok": true,
   "detail": ""
  },
  {
-  "name": "sw-field.js is v48.18 with cache envss-field-v48-18",
+  "name": "sw-field.js is v48.20 with cache envss-field-v48-20",
   "ok": true,
   "detail": ""
  },
@@ -30,14 +30,14 @@
   "detail": ""
  },
  {
-  "name": "[pixel7] app is v48.18",
+  "name": "[pixel7] app is v48.20",
   "ok": true,
   "detail": ""
  },
  {
   "name": "[pixel7] daily log card shows the new Drive badge text",
   "ok": true,
-  "detail": "{\"text\":\"Photo saved to device. Drive upload pending\",\"cls\":\"drive-st drive-wait\",\"figW\":96,\"badgeW\":96,\"badgeH\":64,\"overflow\":0} pid=49732507-5f91-42d8-9444-c86e1bd7366e"
+  "detail": "{\"text\":\"Photo saved to device. Drive upload pending\",\"cls\":\"drive-st drive-wait\",\"figW\":96,\"badgeW\":96,\"badgeH\":64,\"overflow\":0} pid=46ade273-a1b9-461a-a4dc-997af92ff078"
  },
  {
   "name": "[pixel7] badge keeps the drive-st drive-wait class",
@@ -57,7 +57,7 @@
  {
   "name": "[pixel7] wrote phone-daily-log-badge.png",
   "ok": true,
-  "detail": "/tmp/v4818-restack-shots/phone-daily-log-badge.png"
+  "detail": "/tmp/regrF/phone-daily-log-badge.png"
  },
  {
   "name": "[pixel7] no page errors",
@@ -65,14 +65,14 @@
   "detail": ""
  },
  {
-  "name": "[chromebook] app is v48.18",
+  "name": "[chromebook] app is v48.20",
   "ok": true,
   "detail": ""
  },
  {
   "name": "[chromebook] daily log card shows the new Drive badge text",
   "ok": true,
-  "detail": "{\"text\":\"Photo saved to device. Drive upload pending\",\"cls\":\"drive-st drive-wait\",\"figW\":96,\"badgeW\":96,\"badgeH\":64,\"overflow\":0} pid=6a456371-0d9a-4822-898d-0c3aee724b1e"
+  "detail": "{\"text\":\"Photo saved to device. Drive upload pending\",\"cls\":\"drive-st drive-wait\",\"figW\":96,\"badgeW\":96,\"badgeH\":64,\"overflow\":0} pid=74804e31-d63f-4e7d-bcf7-4f571543a499"
  },
  {
   "name": "[chromebook] badge keeps the drive-st drive-wait class",
@@ -92,7 +92,7 @@
  {
   "name": "[chromebook] wrote chromebook-daily-log-badge.png",
   "ok": true,
-  "detail": "/tmp/v4818-restack-shots/chromebook-daily-log-badge.png"
+  "detail": "/tmp/regrF/chromebook-daily-log-badge.png"
  },
  {
   "name": "[chromebook] no page errors",

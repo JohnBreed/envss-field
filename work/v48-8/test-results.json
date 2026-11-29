@@ -1,6 +1,6 @@
 [
  {
-  "name": "[pixel7] app is v48.18 (suite still covers v48.8 end-flow behaviour)",
+  "name": "[pixel7] app is v48.20 (suite still covers v48.8 end-flow behaviour)",
   "ok": true,
   "detail": ""
  },
@@ -82,7 +82,7 @@
  {
   "name": "[pixel7] No: sample stops, end flow = 2.0, audit records 'No'",
   "ok": true,
-  "detail": "[{\"at\":\"2026-11-27T09:00:50.767Z\",\"action\":\"STOP pressed\",\"detail\":\"\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-27T09:00:50.767Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Status\",\"field\":\"status\",\"from\":\"running\",\"to\":\"ended\",\"detail\":\"running → ended\"},{\"at\":\"2026-11-27T09:00:50.767Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-27T09:00:50.767Z\",\"detail\":\"(empty) → 27 Nov, 05:00:50 pm AWST\"},{\"at\":\"2026-11-27T09:00:50.782Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}]"
+  "detail": "[{\"at\":\"2026-11-29T07:56:29.922Z\",\"action\":\"STOP pressed\",\"detail\":\"\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-29T07:56:29.922Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Status\",\"field\":\"status\",\"from\":\"running\",\"to\":\"ended\",\"detail\":\"running → ended\"},{\"at\":\"2026-11-29T07:56:29.922Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-29T07:56:29.922Z\",\"detail\":\"(empty) → 29 Nov, 03:56:29 pm AWST\"},{\"at\":\"2026-11-29T07:56:29.940Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}]"
  },
  {
   "name": "[pixel7] the deviation prompt is gone after No",
@@ -102,7 +102,7 @@
  {
   "name": "[pixel7] Save: sample stops, end flow = 1.5, audit records the entered value and 'Flow outside tolerance'",
   "ok": true,
-  "detail": "[{\"at\":\"2026-11-27T09:00:52.565Z\",\"action\":\"STOP pressed\",\"detail\":\"\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-27T09:00:52.565Z\",\"action\":\"Flow outside tolerance\",\"detail\":\"25.0% vs ±10%\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-27T09:00:52.565Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Status\",\"field\":\"status\",\"from\":\"running\",\"to\":\"ended\",\"detail\":\"running → ended\"},{\"at\":\"2026-11-27T09:00:52.565Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-27T09:00:52.565Z\",\"detail\":\"(empty) → 27 Nov, 05:00:52 pm AWST\"},{\"at\":\"2026-11-27T09:00:52.581Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}]"
+  "detail": "[{\"at\":\"2026-11-29T07:56:32.020Z\",\"action\":\"STOP pressed\",\"detail\":\"\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-29T07:56:32.020Z\",\"action\":\"Flow outside tolerance\",\"detail\":\"25.0% vs ±10%\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-29T07:56:32.020Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Status\",\"field\":\"status\",\"from\":\"running\",\"to\":\"ended\",\"detail\":\"running → ended\"},{\"at\":\"2026-11-29T07:56:32.020Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-29T07:56:32.020Z\",\"detail\":\"(empty) → 29 Nov, 03:56:32 pm AWST\"},{\"at\":\"2026-11-29T07:56:32.035Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}]"
  },
  {
   "name": "[pixel7] after Save, the sample screen still shows the tolerance warning",
@@ -117,12 +117,12 @@
  {
   "name": "[pixel7] AFM No: stops with end flow 2.0 and the same audit wording",
   "ok": true,
-  "detail": "[{\"at\":\"2026-11-27T09:00:54.202Z\",\"action\":\"STOP pressed\",\"detail\":\"\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-27T09:00:54.202Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Status\",\"field\":\"status\",\"from\":\"running\",\"to\":\"ended\",\"detail\":\"running → ended\"},{\"at\":\"2026-11-27T09:00:54.202Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-27T09:00:54.202Z\",\"detail\":\"(empty) → 27 Nov, 05:00:54 pm AWST\"},{\"at\":\"2026-11-27T09:00:54.211Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}]"
+  "detail": "[{\"at\":\"2026-11-29T07:56:33.932Z\",\"action\":\"STOP pressed\",\"detail\":\"\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-29T07:56:33.933Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Status\",\"field\":\"status\",\"from\":\"running\",\"to\":\"ended\",\"detail\":\"running → ended\"},{\"at\":\"2026-11-29T07:56:33.933Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-29T07:56:33.932Z\",\"detail\":\"(empty) → 29 Nov, 03:56:33 pm AWST\"},{\"at\":\"2026-11-29T07:56:33.944Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}]"
  },
  {
   "name": "[pixel7] noise STOP does not show the flow prompt and still stops",
   "ok": true,
-  "detail": "{\"s\":\"ended\",\"endFlow\":\"\",\"acts\":[\"STOP pressed\",\"Changed Status\",\"Changed Stop time\",\"Changed Sex picked\",\"Stop location\"]}"
+  "detail": "{\"s\":\"ended\",\"endFlow\":\"\",\"acts\":[\"STOP pressed\",\"Changed Status\",\"Changed Stop time\",\"Changed Sex picked\",\"Stop location\",\"LAeq dB(A) entered at STOP\",\"LCpeak dB(C) entered at STOP\",\"Hearing protection answered at STOP\",\"Changed Worn\",\"Changed V\",\"Changed Src\",\"Changed At\",\"Changed Via\",\"Changed V\",\"Changed Src\",\"Changed At\",\"Changed Via\",\"Changed Hpd Att\",\"Changed Hearing protection worn?\"]}"
  },
  {
   "name": "[pixel7] reload keeps stopped samples and confirmed end flows",
@@ -140,7 +140,7 @@
   "detail": ""
  },
  {
-  "name": "[chromebook] app is v48.18 (suite still covers v48.8 end-flow behaviour)",
+  "name": "[chromebook] app is v48.20 (suite still covers v48.8 end-flow behaviour)",
   "ok": true,
   "detail": ""
  },
@@ -222,7 +222,7 @@
  {
   "name": "[chromebook] No: sample stops, end flow = 2.0, audit records 'No'",
   "ok": true,
-  "detail": "[{\"at\":\"2026-11-27T09:01:07.267Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-27T09:01:07.267Z\",\"detail\":\"(empty) → 27 Nov, 05:01:07 pm AWST\"},{\"at\":\"2026-11-27T09:01:07.282Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-27T09:01:07.295Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true},{\"at\":\"2026-11-27T09:01:07.467Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true}]"
+  "detail": "[{\"at\":\"2026-11-29T07:56:50.457Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-29T07:56:50.529Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true},{\"at\":\"2026-11-29T07:56:50.638Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true},{\"at\":\"2026-11-29T07:56:50.908Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Needs Office Approval\",\"field\":\"needsOfficeApproval\",\"from\":\"\",\"to\":\"true\",\"detail\":\"(empty) → true\"}]"
  },
  {
   "name": "[chromebook] the deviation prompt is gone after No",
@@ -242,7 +242,7 @@
  {
   "name": "[chromebook] Save: sample stops, end flow = 1.5, audit records the entered value and 'Flow outside tolerance'",
   "ok": true,
-  "detail": "[{\"at\":\"2026-11-27T09:01:08.985Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Status\",\"field\":\"status\",\"from\":\"running\",\"to\":\"ended\",\"detail\":\"running → ended\"},{\"at\":\"2026-11-27T09:01:08.985Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-27T09:01:08.984Z\",\"detail\":\"(empty) → 27 Nov, 05:01:08 pm AWST\"},{\"at\":\"2026-11-27T09:01:08.999Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-27T09:01:09.024Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true},{\"at\":\"2026-11-27T09:01:09.185Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true}]"
+  "detail": "[{\"at\":\"2026-11-29T07:56:52.747Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Status\",\"field\":\"status\",\"from\":\"running\",\"to\":\"ended\",\"detail\":\"running → ended\"},{\"at\":\"2026-11-29T07:56:52.747Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-29T07:56:52.747Z\",\"detail\":\"(empty) → 29 Nov, 03:56:52 pm AWST\"},{\"at\":\"2026-11-29T07:56:52.765Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-29T07:56:52.872Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true},{\"at\":\"2026-11-29T07:56:52.947Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true}]"
  },
  {
   "name": "[chromebook] after Save, the sample screen still shows the tolerance warning",
@@ -257,12 +257,12 @@
  {
   "name": "[chromebook] AFM No: stops with end flow 2.0 and the same audit wording",
   "ok": true,
-  "detail": "[{\"at\":\"2026-11-27T09:01:10.546Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Stop time\",\"field\":\"endAt\",\"from\":\"\",\"to\":\"2026-11-27T09:01:10.546Z\",\"detail\":\"(empty) → 27 Nov, 05:01:10 pm AWST\"},{\"at\":\"2026-11-27T09:01:10.557Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-27T09:01:10.739Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true},{\"at\":\"2026-11-27T09:01:10.746Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true}]"
+  "detail": "[{\"at\":\"2026-11-29T07:56:54.912Z\",\"action\":\"Stop location\",\"detail\":\"no fix\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\"},{\"at\":\"2026-11-29T07:56:54.969Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true},{\"at\":\"2026-11-29T07:56:55.103Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"STOP pressed on a Chromebook\",\"detail\":\"Laptop / desktop press (shown the phone reminder). Not blocked.\",\"lap\":true},{\"at\":\"2026-11-29T07:56:55.408Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Needs Office Approval\",\"field\":\"needsOfficeApproval\",\"from\":\"\",\"to\":\"true\",\"detail\":\"(empty) → true\"}]"
  },
  {
   "name": "[chromebook] noise STOP does not show the flow prompt and still stops",
   "ok": true,
-  "detail": "{\"s\":\"ended\",\"endFlow\":\"\",\"acts\":[\"STOP pressed\",\"Changed Status\",\"Changed Stop time\",\"Changed Sex picked\",\"Stop location\",\"STOP pressed on a Chromebook\"]}"
+  "detail": "{\"s\":\"ended\",\"endFlow\":\"\",\"acts\":[\"STOP pressed\",\"Changed Status\",\"Changed Stop time\",\"Changed Sex picked\",\"Stop location\",\"STOP pressed on a Chromebook\",\"LAeq dB(A) entered at STOP\",\"LCpeak dB(C) entered at STOP\",\"Hearing protection answered at STOP\",\"Changed Worn\",\"Changed V\",\"Changed Src\",\"Changed At\",\"Changed Via\",\"Changed V\",\"Changed Src\",\"Changed At\",\"Changed Via\",\"Changed Hpd Att\",\"Changed Hearing protection worn?\",\"Changed Needs Office Approval\"]}"
  },
  {
   "name": "[chromebook] reload keeps stopped samples and confirmed end flows",
