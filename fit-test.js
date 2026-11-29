@@ -7,7 +7,7 @@
    PDF (signed or unsigned), Drive copy into {job}_Field-App/Fit-Tests, zip download. No Podio writes. */
 (function (root) {
   "use strict";
-  const VERSION = "48.19";   /* v48.19c: a report cannot be signed or made into a PDF until pass/fail, company, respirator model and protocol are filled in; the confirm form can no longer blank values the photo reader found (collectForm keeps the record value for any box the tech did not touch); OCR (first read and retake) lands on the live record and fills the fields; "Still to fill in" list; an empty report is not saved or counted. v48.18: version bump only */
+  const VERSION = "48.19";   /* v48.19 release: capture guards (v48.19c) + fit help. v48.19c: a report cannot be signed or made into a PDF until pass/fail, company, respirator model and protocol are filled in; the confirm form can no longer blank values the photo reader found (collectForm keeps the record value for any box the tech did not touch); OCR (first read and retake) lands on the live record and fills the fields; "Still to fill in" list; an empty report is not saved or counted. v48.19 fit help: event-screen button helpers, Enter manually help, list unsigned reports before complete, guided walkthrough, PortaCount daily check, checks panel. v48.18: version bump only */
 
   const PDF_SRC = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
   const ZIP_SRC = "https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js";
@@ -91,7 +91,8 @@
     const sur = safeToken(rep && (rep.lastName || (rep.person && rep.person.last)), "Surname");
     const first = safeToken(rep && (rep.firstName || (rep.person && rep.person.first)), "First");
     const model = safeToken(rep && (rep.model || rep.respirator), "Respirator");
-    return sur + "_" + first + "_" + model + "_" + datePart + ".pdf";
+    const fail = rep && rep.result === "FAIL" ? "_Fail" : "";
+    return sur + "_" + first + "_" + model + fail + "_" + datePart + ".pdf";
   }
 
   function monthNum(s) {
@@ -1524,6 +1525,11 @@
     if (email) return "Electronically signed by " + email + " " + when;
     return "Electronically signed by " + name + " " + when;
   }
+  function reportLabel(rep) {
+    const who = [rep && rep.lastName, rep && rep.firstName].filter(Boolean).join(", ") || "Details not filled in";
+    const mask = (rep && (rep.model || rep.respirator)) || "Respirator not set";
+    return who + " · " + mask;
+  }
   /* A report is complete once the person tested has signed. New reports also store signedAt + techSignOff
      (identity from the signed-in Google account). Older reports that already have a technician pad image
      still count as signed when both pad images are present. */
@@ -1540,6 +1546,556 @@
     if (allSigned && ev.uploadReady) return "upload_ready";
     if (allSigned) return "ev_complete";
     return "ev_needs";
+  }
+
+  /* ---------- v48.19: PortaCount instrument, daily check and report checks (John 28 Nov 2026) ----------
+     TSI PortaCount only. Annual calibration: due = last calibrated + 365 days, or the Podio Calibration Due date when present.
+     Instrument list: Podio Equipment Register (app 20352048) through the read-only view v_field_portacounts when it exists
+     (draft SQL, not applied), otherwise this seed list (decommissioned 8048203606 left out on purpose).
+     The event keeps ev.fitInstrument (once per event) and ev.fitDaily[date][serial] = [daily check records]. */
+  const SEED_PORTACOUNTS = [
+    { id: "seed-8038221014", make: "TSI", model: "8038", serial: "8038221014", lastCal: "2026-01-20", due: "2027-01-20", source: "seed" },
+    { id: "seed-8048192704", make: "TSI", model: "8048", serial: "8048192704", lastCal: "2026-11-02", due: "2027-11-02", source: "seed" },
+    { id: "seed-8048204806", make: "TSI", model: "8048", serial: "8048204806", lastCal: "2025-12-11", due: "2026-12-11", source: "seed" }
+  ];
+  const CAL_DAYS = 365;
+  const CAL_SOON_DAYS = 30;
+  /* The two OSHA protocols in use. Printed names seen so far: "OSHA FAST-FILTERING FACE". The elastomeric printout name is
+     matched loosely (ELASTOMERIC / FULL / HALF) until a real printout is seen. */
+  const PROTOCOLS = {
+    ffr: { label: "OSHA Fast FFR (filtering facepiece)", exercises: ["BENDING OVER", "TALKING", "HEAD SIDE TO SIDE", "HEAD UP AND DOWN"] },
+    elast: { label: "OSHA Fast elastomeric (full-face and half-mask)", exercises: ["BENDING OVER", "JOGGING IN PLACE", "HEAD SIDE TO SIDE", "HEAD UP AND DOWN"] }
+  };
+  function protocolKind(p) {
+    const u = String(p || "").toUpperCase();
+    if (!u.trim()) return "";
+    if (/FILTER|FFR/.test(u)) return "ffr";
+    if (/ELASTOMER|FULL|HALF/.test(u)) return "elast";
+    return "other";
+  }
+  function normEx(s) { return String(s || "").toUpperCase().replace(/&/g, " AND ").replace(/[^A-Z]+/g, " ").trim(); }
+  function perthIso(d) {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth", year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date());
+  }
+  function perthHM(d) {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Perth", hour: "2-digit", minute: "2-digit", hour12: false }).format(d || new Date());
+  }
+  function isoAddDays(iso, n) {
+    const d = new Date(iso + "T00:00:00Z");
+    if (isNaN(d.getTime())) return "";
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function isoDiffDays(a, b) { return Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 864e5); }
+  function dmy(iso) { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "/" + m[2] + "/" + m[1] : String(iso || ""); }
+  function cleanSerial(s) { return String(s == null ? "" : s).replace(/\D+/g, ""); }
+  function instDue(inst) {
+    if (!inst) return "";
+    if (/^\d{4}-\d{2}-\d{2}/.test(inst.due || "")) return String(inst.due).slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}/.test(inst.lastCal || "")) return isoAddDays(String(inst.lastCal).slice(0, 10), CAL_DAYS);
+    return "";
+  }
+  function instLabel(inst) {
+    if (!inst) return "";
+    return [inst.make || "TSI", inst.model, inst.serial ? "S/N " + inst.serial : ""].filter(Boolean).join(" ");
+  }
+  function portaList() {
+    const live = db && db.catalogs && Array.isArray(db.catalogs.portacounts) ? db.catalogs.portacounts : [];
+    return live.length ? live : SEED_PORTACOUNTS;
+  }
+  let portaLoadedAt = 0;
+  async function loadPortaList() {
+    const cfg = root.sbCfg && root.sbCfg();
+    if (!cfg || !cfg.supabaseUrl || isOffline() || Date.now() - portaLoadedAt < 600000) return 0;
+    portaLoadedAt = Date.now();
+    try {
+      const res = await fetch(cfg.supabaseUrl + "/rest/v1/v_field_portacounts?select=podio_item_id,make,model,serial,last_calibrated,calibration_due,status&order=serial.asc&limit=100",
+        { headers: (root.sbHeaders && root.sbHeaders()) || {} });
+      if (!res.ok) return 0;
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) return 0;
+      const list = rows.filter(function (r) { return r && r.serial && !/decommission/i.test((r.status || "") + " " + r.serial); }).map(function (r) {
+        return { id: "podio-" + r.podio_item_id, make: r.make || "TSI", model: r.model || "", serial: cleanSerial(r.serial), lastCal: r.last_calibrated || "", due: r.calibration_due || "", source: "podio", podioItemId: r.podio_item_id };
+      });
+      if (!list.length) return 0;
+      db.catalogs = db.catalogs || {};
+      if (JSON.stringify(db.catalogs.portacounts || []) === JSON.stringify(list)) return list.length;
+      db.catalogs.portacounts = list;
+      if (typeof root.persist === "function") root.persist();
+      if (typeof root.render === "function" && !(root.userIsTyping && root.userIsTyping())) root.render();
+      return list.length;
+    } catch (e) { return 0; }
+  }
+  function dailyList(ev, dateIso, serial) {
+    const day = ev && ev.fitDaily && ev.fitDaily[dateIso];
+    const arr = (day && day[cleanSerial(serial)]) || [];
+    return arr.slice().sort(function (a, b) { return String(a.time || "").localeCompare(String(b.time || "")) || String(a.at || "").localeCompare(String(b.at || "")); });
+  }
+  /* state: none | fail | pass. The LATEST check of the day decides; firstPass is the earliest passing one. */
+  function dailyStatus(ev, dateIso, serial) {
+    const list = dailyList(ev, dateIso, serial);
+    if (!list.length) return { state: "none", list: list, latest: null, firstPass: null };
+    const latest = list[list.length - 1];
+    /* A daily check passes only if the zero check AND the particle count check both pass (required on every PortaCount). */
+    const okRec = function (r) { return r.result === "pass" && r.zero && r.zero.result === "pass" && r.particle && r.particle.result === "pass"; };
+    const firstPass = list.find(okRec) || null;
+    return { state: okRec(latest) ? "pass" : "fail", list: list, latest: latest, firstPass: firstPass };
+  }
+  function dailyPhotoCount(rec) { return rec && rec.photoRefs ? Object.keys(rec.photoRefs).length : 0; }
+
+  const CRITICAL_SNAP = [["testDate", "Test date"], ["passLevel", "Pass level"], ["overallFf", "Overall fit factor"], ["result", "Pass/fail"], ["portaCountSn", "PortaCount serial"]];
+  const MINOR_SNAP = [["lastName", "Last name"], ["firstName", "First name"], ["testTime", "Test time"], ["model", "Respirator model"], ["respiratorSize", "Respirator size"], ["protocol", "Protocol"]];
+  function snapVal(o, k) {
+    if (k === "testDate") return trim(o.testDateDisplay || (o.testDate && o.testDate.display) || "");
+    return trim(o[k]);
+  }
+  function normSnap(v) { return String(v == null ? "" : v).toUpperCase().replace(/\s+/g, " ").trim(); }
+  function snapOf(rep) {
+    const s = {};
+    CRITICAL_SNAP.concat(MINOR_SNAP).forEach(function (p) { s[p[0]] = snapVal(rep, p[0]); });
+    s.exercises = (rep.exercises || []).map(function (ex) {
+      return { exercise: trim(ex.exercise), ff: trim(ex.fitFactorRaw || (ex.fitFactor && ex.fitFactor.raw) || ""), pass: ex.pass || "" };
+    });
+    s.at = new Date().toISOString();
+    return s;
+  }
+  function hasPhotoAttached(rep) { return !!(rep && (rep.photoDataUrl || (rep.photo && rep.photo !== "") || (rep.photoRefs && Object.keys(rep.photoRefs).length))); }
+
+  /* Returns [{ level, id, text }]. level: block (cannot continue) | reason (cannot continue without a typed reason) | warn (tech ticks "checked", shown as flagged to the office) | info. */
+  function fitChecks(rep, ev) {
+    const items = [];
+    const add = function (level, id, text) { items.push({ level: level, id: id, text: text }); };
+    if (!rep) return items;
+    const today = perthIso();
+    const td = rep.testDate && rep.testDate.iso ? rep.testDate.iso : "";
+    const pl = parseFloat(rep.passLevel);
+    const of = parseFf(rep.overallFf);
+    const level = Number.isFinite(pl) ? pl : null;
+
+    /* required */
+    if (!trim(rep.lastName) || !trim(rep.firstName)) add("block", "name", "Enter the worker’s last and first name.");
+    if (!trim(rep.model) && !trim(rep.respirator)) add("block", "model", "Enter the respirator model.");
+    if (!td) add("block", "date-missing", "The test date is missing or could not be read. Enter it as DD/MM/YYYY.");
+    /* dates */
+    if (td && td > today) add("block", "date-future", "Test date " + dmy(td) + " is in the future (today is " + dmy(today) + "). Check the date against the photo.");
+    if (td && ev && ev.date && td !== ev.date) add("warn", "date-event", "Test date " + dmy(td) + " is not the event date " + dmy(ev.date) + ".");
+    const dd = rep.dueDate && rep.dueDate.iso ? rep.dueDate.iso : "";
+    if (td && dd && dd < td) add("warn", "date-due", "The due date " + dmy(dd) + " is before the test date " + dmy(td) + ".");
+    /* pass level, overall, exercises */
+    if (level == null || level <= 0) add("block", "passlevel", "Pass level is missing. Type the pass level printed on the report.");
+    else if (level !== 100 && level !== 500) add("warn", "passlevel-odd", "The printed pass level is " + level + ", not 100 or 500. Check it against the photo.");
+    if (of.value == null) add("block", "overall-missing", "The overall fit factor is missing. Type it as printed (for example 200+).");
+    else if (level != null && level > 0) {
+      const want = of.value >= level ? "PASS" : "FAIL";
+      if (!rep.result) add("block", "result-missing", "Pass/fail is not set. An overall fit factor of " + of.raw + " against a pass level of " + level + " is a " + want + ".");
+      else if (rep.result !== want) add("block", "result-mismatch", "Overall fit factor " + of.raw + " against pass level " + level + " is a " + want + ", but the report says " + rep.result + ".");
+    }
+    const exs = (rep.exercises || []).filter(function (ex) { return trim(ex.exercise) || trim(ex.fitFactorRaw) || (ex.fitFactor && ex.fitFactor.raw); });
+    let exFailBelow = [];
+    exs.forEach(function (ex) {
+      const f = ex.fitFactor && ex.fitFactor.value != null ? ex.fitFactor : parseFf(ex.fitFactorRaw);
+      const name = trim(ex.exercise) || "An exercise";
+      if (f.value == null) { add("block", "ex-ff:" + normEx(name), name + ": fit factor is missing."); return; }
+      if (level != null && level > 0) {
+        const want = f.value >= level ? "yes" : "no";
+        const p = ex.pass === "yes" || ex.pass === "no" ? ex.pass : "";
+        if (!p) add("block", "ex-pass:" + normEx(name), name + ": the Pass column is empty. " + f.raw + " against " + level + " is a " + (want === "yes" ? "Pass" : "Fail") + ".");
+        else if (p !== want) add("block", "ex-mismatch:" + normEx(name), name + ": fit factor " + f.raw + " against pass level " + level + " is a " + (want === "yes" ? "Pass" : "Fail") + ", but the Pass column says " + (p === "yes" ? "Pass" : "Fail") + ".");
+        if (want === "no") exFailBelow.push(name);
+      }
+    });
+    if (rep.result === "PASS" && exFailBelow.length) add("warn", "ex-below", "Overall passes, but " + exFailBelow.join(", ") + " " + (exFailBelow.length === 1 ? "is" : "are") + " below the pass level. Check the printout.");
+    /* protocol and exercise set */
+    const kind = protocolKind(rep.protocol);
+    if (!kind) add("warn", "protocol-missing", "No protocol entered, so the exercise set was not checked.");
+    else if (kind === "other") add("warn", "protocol-unknown", "Protocol “" + trim(rep.protocol) + "” is not one of the two OSHA Fast protocols (filtering facepiece or elastomeric). The exercise set was not checked.");
+    else {
+      const want = PROTOCOLS[kind].exercises, have = exs.map(function (ex) { return normEx(ex.exercise); }).filter(Boolean);
+      const missing = want.filter(function (w) { return have.indexOf(w) < 0; });
+      const extra = have.filter(function (h) { return want.indexOf(h) < 0; });
+      if (missing.length) add("reason", "ex-missing", PROTOCOLS[kind].label + " needs " + want.join(", ") + ". Missing: " + missing.join(", ") + ". (" + (kind === "ffr" ? CITE.ffr : CITE.elast) + ")");
+      if (extra.length) add("reason", "ex-extra", "Not part of " + PROTOCOLS[kind].label + ": " + extra.join(", ") + ".");
+    }
+    /* instrument, calibration, daily check */
+    const inst = ev && ev.fitInstrument && ev.fitInstrument.serial ? ev.fitInstrument : null;
+    if (!inst) add("block", "inst-missing", "Pick the PortaCount used on this event (event screen, “PortaCount used on this event”).");
+    else {
+      const ps = cleanSerial(rep.portaCountSn);
+      if (!ps) add("warn", "serial-missing", "No PortaCount serial on the report, so it could not be checked against the event’s instrument (" + inst.serial + ").");
+      else if (ps !== cleanSerial(inst.serial)) add("block", "serial-mismatch", "The report’s PortaCount serial " + ps + " is not the event’s instrument " + inst.serial + ". Correct the serial from the photo, or change the instrument on the event.");
+      const due = instDue(inst);
+      if (!due) add("block", "cal-unknown", "No calibration date is recorded for PortaCount " + inst.serial + ".");
+      else if (td && td > due) add("block", "cal-due", "PortaCount " + inst.serial + " calibration was due " + dmy(due) + " (annual). Use an in-date instrument.");
+      else if (td && isoDiffDays(due, td) <= CAL_SOON_DAYS) add("warn", "cal-soon", "PortaCount " + inst.serial + " calibration is due " + dmy(due) + ", " + isoDiffDays(due, td) + " day" + (isoDiffDays(due, td) === 1 ? "" : "s") + " after this test.");
+      const day = td || (ev && ev.date) || "";
+      if (day) {
+        const st = dailyStatus(ev, day, inst.serial);
+        if (st.state === "none") add("block", "daily-missing", "No daily check is recorded for PortaCount " + inst.serial + " on " + dmy(day) + ". Do the zero check (HEPA filter on) and the particle count check, then record them on the event screen.");
+        else if (st.state === "fail") add("block", "daily-fail", "The latest daily check for PortaCount " + inst.serial + " on " + dmy(day) + " (" + (st.latest.time || "no time") + ") FAILED. Re-check and record a pass before testing.");
+        else {
+          const sameDay = reportsOf(rep.eventId || (ev && ev.id)).filter(function (r) { return r && r.testDate && r.testDate.iso === day && trim(r.testTime); }).map(function (r) { return trim(r.testTime); });
+          if (trim(rep.testTime) && sameDay.indexOf(trim(rep.testTime)) < 0) sameDay.push(trim(rep.testTime));
+          sameDay.sort();
+          if (st.firstPass && st.firstPass.time && sameDay.length && st.firstPass.time > sameDay[0]) add("warn", "daily-late", "The daily check (" + st.firstPass.time + ") was recorded after the first fit test that day (" + sameDay[0] + ").");
+          if (st.latest && !dailyPhotoCount(st.latest)) add("warn", "daily-nophoto", "The daily check has no photo of the PortaCount screen.");
+        }
+      }
+    }
+    /* photo versus form */
+    const photo = hasPhotoAttached(rep);
+    if (!photo) add("warn", "no-photo", "No photo of the printout is attached, so the typed values could not be checked against it.");
+    else if (!rep.ocrSnap) add("warn", "no-read", "The photo was not read (OCR unavailable or failed), so the values could not be checked against it.");
+    else {
+      const snap = rep.ocrSnap, changedCrit = [], changedMinor = [];
+      CRITICAL_SNAP.forEach(function (p) {
+        const s = normSnap(snap[p[0]]), c = normSnap(snapVal(rep, p[0]));
+        if (s && s !== c) changedCrit.push(p[1] + " (photo read “" + snap[p[0]] + "”, now “" + snapVal(rep, p[0]) + "”)");
+      });
+      MINOR_SNAP.forEach(function (p) {
+        const s = normSnap(snap[p[0]]), c = normSnap(snapVal(rep, p[0]));
+        if (s && s !== c) changedMinor.push(p[1] + " (photo read “" + snap[p[0]] + "”, now “" + snapVal(rep, p[0]) + "”)");
+      });
+      (snap.exercises || []).forEach(function (se, i) {
+        const cur = (rep.exercises || [])[i];
+        if (!cur) return;
+        const sFf = normSnap(se.ff), cFf = normSnap(cur.fitFactorRaw || (cur.fitFactor && cur.fitFactor.raw) || "");
+        if (sFf && sFf !== cFf) changedCrit.push((se.exercise || "Exercise " + (i + 1)) + " fit factor (photo read “" + se.ff + "”, now “" + (cur.fitFactorRaw || "") + "”)");
+        if (se.pass && cur.pass && se.pass !== cur.pass) changedCrit.push((se.exercise || "Exercise " + (i + 1)) + " Pass column (photo read " + (se.pass === "yes" ? "Pass" : "Fail") + ", now " + (cur.pass === "yes" ? "Pass" : "Fail") + ")");
+      });
+      if (changedCrit.length) add("reason", "snap-crit", "Changed from what the photo read: " + changedCrit.join("; ") + ".");
+      if (changedMinor.length) add("warn", "snap-minor", "Edited after the photo was read: " + changedMinor.join("; ") + ".");
+      const unread = CRITICAL_SNAP.filter(function (p) { return !normSnap(snap[p[0]]); }).map(function (p) { return p[1]; });
+      if (unread.length >= 3) add("warn", "weak-read", "Weak read: the photo gave no " + unread.join(", ") + ". Check every field against the photo.");
+    }
+    if (rep.ocrSource === "device" && rep.ocrPendingVision) add("warn", "device-read", "Read on the device only; Google Vision will re-read the photo when back online if nothing is edited.");
+    /* duplicates (same person on another mask is normal and is not flagged) */
+    const others = ((typeof db !== "undefined" && db && db.fitReports) || []).filter(function (r) { return r && r.id !== rep.id && r.projectId === rep.projectId && !r.deleted; });
+    if (rep.photoHash) {
+      const same = others.find(function (r) { return r.photoHash && r.photoHash === rep.photoHash; });
+      if (same) add("warn", "dup-photo", "This photo is already attached to " + ([same.lastName, same.firstName].filter(Boolean).join(", ") || "another report") + " (" + (same.eventCode || "another event") + ").");
+    }
+    const nm = (trim(rep.lastName) + "|" + trim(rep.firstName)).toLowerCase(), mdl = normSnap(rep.model || rep.respirator);
+    if (nm !== "|" && td && trim(rep.testTime)) {
+      const dup = others.find(function (r) {
+        return (trim(r.lastName) + "|" + trim(r.firstName)).toLowerCase() === nm && normSnap(r.model || r.respirator) === mdl && r.testDate && r.testDate.iso === td && trim(r.testTime) === trim(rep.testTime);
+      });
+      if (dup) add("warn", "dup-test", "Looks like a duplicate: same person, same mask, same date and time as " + (dup.eventCode || "another report") + ".");
+    }
+    if (rep.result === "FAIL") add("info", "fail", "This is a FAIL. It still needs the person’s signature, and the file name will say Fail.");
+    return items;
+  }
+  function checkKey(items, levels) {
+    return items.filter(function (i) { return levels.indexOf(i.level) >= 0; }).map(function (i) { return i.id; }).sort().join(",");
+  }
+  /* The gate used by Continue to signature and Save signed PDF. */
+  function gateReport(rep, ev) {
+    const items = fitChecks(rep, ev);
+    const blocks = items.filter(function (i) { return i.level === "block"; });
+    const reasons = items.filter(function (i) { return i.level === "reason"; });
+    const warns = items.filter(function (i) { return i.level === "warn"; });
+    const msgs = [];
+    if (blocks.length) msgs.push("Fix these before this report can be signed:\n• " + blocks.map(function (b) { return b.text; }).join("\n• "));
+    if (reasons.length && !trim(rep.checkReason)) msgs.push("Type a reason in the box on the page for:\n• " + reasons.map(function (b) { return b.text; }).join("\n• "));
+    const warnKey = checkKey(items, ["warn"]);
+    if (warns.length && !(rep.checkAck && rep.checkAckKey === warnKey)) msgs.push("Tick “I have checked these against the printout” for the amber items.");
+    return { ok: !msgs.length, msg: msgs.join("\n\n"), items: items, blocks: blocks, reasons: reasons, warns: warns, warnKey: warnKey };
+  }
+  function recordCheckSummary(rep, g) {
+    rep.checks = {
+      at: new Date().toISOString(),
+      blocks: 0,
+      reasons: g.reasons.map(function (i) { return i.text; }),
+      warns: g.warns.map(function (i) { return i.text; }),
+      reason: trim(rep.checkReason),
+      fail: rep.result === "FAIL",
+      flagged: !!(g.reasons.length || g.warns.length || rep.result === "FAIL")
+    };
+  }
+  function flaggedToOffice(r) { return !!(r && ((r.checks && r.checks.flagged) || r.result === "FAIL")); }
+
+  /* ---------- v48.19 UI: instrument card, daily check card and screen, checks panel ---------- */
+  function instStatus(inst, ev) {
+    if (!inst || !inst.serial) return { cls: "", text: "" };
+    const due = instDue(inst), today = perthIso();
+    if (!due) return { cls: "fit-chk-block", text: "No calibration date recorded for this PortaCount. Reports cannot be signed until one is entered." };
+    if (due < today) return { cls: "fit-chk-block", text: "Calibration PAST DUE (was due " + dmy(due) + "). Do not use this PortaCount; pick another." };
+    const days = isoDiffDays(due, today);
+    if (days <= CAL_SOON_DAYS) return { cls: "fit-chk-warn", text: "Calibration due " + dmy(due) + " (" + days + " day" + (days === 1 ? "" : "s") + "). Still in date." };
+    return { cls: "fit-chk-ok", text: "In calibration until " + dmy(due) + "." };
+  }
+  /* ---------- v48.19 walkthrough: 1 PortaCount > 2 daily check > 3 each person > 4 complete (John, t744u) ----------
+     Methods cited on screen: OSHA 29 CFR 1910.134 Appendix A Part I.C.3 (ambient aerosol CNC / PortaCount protocol, pass level 100 for
+     half-mask incl. filtering facepiece, 500 for full-facepiece), Part I.C.5 (modified protocol, filtering facepiece = OSHA Fast FFR) and
+     Part I.C.4 (modified protocol, elastomeric = OSHA Fast elastomeric). Daily checks follow the TSI PortaCount operating manual. */
+  const CITE = {
+    cnc: "OSHA 29 CFR 1910.134 Appendix A, Part I.C.3 (ambient aerosol CNC protocol, PortaCount)",
+    ffr: "OSHA 29 CFR 1910.134 Appendix A, Part I.C.5 (OSHA Fast FFR)",
+    elast: "OSHA 29 CFR 1910.134 Appendix A, Part I.C.4 (OSHA Fast elastomeric)",
+    daily: "TSI PortaCount operating manual (daily checks: particle check, then zero check with the HEPA/zero filter fitted), done once each day before the first fit test",
+    passLevel: "Pass level: 100 for a half-mask (elastomeric or filtering facepiece), 500 for a full-facepiece (Part I.C.3)"
+  };
+  /* v48.19: "Stuck? Watch how" links. One config object: replace the entries below (or set envssFit.FIT_HELP at runtime) to point at
+     ENVSS's own videos later. Official TSI links for now. Links open in a new tab and never block the app. */
+  const FIT_HELP = {
+    note: "Official TSI videos (open in a new tab).",
+    steps: {
+      portacount: [
+        { label: "TSI resources: Set Up", url: "https://tsi.com/learn/portacount-fit-testing-videos-resources" },
+        { label: "TSI 8040/8048 playlist", url: "https://www.youtube.com/playlist?list=PLhVqGWPimcyl96eMMdm2bPwAjXOVjChbn" }
+      ],
+      daily: [
+        { label: "TSI resources: Daily Check", url: "https://tsi.com/learn/portacount-fit-testing-videos-resources" },
+        { label: "TSI 8040/8048 playlist", url: "https://www.youtube.com/playlist?list=PLhVqGWPimcyl96eMMdm2bPwAjXOVjChbn" }
+      ],
+      person: [
+        { label: "TSI resources: Mask Prep, FitCheck and a failed test", url: "https://tsi.com/learn/portacount-fit-testing-videos-resources" },
+        { label: "TSI video", url: "https://www.youtube.com/watch?v=TtitRvSfrEA" }
+      ]
+    }
+  };
+  function helpLinksHtml(key) {
+    const list = (FIT_HELP.steps && FIT_HELP.steps[key]) || [];
+    if (!list.length) return "";
+    return "<p class=\"help fit-help-links\" data-help=\"" + esc(key) + "\">Stuck? Watch how: "
+      + list.map(function (l) { return "<a href=\"" + esc(l.url) + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + esc(l.label) + "</a>"; }).join(" · ")
+      + " <span class=\"fit-offline\"" + (isOffline() ? "" : " hidden") + ">(needs internet)</span></p>";
+  }
+  function syncOfflineNotes() {
+    const off = isOffline();
+    document.querySelectorAll(".fit-offline").forEach(function (e) { e.hidden = !off; });
+  }
+  if (typeof window !== "undefined" && window.addEventListener && !window.__fitOfflineNote) {
+    window.__fitOfflineNote = true;
+    window.addEventListener("online", syncOfflineNotes);
+    window.addEventListener("offline", syncOfflineNotes);
+  }
+  function walkState(ev) {
+    const reps = reportsOf(ev.id);
+    const inst = ev.fitInstrument && ev.fitInstrument.serial ? ev.fitInstrument : null;
+    const today = perthIso();
+    const calBad = inst && (!instDue(inst) || instDue(inst) < today);
+    const dstate = inst ? dailyStatus(ev, today, inst.serial).state : "none";
+    const allSigned = reps.length > 0 && reps.every(isReportSigned);
+    const done = ev.uploadReady
+      ? [true, true, true, true]
+      : [!!inst && !calBad, !!inst && dstate === "pass", allSigned, false];
+    let cur = done.findIndex(function (d) { return !d; });
+    if (cur < 0) cur = 4;
+    return { done: done, cur: cur, reps: reps, inst: inst, dstate: dstate, calBad: !!calBad, allSigned: allSigned, complete: !!ev.uploadReady };
+  }
+  const WALK_TITLES = ["PortaCount", "Daily check", "Fit tests", "Complete"];
+  function walkNextText(ev, w) {
+    const n = w.reps.length, unsigned = w.reps.filter(function (r) { return !isReportSigned(r); }).length;
+    if (w.complete) return { head: "Event complete", body: "Every report is signed and the event is marked complete.", cite: "" };
+    if (w.cur === 0) return { head: "Step 1 of 4 · Pick the PortaCount you are using", body: w.calBad ? "That PortaCount is past its calibration date. Pick one that is in date." : "Pick it from the list under step 1. Its serial number and calibration date are checked on every report.", cite: "Calibration is annual (due = last calibrated + 12 months, or the Podio Calibration Due date). " + CITE.cnc + "." };
+    if (w.cur === 1) return { head: "Step 2 of 4 · Record today’s daily check (compulsory)", body: w.dstate === "fail" ? "The latest daily check failed. Fix the PortaCount, then record a new check." : "Do the daily check on the PortaCount, then tap “Record daily check” under step 2. Reports cannot be signed until it passes.", cite: "Method: " + CITE.daily + ". " + CITE.cnc + "." };
+    if (w.cur === 2) return { head: "Step 3 of 4 · Fit test each person", body: n === 0
+      ? "For each person: photograph the printout (or enter it manually), check the fields and the Checks panel, then the person signs. Start with “Add individual report”."
+      : (unsigned + " report" + (unsigned === 1 ? " is" : "s are") + " not signed yet. Open " + (unsigned === 1 ? "it" : "each") + " from the list below, or add the next person."), cite: "Protocols: " + CITE.ffr + " or " + CITE.elast + ". " + CITE.passLevel + "." };
+    return { head: "Step 4 of 4 · Mark the event complete", body: "All " + n + " report" + (n === 1 ? " is" : "s are") + " signed. Tap “Mark event complete” under step 4. There is no laboratory chain of custody for fit testing.", cite: "" };
+  }
+  function walkHtml(ev) {
+    const w = walkState(ev), nx = walkNextText(ev, w);
+    const items = WALK_TITLES.map(function (t, i) {
+      const cls = w.done[i] ? "done" : (i === w.cur ? "cur" : "todo");
+      return "<li class=\"" + cls + "\" data-step=\"" + (i + 1) + "\"" + (i === w.cur ? " aria-current=\"step\"" : "") + "><span class=\"fit-step-n\">" + (w.done[i] ? "✓" : (i + 1)) + "</span><span class=\"fit-step-t\">" + esc(t) + "</span></li>";
+    }).join("");
+    return "<div class=\"card fit-walk\" id=\"fitWalk\">"
+      + "<ol class=\"fit-steps\" aria-label=\"Fit test steps\">" + items + "</ol>"
+      + "<div class=\"fit-next\" id=\"fitNext\"><strong>" + esc(nx.head) + "</strong><p>" + esc(nx.body) + "</p>"
+      + (nx.cite ? "<p class=\"help\" id=\"fitCite\">" + esc(nx.cite) + "</p>" : "") + helpLinksHtml(["portacount", "daily", "person"][w.cur] || "") + "</div></div>";
+  }
+  /* The per-person strip on the confirm and sign screens: photo/manual > confirm and checks > sign. */
+  function personWalkHtml(n, nextText) {
+    const t = ["Photo or manual entry", "Confirm and checks", "Person signs"];
+    return "<div class=\"card fit-walk fit-walk-person\" id=\"fitPersonWalk\"><div class=\"help\" style=\"margin:0 0 4px\">Step 3 of 4 · fit test for this person</div>"
+      + "<ol class=\"fit-steps\">" + t.map(function (x, i) {
+        const cls = i + 1 < n ? "done" : (i + 1 === n ? "cur" : "todo");
+        return "<li class=\"" + cls + "\"><span class=\"fit-step-n\">" + (i + 1 < n ? "✓" : (i + 1)) + "</span><span class=\"fit-step-t\">" + esc(x) + "</span></li>";
+      }).join("") + "</ol>"
+      + "<div class=\"fit-next\" id=\"fitPersonNext\"><strong>Next:</strong> " + esc(nextText) + "</div>" + helpLinksHtml("person") + "</div>";
+  }
+  function protocolNote(rep) {
+    const k = protocolKind(rep && rep.protocol);
+    const cite = k === "ffr" ? CITE.ffr : k === "elast" ? CITE.elast : CITE.ffr + " or " + CITE.elast;
+    return "<p class=\"help\" id=\"fitProtocolNote\">Exercises and timing: " + esc(cite) + ". " + esc(CITE.passLevel) + ".</p>";
+  }
+
+  function instLine(inst) {
+    return instLabel(inst) + " · last calibrated " + (inst.lastCal ? dmy(inst.lastCal) : "not recorded") + " · due " + (instDue(inst) ? dmy(instDue(inst)) : "not recorded");
+  }
+  function instrumentHtml(ev) {
+    const inst = ev.fitInstrument || null;
+    const list = portaList();
+    const typed = !!(inst && inst.source === "typed");
+    const match = inst && !typed ? list.find(function (i) { return cleanSerial(i.serial) === cleanSerial(inst.serial); }) : null;
+    const opts = "<option value=\"\">Choose the PortaCount…</option>"
+      + list.map(function (i) { return "<option value=\"" + esc(i.id) + "\"" + (match && match.id === i.id ? " selected" : "") + ">" + esc(instLabel(i)) + " · due " + esc(dmy(instDue(i))) + "</option>"; }).join("")
+      + "<option value=\"__other\"" + (typed ? " selected" : "") + ">Other (type it in)</option>";
+    const typedHtml = typed
+      ? "<div class=\"fit-inst-typed\">"
+        + "<label>Model<input id=\"fitInstModel\" value=\"" + esc(inst.model || "") + "\" placeholder=\"8048\"></label>"
+        + "<label>Serial number<input id=\"fitInstSerial\" value=\"" + esc(inst.serial || "") + "\" inputmode=\"numeric\"></label>"
+        + "<label>Last calibrated<input id=\"fitInstCal\" type=\"date\" value=\"" + esc(inst.lastCal || "") + "\"></label>"
+        + "<label>Calibration due (blank = 12 months after last calibrated)<input id=\"fitInstDue\" type=\"date\" value=\"" + esc(inst.due || "") + "\"></label></div>"
+      : "";
+    const stt = inst ? instStatus(inst, ev) : { cls: "fit-chk-block", text: "No PortaCount picked yet. Reports cannot be signed until you pick one." };
+    return "<div class=\"card fit-card\" id=\"fitInstCard\">"
+      + "<h3 class=\"brand-type\" style=\"margin:0 0 4px\">Step 1 · PortaCount used on this event</h3>"
+      + "<p class=\"help\">Pick it once. Every report on this event is checked against its serial number and calibration date.</p>"
+      + "<select id=\"fitInstSel\" aria-label=\"PortaCount used on this event\">" + opts + "</select>"
+      + typedHtml
+      + "<p class=\"fit-inst-line\" id=\"fitInstLine\">" + (inst && inst.serial ? esc(instLine(inst)) : "") + "</p>"
+      + "<p class=\"fit-chk " + stt.cls + "\" id=\"fitInstStatus\">" + esc(stt.text) + "</p>"
+      + helpLinksHtml("portacount")
+      + "</div>";
+  }
+  function dailySummaryText(rec) {
+    const z = rec.zero && rec.zero.result === "pass" ? "zero check pass" : "zero check FAIL";
+    const p = rec.particle && rec.particle.result === "pass" ? "particle count check pass" : (rec.particle && rec.particle.result === "fail" ? "particle count check FAIL" : "particle count check not recorded");
+    return z + ", " + p;
+  }
+  function dailyCardHtml(ev) {
+    const inst = ev.fitInstrument && ev.fitInstrument.serial ? ev.fitInstrument : null;
+    const today = perthIso();
+    let status;
+    if (!inst) status = "<p class=\"fit-chk fit-chk-warn\" id=\"fitDailyStatus\">Pick the PortaCount above first, then record its daily check.</p>";
+    else {
+      const st = dailyStatus(ev, today, inst.serial);
+      if (st.state === "pass") status = "<p class=\"fit-chk fit-chk-ok\" id=\"fitDailyStatus\">✓ Daily check passed at " + esc(st.latest.time || "") + " today (" + esc(dailySummaryText(st.latest)) + ")" + (dailyPhotoCount(st.latest) ? ", photo attached." : ", no photo.") + "</p>";
+      else if (st.state === "fail") status = "<p class=\"fit-chk fit-chk-block\" id=\"fitDailyStatus\">✗ Daily check FAILED at " + esc(st.latest.time || "") + " today (" + esc(dailySummaryText(st.latest)) + "). Fix the PortaCount, then record a new check.</p>";
+      else status = "<p class=\"fit-chk fit-chk-block\" id=\"fitDailyStatus\">Not done today. Reports cannot be signed until a passing daily check is recorded for this PortaCount.</p>";
+    }
+    const all = [];
+    Object.keys(ev.fitDaily || {}).sort().reverse().forEach(function (d) {
+      Object.keys(ev.fitDaily[d] || {}).forEach(function (sn) { (ev.fitDaily[d][sn] || []).forEach(function (r) { all.push({ d: d, sn: sn, r: r }); }); });
+    });
+    const hist = all.length
+      ? "<ul class=\"fit-daily-list\" id=\"fitDailyList\">" + all.slice(0, 6).map(function (a) {
+        return "<li>" + esc(dmy(a.d)) + " " + esc(a.r.time || "") + " · S/N " + esc(a.sn) + " · <strong>" + (a.r.result === "pass" ? "Pass" : "FAIL") + "</strong> · " + esc(dailySummaryText(a.r)) + (dailyPhotoCount(a.r) ? " · photo" : "") + "</li>";
+      }).join("") + "</ul>" : "";
+    return "<div class=\"card fit-card\" id=\"fitDailyCard\">"
+      + "<h3 class=\"brand-type\" style=\"margin:0 0 4px\">Step 2 · Daily check (compulsory, start of each testing day)</h3>"
+      + "<p class=\"help\">Once each day before the first fit test: the zero check with the HEPA filter fitted, and the particle count check (required on every PortaCount). Record both here. The check passes only if both pass. Method: TSI PortaCount operating manual daily checks.</p>"
+      + status
+      + "<button type=\"button\" class=\"btn mid\" id=\"fitDailyOpen\">Record daily check</button>"
+      + helpLinksHtml("daily")
+      + hist + "</div>";
+  }
+  function newDailyDraft(ev) {
+    return { id: uid("dc"), eventId: ev.id, projectId: ev.projectId, date: perthIso(), time: perthHM(), zeroRes: "", zeroReading: "", partRes: "", partReading: "", note: "", photoRefs: {}, photo: "" };
+  }
+  function dailyScreenHtml(ev, d) {
+    const inst = ev.fitInstrument || {};
+    const sel = function (id, val, opts) {
+      return "<select id=\"" + id + "\"><option value=\"\">Choose…</option>" + opts.map(function (o) { return "<option value=\"" + o[0] + "\"" + (val === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
+    };
+    const photoPidD = photoPidOf(d);
+    const pic = photoPidD && root.envssPhotos && root.envssPhotos.imgTag ? root.envssPhotos.imgTag(photoPidD, "PortaCount daily check photo").replace("<img ", "<img id=\"fitDailyPhotoImg\" ")
+      : (d.photoInline ? "<img id=\"fitDailyPhotoImg\" alt=\"PortaCount daily check photo\" src=\"" + d.photoInline + "\" style=\"max-width:220px;border-radius:8px\">" : "");
+    return "<div class=\"wrap fit-screen\" id=\"fitDaily\">"
+      + "<button class=\"btn ghost back-ctl\" id=\"fitDailyBack\">← " + esc(ev.code) + "</button>"
+      + "<h2 class=\"brand-type\" style=\"color:var(--navy)\">Step 2 · PortaCount daily check</h2>"
+      + "<div class=\"fit-next\" id=\"fitDailyNext\"><strong>Next:</strong> save the check, then go back and start step 3 (fit test each person). Method: " + esc(CITE.daily) + ". " + esc(CITE.cnc) + ".</div>"
+      + helpLinksHtml("daily")
+      + "<p class=\"help\">" + esc(instLabel(inst)) + " · " + esc(dmy(d.date)) + "</p>"
+      + "<div class=\"card\">"
+      + "<label>Time<input id=\"fitDailyTime\" type=\"time\" value=\"" + esc(d.time) + "\"></label>"
+      + "<label>1. Zero check (HEPA filter fitted)</label>"
+      + sel("fitDailyZero", d.zeroRes, [["pass", "Pass"], ["fail", "Fail"]])
+      + "<label>Zero check reading (optional)<input id=\"fitDailyZeroReading\" value=\"" + esc(d.zeroReading) + "\" placeholder=\"for example 0\"></label>"
+      + "<label>2. Particle count check</label>"
+      + sel("fitDailyPart", d.partRes, [["pass", "Pass"], ["fail", "Fail"]])
+      + "<label>Particle count reading (optional)<input id=\"fitDailyPartReading\" value=\"" + esc(d.partReading) + "\" placeholder=\"for example 1050\"></label>"
+      + "<label>Photo of the PortaCount screen (recommended)</label>"
+      + (pic ? "<div id=\"fitDailyPhotoWrap\">" + pic + "</div>" : "")
+      + "<div class=\"row\" style=\"margin-top:6px\"><button type=\"button\" class=\"btn mid\" id=\"fitDailyPhotoBtn\">" + (pic ? "Retake photo" : "Take photo") + "</button>"
+      + "<input id=\"fitDailyPhotoInput\" type=\"file\" accept=\"image/*\" capture=\"environment\" hidden></div>"
+      + "<label>Note (optional)<textarea id=\"fitDailyNote\" rows=\"2\">" + esc(d.note) + "</textarea></label>"
+      + "</div>"
+      + "<div class=\"footer-actions\"><button type=\"button\" class=\"btn orange\" id=\"fitDailySave\">Save daily check</button></div>"
+      + "</div>";
+  }
+  function photoPidOf(d) { const v = d && d.photo || ""; return String(v).indexOf("envss-photo:") === 0 ? String(v).slice(12) : ""; }
+  function collectDaily(d) {
+    const g = function (id) { return trim((document.getElementById(id) || {}).value); };
+    if (!document.getElementById("fitDaily")) return d;
+    d.time = g("fitDailyTime"); d.zeroRes = g("fitDailyZero"); d.zeroReading = g("fitDailyZeroReading");
+    d.partRes = g("fitDailyPart"); d.partReading = g("fitDailyPartReading"); d.note = g("fitDailyNote");
+    return d;
+  }
+  function saveDaily(ev, d) {
+    const inst = ev.fitInstrument;
+    if (!inst || !inst.serial) { alert("Pick the PortaCount on the event screen first."); return false; }
+    if (!d.zeroRes) { alert("Choose Pass or Fail for the zero check."); return false; }
+    if (!d.partRes) { alert("Choose Pass or Fail for the particle count check. It is required on every PortaCount."); return false; }
+    if (!/^\d{2}:\d{2}$/.test(d.time || "")) { alert("Enter the time of the check."); return false; }
+    if (!photoPidOf(d) && !d.photoInline) {
+      if (!confirm("There is no photo of the PortaCount screen. A photo is the proof the check was done. Save without one?")) return false;
+    }
+    const pass = d.zeroRes === "pass" && d.partRes === "pass";
+    const rec = {
+      id: d.id, eventId: ev.id, projectId: ev.projectId, date: d.date, time: d.time, serial: cleanSerial(inst.serial),
+      zero: { result: d.zeroRes, reading: d.zeroReading }, particle: { result: d.partRes, reading: d.partReading },
+      result: pass ? "pass" : "fail", note: d.note, photo: d.photo || "", photoRefs: d.photoRefs || {},
+      at: (root.nowIso && root.nowIso()) || new Date().toISOString(), by: (root.whoText && root.whoText()) || "", updatedAt: new Date().toISOString()
+    };
+    if (d.photoInline) rec.photoInline = d.photoInline;
+    ev.fitDaily = ev.fitDaily || {};
+    ev.fitDaily[d.date] = ev.fitDaily[d.date] || {};
+    ev.fitDaily[d.date][rec.serial] = (ev.fitDaily[d.date][rec.serial] || []).concat([rec]);
+    ev.updatedAt = new Date().toISOString();
+    evLog(ev, "PortaCount daily check", rec.serial + " " + d.date + " " + d.time + " " + (pass ? "pass" : "FAIL") + " (" + dailySummaryText(rec) + ")");
+    save();
+    return rec;
+  }
+  /* A photo taken on the daily check screen is held on the record itself (host = the record). */
+  function dailyHostById(id) {
+    if (typeof view !== "undefined" && view && view.fitDailyDraft && view.fitDailyDraft.id === id) return view.fitDailyDraft;
+    const evs = (typeof db !== "undefined" && db && db.events) || [];
+    for (const ev of evs) {
+      const days = (ev && ev.fitDaily) || {};
+      for (const d of Object.keys(days)) for (const sn of Object.keys(days[d] || {})) {
+        const r = (days[d][sn] || []).find(function (x) { return x && x.id === id; });
+        if (r) return r;
+      }
+    }
+    return null;
+  }
+  function checksPanelHtml(rep, ev) {
+    const items = fitChecks(rep, ev);
+    const warnKey = checkKey(items, ["warn"]);
+    const mk = function (level, cls, title) {
+      const l = items.filter(function (i) { return i.level === level; });
+      return l.length ? "<div class=\"fit-chk " + cls + "\"><strong>" + title + "</strong><ul>" + l.map(function (i) { return "<li data-chk=\"" + esc(i.id) + "\">" + esc(i.text) + "</li>"; }).join("") + "</ul></div>" : "";
+    };
+    const hasReason = items.some(function (i) { return i.level === "reason"; });
+    const hasWarn = items.some(function (i) { return i.level === "warn"; });
+    const blocks = items.filter(function (i) { return i.level === "block"; }).length;
+    const okLine = !items.filter(function (i) { return i.level !== "info"; }).length ? "<p class=\"fit-chk fit-chk-ok\">✓ Checks passed: dates, pass/fail, exercises, instrument, calibration and daily check.</p>" : "";
+    return "<div class=\"card fit-card\" id=\"fitChecks\">"
+      + "<h3 class=\"brand-type\" style=\"margin:0 0 4px\">Checks</h3>"
+      + okLine
+      + mk("block", "fit-chk-block", "Fix before signing")
+      + mk("reason", "fit-chk-reason", "Needs a typed reason")
+      + (hasReason ? "<label>Reason<textarea id=\"fitReason\" rows=\"2\" placeholder=\"Why was this changed or incomplete?\">" + esc(rep.checkReason || "") + "</textarea></label>" : "")
+      + mk("warn", "fit-chk-warn", "Check against the printout (flagged to the office)")
+      + (hasWarn ? "<label class=\"fit-ack\"><input type=\"checkbox\" id=\"fitAck\" data-key=\"" + esc(warnKey) + "\"" + (rep.checkAck && rep.checkAckKey === warnKey ? " checked" : "") + "> I have checked these against the printout</label>" : "")
+      + mk("info", "fit-chk-info", "For information")
+      + "<div class=\"row\" style=\"margin-top:8px\"><button type=\"button\" class=\"btn ghost\" id=\"fitRecheck\">Run the checks again</button>"
+      + (blocks ? "<span class=\"help\" style=\"margin-left:8px\">" + blocks + " to fix</span>" : "") + "</div>"
+      + "</div>";
+  }
+
+  function incompleteHtml(reps) {
+    const unsigned = (reps || []).filter(function (r) { return !isReportSigned(r); });
+    if (!(reps || []).length) {
+      return "<p class=\"fit-warn\" id=\"fitIncomplete\">Add and sign at least one fit-test report before you can mark this event complete.</p>";
+    }
+    if (!unsigned.length) return "";
+    return "<div class=\"fit-warn\" id=\"fitIncomplete\"><p>Not yet complete — sign these before you can mark the event complete:</p><ul>"
+      + unsigned.map(function (r) { return "<li>" + esc(reportLabel(r)) + (r.result ? " · " + esc(r.result) : "") + "</li>"; }).join("")
+      + "</ul></div>";
   }
 
   function blankReport(ev) {
@@ -1619,6 +2175,7 @@
     rep.flags = parsed.flags || [];
     rep.missing = parsed.missing || [];
     rep.low = parsed.low || [];
+    rep.ocrSnap = snapOf(rep);
     return rep;
   }
 
@@ -1669,6 +2226,11 @@
     rep.operator = trim(g("fitOperator"));
     rep.operatorName = trim(g("fitOperatorName"));
     rep.note = trim(g("fitNote"));
+    if (document.getElementById("fitReason")) rep.checkReason = trim(g("fitReason"));
+    if (document.getElementById("fitAck")) {
+      rep.checkAck = !!document.getElementById("fitAck").checked;
+      rep.checkAckKey = rep.checkAck ? (document.getElementById("fitAck").getAttribute("data-key") || "") : "";
+    }
     const pl = parseFloat(rep.passLevel);
     const of = parseFf(rep.overallFf);
     if (rep.result !== "PASS" && rep.result !== "FAIL") {
@@ -1744,11 +2306,14 @@
     return "<div class=\"wrap fit-screen\" id=\"fitConfirm\">"
       + "<button class=\"btn ghost back-ctl\" id=\"fitBackEvent\">← " + esc(ev.code) + "</button>"
       + "<h2 class=\"brand-type\" style=\"color:var(--navy)\">Confirm fit-test report</h2>"
+      + personWalkHtml(2, "fix anything under “Fix before signing” in the Checks panel, then tap Continue to signature.")
       + "<p class=\"help\">Check every field against the photo before the person who was tested signs. Your ENVSS sign-off is filled in from your sign-in.</p>"
       + msg
       + missingHtml(rep)
       + (flags ? "<ul class=\"fit-flags\">" + flags + "</ul>" : "")
       + fails
+      + checksPanelHtml(rep, ev)
+      + protocolNote(rep)
       + "<div class=\"fit-grid\">"
       + "<div class=\"fit-photo-col\"><div class=\"card\">"
       + (psrc ? "<img id=\"fitPhotoImg\" alt=\"Fit-test report photo\" src=\"" + psrc + "\">" : (photoPid(rep) && root.envssPhotos && root.envssPhotos.imgTag ? root.envssPhotos.imgTag(photoPid(rep), "Fit-test report photo").replace("<img ", "<img id=\"fitPhotoImg\" style=\"width:100%;max-height:70vh;object-fit:contain\" ") : "<p class=\"help\">No photo attached.</p>"))
@@ -1813,6 +2378,7 @@
       + "<button class=\"btn ghost back-ctl\" id=\"fitBackConfirm\">← Back to details</button>"
       + "<h2 class=\"brand-type\" style=\"color:var(--navy)\">Sign fit-test report</h2>"
       + "<p class=\"help\">" + esc([rep.lastName, rep.firstName].filter(Boolean).join(", ") || "Unnamed") + " · " + esc(rep.model || rep.respirator || "") + " · " + esc(rep.result || "result not set") + "</p>"
+      + personWalkHtml(3, "after Save signed PDF, add the next person, or mark the event complete (step 4) once everyone has signed.")
       + "<p class=\"help\">Your ENVSS sign-off is filled in from your sign-in. Hand the phone to the person who was tested so they can sign.</p>"
       + "<div class=\"card\" id=\"fitTechSignOff\"><label>ENVSS technician</label>" + preview + "</div>"
       + "<div class=\"card\"><label>Person tested</label><canvas id=\"fitSigClient\" class=\"fit-sig\" width=\"700\" height=\"220\"></canvas>"
@@ -1834,7 +2400,7 @@
       return "<div class=\"train\" data-fit-open=\"" + esc(r.id) + "\">"
         + "<div class=\"pouch\">" + (signed && !gaps.length ? "✓" : "…") + "</div>"
         + "<div><div class=\"row-title\">" + esc(who) + " · " + esc(r.model || r.respirator || "Respirator not set") + "</div>"
-        + "<div class=\"muted\">" + res + fail + (signed ? " · signed" : " · not signed") + (!empty && gaps.length ? " · <span class=\"fit-warn\">still to fill in: " + esc(gaps.map(x => x.label).join(", ")) + "</span>" : "") + (r.ocrSource === "device" ? " · read on device" + (r.ocrPendingVision ? " (Vision re-read when online)" : "") : "") + (r.pdfName ? " · " + esc(r.pdfName) : "") + "</div></div>"
+        + "<div class=\"muted\">" + res + fail + (signed ? " · signed" : " · not signed") + (!empty && gaps.length ? " · <span class=\"fit-warn\">still to fill in: " + esc(gaps.map(x => x.label).join(", ")) + "</span>" : "") + (flaggedToOffice(r) ? " · ⚑ flagged to the office" : "") + (r.ocrSource === "device" ? " · read on device" + (r.ocrPendingVision ? " (Vision re-read when online)" : "") : "") + (r.pdfName ? " · " + esc(r.pdfName) : "") + "</div></div>"
         + "<span class=\"badge " + (signed && !gaps.length ? "s-ok" : "s-needs") + "\">" + (signed ? (gaps.length ? "Signed, incomplete" : "Signed") : "In progress") + "</span></div>";
     }).join("") : "<div class=\"empty\">No fit-test reports yet. Add one from a PortaCount report photo, or enter the details by hand.</div>";
     const st = stageOf(ev);
@@ -1845,17 +2411,111 @@
       + "<h2 class=\"brand-type\" style=\"margin:4px 0;color:var(--navy)\">" + esc(ev.code) + "</h2>"
       + "<div class=\"muted\">" + esc((root.eventTypeLabel && root.eventTypeLabel(ev)) || "Respirator fit testing") + (ev.date ? " · " + esc(ev.date) : "") + "</div>"
       + "</div>" + (root.eventBadge ? root.eventBadge(ev) : "") + "</div>"
-      + "<div class=\"row\" style=\"margin:10px 0\">"
-      + "<button type=\"button\" class=\"btn mid\" id=\"fitAddReport\">Add individual report</button>"
+      + walkHtml(ev)
+      + instrumentHtml(ev)
+      + dailyCardHtml(ev)
+      + "<h3 class=\"brand-type\" id=\"fitStep3\" style=\"margin:14px 0 2px\">Step 3 · Fit test each person</h3>"
+      + "<p class=\"help\">For each person: photograph the printout (or enter it manually), check the fields and the Checks panel, then the person signs. Protocol: " + esc(CITE.ffr) + " or " + esc(CITE.elast) + ".</p>"
+      + helpLinksHtml("person")
+      + "<div class=\"fit-actions\" id=\"fitEventActions\">"
+      + "<div class=\"fit-action\"><button type=\"button\" class=\"btn mid\" id=\"fitAddReport\">Add individual report</button>"
+      + "<p class=\"help fit-action-help\">Photograph the PortaCount printout. The app reads the fields, then you check them and the person who was tested signs.</p></div>"
       + "<input id=\"fitNewPhoto\" type=\"file\" accept=\"image/*\" capture=\"environment\" hidden>"
-      + "<button type=\"button\" class=\"btn mid\" id=\"fitAddManual\">Enter manually</button>"
-      + "<button type=\"button\" class=\"btn green\" id=\"fitMarkComplete\">Mark event complete</button>"
-      + (reps.some(r => r.signedAt || r.pdfBlob || r.pdfName) ? "<button type=\"button\" class=\"btn mid\" id=\"fitZip\">Download all (zip)</button>" : "")
+      + "<div class=\"fit-action\"><button type=\"button\" class=\"btn mid\" id=\"fitAddManual\">Enter manually</button>"
+      + "<p class=\"help fit-action-help\" id=\"fitManualHelp\">Opens a blank form and does not read a photo. Use it when the printout will not photograph clearly, the PortaCount printer failed, or you would rather type than wait for a signal. You can attach a photo afterwards with Retake photo. Then the person who was tested signs. Photographing the printout is still the usual way, because the app fills the fields from it.</p></div>"
+      + (reps.some(r => r.signedAt || r.pdfBlob || r.pdfName) ? "<div class=\"fit-action\"><button type=\"button\" class=\"btn mid\" id=\"fitZip\">Download all (zip)</button>"
+        + "<p class=\"help fit-action-help\">Save a zip of every signed report PDF from this event.</p></div>" : "")
       + "</div>"
+      + incompleteHtml(reps)
+      + (reps.some(flaggedToOffice) ? "<p class=\"fit-chk fit-chk-warn\" id=\"fitFlagged\">⚑ " + reps.filter(flaggedToOffice).length + " report" + (reps.filter(flaggedToOffice).length === 1 ? "" : "s") + " flagged to the office (warnings you acknowledged, changed values with a reason, or a FAIL).</p>" : "")
       + rows
+      + "<h3 class=\"brand-type\" id=\"fitStep4\" style=\"margin:14px 0 2px\">Step 4 · Complete the event</h3>"
+      + "<div class=\"fit-actions\"><div class=\"fit-action\"><button type=\"button\" class=\"btn green\" id=\"fitMarkComplete\">Mark event complete</button>"
+      + "<p class=\"help fit-action-help\">Once all fit tests are done and every report is signed. There is no laboratory chain of custody for fit testing.</p></div></div>"
       + "<p class=\"help\" id=\"fitHowTo\"><a href=\"help/fit-test.html\" target=\"_blank\" rel=\"noopener\">How to record a fit test (video and step-by-step guide)</a></p>"
       + "<p class=\"help\">ENVSS Field v" + (root.APP_VERSION || VERSION) + " · Status follows signed reports, not samples. There is no laboratory COC for fit testing.</p>"
       + "</div>";
+  }
+
+  function bindFitInstrument(ev) {
+    if (!document.getElementById("fitInstSel") && !document.getElementById("fitDaily")) return;
+    const sel = document.getElementById("fitInstSel");
+    if (sel) {
+      loadPortaList();
+      sel.onchange = function () {
+        const v = sel.value, before = ev.fitInstrument ? instLabel(ev.fitInstrument) : "none";
+        if (!v) ev.fitInstrument = null;
+        else if (v === "__other") ev.fitInstrument = { id: "typed", source: "typed", make: "TSI", model: "", serial: "", lastCal: "", due: "" };
+        else { const it = portaList().find(function (i) { return i.id === v; }); ev.fitInstrument = it ? Object.assign({}, it, { pickedAt: new Date().toISOString() }) : null; }
+        ev.updatedAt = new Date().toISOString();
+        evLog(ev, "PortaCount selected", before + " → " + (ev.fitInstrument ? instLabel(ev.fitInstrument) : "none"));
+        save();
+        root.render();
+      };
+      const typedField = function (id, key, clean) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.onchange = function () {
+          if (!ev.fitInstrument) return;
+          ev.fitInstrument[key] = clean ? clean(el.value) : trim(el.value);
+          ev.updatedAt = new Date().toISOString();
+          saveQuiet();
+          const st = instStatus(ev.fitInstrument, ev);
+          const stEl = document.getElementById("fitInstStatus"), lnEl = document.getElementById("fitInstLine");
+          if (stEl) { stEl.textContent = ev.fitInstrument.serial ? st.text : "No PortaCount picked yet. Reports cannot be signed until you pick one."; stEl.className = "fit-chk " + (ev.fitInstrument.serial ? st.cls : "fit-chk-block"); }
+          if (lnEl) lnEl.textContent = ev.fitInstrument.serial ? instLine(ev.fitInstrument) : "";
+          const wk = document.getElementById("fitWalk");
+          if (wk) wk.outerHTML = walkHtml(ev);
+        };
+      };
+      typedField("fitInstModel", "model");
+      typedField("fitInstSerial", "serial", cleanSerial);
+      typedField("fitInstCal", "lastCal");
+      typedField("fitInstDue", "due");
+    }
+    const open = document.getElementById("fitDailyOpen");
+    if (open) open.onclick = function () {
+      if (!ev.fitInstrument || !ev.fitInstrument.serial) { alert("Pick the PortaCount above first."); return; }
+      view.fitDailyDraft = newDailyDraft(ev);
+      view.fitScreen = "daily";
+      root.render();
+    };
+    const d = view.fitDailyDraft;
+    const back = document.getElementById("fitDailyBack");
+    if (back) back.onclick = function () {
+      if (d && root.envssPhotos && root.envssPhotos.discard) Object.keys(d.photoRefs || {}).forEach(function (pid) { try { root.envssPhotos.discard(pid); } catch (e) {} });
+      view.fitDailyDraft = null; view.fitScreen = ""; root.render();
+    };
+    const btn = document.getElementById("fitDailyPhotoBtn"), inp = document.getElementById("fitDailyPhotoInput");
+    if (btn && inp && d) {
+      btn.onclick = function () { inp.click(); };
+      inp.onchange = async function () {
+        const f = inp.files && inp.files[0];
+        inp.value = "";
+        if (!f) return;
+        collectDaily(d);
+        const small = await downscaleBlob(f, 1600, 0.72);
+        const oldPid = photoPidOf(d);
+        if (oldPid && root.envssPhotos && root.envssPhotos.discard) { try { root.envssPhotos.discard(oldPid); } catch (e) {} delete d.photoRefs[oldPid]; }
+        d.photo = ""; delete d.photoInline;
+        try {
+          if (root.envssPhotos && root.envssPhotos.attach) {
+            const ref = await root.envssPhotos.attach(small, d, "fitDaily");
+            if (ref && String(ref).indexOf("data:") === 0) d.photoInline = ref; else d.photo = ref;
+          } else d.photoInline = await blobToDataUrl(small);
+        } catch (e) { try { d.photoInline = await blobToDataUrl(small); } catch (e2) {} }
+        root.render();
+      };
+    }
+    const save1 = document.getElementById("fitDailySave");
+    if (save1 && d) save1.onclick = function () {
+      collectDaily(d);
+      const rec = saveDaily(ev, d);
+      if (!rec) return;
+      view.fitDailyDraft = null; view.fitScreen = "";
+      root.render();
+      if (rec.result !== "pass") alert("Daily check FAILED. Do not use this PortaCount for fit testing until it passes. Fix it (clean or replace the HEPA filter, check the sample tube), then record a new daily check.");
+    };
   }
 
   function wirePad(canvas, existing) {
@@ -2257,8 +2917,16 @@
     return n;
   }
 
+  async function sha256Hex(blob) {
+    try {
+      const buf = await (blob.arrayBuffer ? blob.arrayBuffer() : new Response(blob).arrayBuffer());
+      const h = await crypto.subtle.digest("SHA-256", buf);
+      return Array.prototype.map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    } catch (e) { return ""; }
+  }
   async function attachPhoto(rep, ev, file) {
     const small = await downscaleBlob(file, 1600, 0.72);
+    rep.photoHash = await sha256Hex(small);
     delete rep.photoDataUrl;
     try {
       if (root.envssPhotos && root.envssPhotos.attach) {
@@ -2702,12 +3370,28 @@
     centerAt(nameUnder, (sigX0 + sigX1) / 2, y - 12, size, font);
 
     /* NOTE: bottom left. Keep it on this page; drop no fields. */
-    y = Math.min(y - 36, 72);
-    if (y < 40) y = 40;
+    y = Math.min(y - 36, 92);
+    if (y < 64) y = 64;
     const note = fieldText(rep, "note");
     text("NOTE:", L, y, size, bold);
     const noteX = L + bold.widthOfTextAtSize("NOTE:", size) + 6;
     if (note) drawWrapped(note, noteX, y, R - noteX, size, font);
+
+    /* v48.19 footer: instrument and daily check that this report was checked against, in ENVSS dark blue. */
+    {
+      const pev = opts.ev || (root.eventById && root.eventById(rep.eventId)) || null;
+      const inst = pev && pev.fitInstrument && pev.fitInstrument.serial ? pev.fitInstrument : null;
+      const brand = lib.rgb(45 / 255, 58 / 255, 106 / 255);
+      if (inst) {
+        page.drawLine({ start: { x: L, y: 52 }, end: { x: R, y: 52 }, thickness: 0.6, color: brand });
+        const day = (rep.testDate && rep.testDate.iso) || pev.date || "";
+        const st = day ? dailyStatus(pev, day, inst.serial) : { state: "none" };
+        text("Instrument: " + instLine(inst), L, 41, 7.5, bold, brand);
+        const dcTxt = st.state === "none" ? "Daily check: none recorded for this date"
+          : "Daily check " + dmy(day) + " " + (st.latest.time || "") + ": " + (st.latest.result === "pass" ? "PASS" : "FAIL") + " (" + dailySummaryText(st.latest) + ")";
+        text(dcTxt, L, 31, 7.5, font, brand);
+      }
+    }
 
     const bytes = await doc.save();
     let name = fileNameFor(Object.assign({}, rep, { testDate: rep.testDate || parseTsiDate(rep.testDateDisplay || rep.testDateRaw) }));
@@ -2859,7 +3543,10 @@
       const reps = reportsOf(ev.id).filter(r => !isEmptyReport(r));   /* v48.19c: an empty report is not counted */
       if (!reps.length) { alert("Add and sign at least one fit-test report before marking this event complete."); return; }
       const unsigned = reps.filter(r => !isReportSigned(r));
-      if (unsigned.length) { alert("This event cannot be marked complete until every report is signed.\nUnsigned: " + unsigned.length + "."); return; }
+      if (unsigned.length) {
+        alert("This event cannot be marked complete until every report is signed.\nNot yet complete:\n• " + unsigned.map(reportLabel).join("\n• "));
+        return;
+      }
       const incomplete = reps.filter(r => missingFields(r).length);
       if (incomplete.length) { alert("This event cannot be marked complete until every report has pass/fail, company, respirator model and protocol filled in.\nIncomplete: " + incomplete.map(r => ([r.lastName, r.firstName].filter(Boolean).join(", ") || "unnamed") + " (" + missingFields(r).map(x => x.label).join(", ") + ")").join("; ") + "."); return; }
       ev.uploadReady = true;
@@ -2888,6 +3575,7 @@
           const rep = reportById(view.fitReportId);
           if (rep) return signHtml(rep, ev);
         }
+        if (view.fitScreen === "daily" && view.fitDailyDraft) return dailyScreenHtml(ev, view.fitDailyDraft);
         view.fitScreen = "";
         return eventFitHtml(ev);
       }
@@ -2910,6 +3598,9 @@
       }
       const man = document.getElementById("fitAddManual");
       if (man) man.onclick = () => startFromFile(ev, null, true);
+      bindFitInstrument(ev);
+      const recheck = document.getElementById("fitRecheck");
+      if (recheck) recheck.onclick = () => { const r = reportById(view.fitReportId); if (!r) return; collectForm(r); saveQuiet(); openConfirm(r); };
       const mark = document.getElementById("fitMarkComplete");
       if (mark) mark.onclick = () => root.markEventUpload(ev.id);
       const zip = document.getElementById("fitZip");
@@ -3023,6 +3714,10 @@
           return;
         }
         if (draftRep && draftRep.id === rep.id) addDraftToDb(rep);
+        const gate = gateReport(rep, ev);
+        saveQuiet();
+        if (!gate.ok) { alert(gate.msg); openConfirm(rep); return; }
+        recordCheckSummary(rep, gate);
         saveQuiet();
         openSign(rep);
       };
@@ -3046,6 +3741,9 @@
         const gaps = missingFields(rep);
         if (gaps.length) { alert("This report can't be signed yet. Still to fill in: " + gaps.map(x => x.label).join(", ") + "."); return; }
         if (!pads.client.isDirty()) { alert("The person who was tested needs to sign."); return; }
+        const gate = gateReport(rep, ev);
+        if (!gate.ok) { alert(gate.msg); openConfirm(rep); return; }
+        recordCheckSummary(rep, gate);
         const at = new Date().toISOString();
         rep.sigClient = pads.client.toDataURL();
         /* Do not invent a handwritten technician image. Keep any legacy pad image already stored. */
@@ -3088,6 +3786,26 @@
       + ".fit-sig{width:100%;height:180px;background:#fff;border:2px solid var(--edge,#3A4A7A);border-radius:12px;touch-action:none}"
       + ".fit-esign-name{font-family:Georgia,\"Times New Roman\",Times,serif;font-style:italic;font-size:28px;color:#111;margin:8px 0 4px;padding:10px 14px;background:#fff;border-radius:10px;line-height:1.25}"
       + ".fit-device{display:inline-block;margin:6px 0 0;padding:3px 10px;border-radius:999px;background:#FFF4E5;color:#8A4B08;font-weight:700;font-size:13px}"
+      + ".fit-walk{margin:10px 0}.fit-steps{list-style:none;display:flex;gap:6px;margin:0 0 8px;padding:0;flex-wrap:wrap}"
+      + ".fit-steps li{flex:1 1 70px;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#1B2547;color:#9AA7CF;font-size:13px;font-weight:700}"
+      + ".fit-steps li.cur{background:#F0801E;color:#fff}.fit-steps li.done{background:#12301F;color:#B8F0CC}"
+      + ".fit-step-n{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18)}"
+      + ".fit-help-links{margin:6px 0 0}.fit-help-links a{color:#9CC4FF;font-weight:700}.fit-offline{color:#FFE9A8;font-weight:700}"
+      + ".fit-next{font-size:14px;line-height:1.4}.fit-next p{margin:4px 0 0}"
+      + ".fit-card{margin:10px 0}.fit-card select,.fit-card input[type=date],.fit-card input,.fit-card textarea{width:100%;box-sizing:border-box}"
+      + ".fit-inst-typed label,.fit-card label{display:block;margin:8px 0 0;font-weight:700}"
+      + ".fit-inst-line{margin:8px 0 0;font-weight:700}"
+      + ".fit-chk{margin:8px 0;padding:8px 10px;border-radius:10px;font-weight:600;line-height:1.35}.fit-chk ul{margin:4px 0 0;padding-left:20px}"
+      + ".fit-chk-block{background:#3A1616;color:#FFC9C4}.fit-chk-reason{background:#3A2A12;color:#FFD9A8}.fit-chk-warn{background:#3A3012;color:#FFE9A8}"
+      + ".fit-chk-ok{background:#12301F;color:#B8F0CC}.fit-chk-info{background:#16264A;color:#BFD9FF}"
+      + ".fit-ack{display:flex!important;gap:8px;align-items:flex-start}.fit-ack input{width:auto!important;margin-top:3px}"
+      + ".fit-daily-list{margin:8px 0 0;padding-left:18px;font-size:13px}"
+      + ".fit-actions{display:flex;flex-wrap:wrap;gap:12px 16px;margin:10px 0;align-items:flex-start}"
+      + ".fit-action{flex:1 1 180px;max-width:320px;min-width:160px}"
+      + ".fit-action .btn{width:100%}"
+      + ".fit-action-help{margin:6px 0 0}"
+            + "#fitIncomplete{margin:8px 0 12px}"
+      + "#fitIncomplete ul{margin:6px 0 0 1.2em}"
       + ".s-ok{background:#E5F4EE;color:#1F6B4A}.s-needs{background:#FFF4E5;color:#8A4B08}";
     document.head.appendChild(st);
   }
@@ -3106,6 +3824,9 @@
     api.zipAll = zipAll;
     api.finishPdf = finishPdf;
     api.blankReport = blankReport;
+    api.reportLabel = reportLabel;
+    api.isReportSigned = isReportSigned;
+    api.FIT_HELP = FIT_HELP; api.helpLinksHtml = helpLinksHtml; api.fitChecks = fitChecks; api.gateReport = gateReport; api.dailyStatus = dailyStatus; api.portaList = portaList; api.dailyHostById = dailyHostById; api.loadPortaList = loadPortaList; api.instStatus = instStatus; api.PROTOCOLS = PROTOCOLS; api.snapOf = snapOf; api.sha256Hex = sha256Hex;
     api.runOcr = runOcr;
     api.deviceRead = deviceRead;
     api.deviceOcrReady = deviceOcrReady;
