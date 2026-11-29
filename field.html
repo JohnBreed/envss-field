@@ -778,8 +778,12 @@ function safeSetItem(key, value) {
   try { localStorage.setItem(key, value); return true; }
   catch (e) {
     const quota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
+    /* v48.20: the full device copy is also kept in IndexedDB (A14, much larger allowance) and restored on reload,
+       so a full quick-store is not data loss while that copy is healthy (window._envssBackupOk is set by the v46 block). */
     storageWarning = quota
-      ? "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."
+      ? (window._envssBackupOk !== false
+          ? "Quick device storage is full. Your data is still saved in the device's backup store and syncs to Supabase while online. Tap Sync now before going out of signal."
+          : "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline.")
       : "Could not save on this device: " + (e && e.message || e);
     console.warn("[ENVSS] localStorage write failed for " + key, e);
     paintSyncBar();
@@ -848,7 +852,13 @@ function baseLoad(parsed) {
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return baseLoad(JSON.parse(raw));
+    if (raw) {
+      const d0 = baseLoad(JSON.parse(raw));
+      /* v48.20: records whose audit trail was trimmed in this quick copy (the full trail is in Supabase and the IndexedDB copy) */
+      (Array.isArray(d0._stripped) ? d0._stripped : []).forEach(k => auditStripped.add(String(k)));
+      delete d0._stripped;
+      return d0;
+    }
     const legacy = localStorage.getItem(LEGACY_KEY);
     if (!legacy) return structuredClone(DEFAULT);
     /* One-time migration from the live field.html data. LEGACY_KEY is left exactly as it was. */
@@ -876,19 +886,89 @@ function slimFitReport(r) {
   }
   return o;
 }
+/* ===== v48.20 storage fix (John 29 Nov 2026, URGENT: Sarah's phone at Andy Well showed "Device storage is full").
+   Cause: every device keeps the whole team's events + samples in ONE localStorage entry (about 5 MB limit per site in Chrome).
+   On 29 Nov Supabase held 5.4 MB of events/samples, 4.7 MB of it audit trails (one event 573 KB, 2,623 audit lines).
+   Fix: the quick copy (localStorage) keeps the full record only while it is waiting to sync. A record that is already in
+   Supabase keeps only its last AUDIT_KEEP audit lines here; the full trail stays in Supabase and in the full IndexedDB copy
+   (A14, restored on reload). Safety rules:
+     - never trimmed: anything pending sync, anything not yet confirmed by Supabase (no sync hash), deletions, hires, fit reports;
+     - the trimmed record is saved with a matching sync hash, so a reload does not re-send it;
+     - if a trimmed record is later edited, the send first reads Supabase and joins both audit trails (nothing is overwritten);
+     - photos already live in IndexedDB (v44d); uploaded ones are pruned sooner when storage is tight;
+     - an early warning shows from about 70% of the quick-store allowance. ===== */
+const AUDIT_KEEP = 10;
+const LS_LIMIT_CHARS = 5000000;          /* Chrome/Android: 10 MiB of UTF-16 = ~5.2 M characters per site; a little under for headroom */
+const auditStripped = new Set();         /* "coll:id" of in-memory records that came from a trimmed quick copy */
+window.envssAuditStripped = auditStripped;
+const slimHashMemo = new Map();
+let storageUse = { chars: 0, pct: 0, at: 0, other: 0, otherAt: 0 };
+function slimForDevice(coll, rec) {
+  if (!rec || !Array.isArray(rec.audit)) return null;
+  const id = recId(coll, rec), key = coll + ":" + id;
+  if (!id || syncState.pending[key]) return null;
+  const full = syncState.hash[coll] && syncState.hash[coll][id];
+  if (full === undefined) return null;
+  if (rec.audit.length <= AUDIT_KEEP && !auditStripped.has(key)) return null;
+  const slim = Object.assign({}, rec, { audit: rec.audit.slice(-AUDIT_KEEP) });
+  const mk = key + "|" + full + "|" + rec.audit.length;
+  let sh = slimHashMemo.get(mk);
+  if (!sh) { sh = snapOf(coll, slim); slimHashMemo.set(mk, sh); if (slimHashMemo.size > 5000) slimHashMemo.clear(); }
+  return { slim, hash: sh, key };
+}
+function otherStorageChars() {
+  if (Date.now() - storageUse.otherAt < 120e3) return storageUse.other;
+  let n = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === KEY || k === SYNC_KEY) continue; n += k.length + (localStorage.getItem(k) || "").length; } } catch (e) {}
+  storageUse.other = n; storageUse.otherAt = Date.now();
+  return n;
+}
+function noteStorageUse(chars) {
+  storageUse.chars = chars; storageUse.at = Date.now();
+  storageUse.pct = Math.round(chars / LS_LIMIT_CHARS * 100);
+  window._envssStorageUse = storageUse;
+  if (storageUse.pct >= 70 && Date.now() - (storageUse.tidyAt || 0) > 10 * 60e3) {
+    storageUse.tidyAt = Date.now();
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    try { if (window.envssPhotos && envssPhotos.prune) envssPhotos.prune(2); } catch (e) {}
+    try { if (typeof window.envssTidyCaches === "function") window.envssTidyCaches(); } catch (e) {}
+  }
+}
+function storageEarlyWarning() {
+  if (storageWarning || !storageUse.pct || storageUse.pct < 70) return "";
+  return "Device storage " + storageUse.pct + "% used. Synced data is being tidied automatically; nothing waiting to upload is removed. Tap Sync now when you have signal.";
+}
 function persist() {
   if (window.envssReadOnly) return false;   /* v48.18: a second tab on this device never writes the device copy */
+  try { if (activityLoaded) scanDirty(); } catch (e) {}   /* v48.20: never trim a record that changed since the last commit */
   const referenced = new Set((db.events || []).map(e => e.projectId));
   const projects = (db.projects || []).filter(p => keepProjectLocally(p, referenced));
   const keepIds = new Set(projects.map(p => p.id));
   const out = Object.assign({}, db, { projects });
   if (Array.isArray(out.fitReports)) out.fitReports = out.fitReports.map(function (r) { return slimFitReport(r); });
-  const ok = safeSetItem(KEY, JSON.stringify(out));
+  const slimHash = { events: {}, trains: {} }, stripped = [];
+  ["events", "trains"].forEach(coll => {
+    if (!Array.isArray(out[coll])) return;
+    out[coll] = out[coll].map(rec => {
+      const s = slimForDevice(coll, rec);
+      if (!s) return rec;
+      slimHash[coll][recId(coll, rec)] = s.hash; stripped.push(s.key);
+      return s.slim;
+    });
+  });
+  out._stripped = stripped;
+  const json = JSON.stringify(out);
+  const ok = safeSetItem(KEY, json);
   const base = {};
   Object.keys(syncState.base).forEach(id => { if (keepIds.has(id)) base[id] = syncState.base[id]; });
-  const st = Object.assign({}, syncState, { base, hash: Object.assign({}, syncState.hash, { projects: {} }) });
-  const ok2 = safeSetItem(SYNC_KEY, JSON.stringify(st));
+  const st = Object.assign({}, syncState, { base, hash: Object.assign({}, syncState.hash, { projects: {},
+    events: Object.assign({}, syncState.hash.events, slimHash.events), trains: Object.assign({}, syncState.hash.trains, slimHash.trains) }) });
+  const stJson = JSON.stringify(st);
+  const ok2 = safeSetItem(SYNC_KEY, stJson);
+  const hadEarly = storageUse.pct >= 70;
+  noteStorageUse(json.length + stJson.length + KEY.length + SYNC_KEY.length + otherStorageChars());
   if (ok && ok2 && storageWarning) { storageWarning = ""; paintSyncBar(); }
+  else if (hadEarly !== (storageUse.pct >= 70)) paintSyncBar();
   return ok && ok2;
 }
 function snapOf(coll, rec) {
@@ -1277,6 +1357,7 @@ function paintSyncBar() {
   html += ' <button type="button" class="sync-link" id="btnPodioRefresh"' + (!podioReady || !podioSigned || podioBusy ? " disabled" : "") + ">" + (podioBusy ? "Refreshing…" : "Refresh from Podio") + "</button>";
   if (syncState.lastError && n) html += '<div class="sync-err">' + esc(syncState.lastError) + "</div>";
   if (storageWarning) html += '<div class="sync-warn" id="storageWarning">' + esc(storageWarning) + "</div>";
+  else if (storageEarlyWarning()) html += '<div class="sync-warn" id="storageEarly" style="color:#FFC266">' + esc(storageEarlyWarning()) + "</div>";
   if (sessionInvalid()) html += '<div class="sync-warn" id="authWarning">Your sign-in has ended. <button type="button" class="sync-link" id="btnSignInAgain">Sign in again</button>' + esc(n ? " to send " + n + " change" + (n === 1 ? "" : "s") + ". They are kept on this device." : ".") + "</div>";
   if (podioSt && podioSt.err) html += '<div class="sync-err" id="podioSyncErr">' + esc(podioSt.err) + "</div>";
   else if (podioSt && podioSt.note) html += '<div class="sync-warn" id="podioSyncNote">' + esc(podioSt.note) + "</div>";
@@ -5475,9 +5556,10 @@ followUpComplete = function (t) {
     } catch (e) { console.warn("[ENVSS] photo queue", e); }
     finally { running = false; await count(); }
   }
-  async function prune() {
+  async function prune(days) {   /* v48.20: storage pressure calls prune(2); only photos already uploaded are ever removed */
     try {
-      const cut = Date.now() - KEEP_DAYS * 864e5;
+      const keep = Number.isFinite(Number(days)) && Number(days) > 0 ? Math.min(Number(days), KEEP_DAYS) : KEEP_DAYS;
+      const cut = Date.now() - keep * 864e5;
       const fitDone = new Set();
       for (const t of (db.fitReports || [])) {
         const refs = t && t.photoRefs || {};
@@ -10066,8 +10148,36 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     clearTimeout(backupTimer);
     if (window.envssReadOnly) return Promise.resolve();   /* v48.18: second tab: no IndexedDB writes */
     const snap = { savedAt: db._savedAt || nowIso(), db: JSON.parse(JSON.stringify(db)), sync: JSON.parse(JSON.stringify(syncState)), appVersion: APP_VERSION };
-    return idbPut("state", snap).then(() => { lastBackupAt = snap.savedAt; backupErr = ""; }).catch(e => { backupErr = String(e && e.message || e); });
+    return idbPut("state", snap).then(() => { lastBackupAt = snap.savedAt; backupErr = ""; window._envssBackupOk = true; })
+      .catch(e => { backupErr = String(e && e.message || e); window._envssBackupOk = false;
+        /* v48.20: if the IndexedDB copy also fails, the quick-store wording must say changes are at risk */
+        if (storageWarning) { storageWarning = "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."; try { paintSyncBar(); } catch (e2) {} } });
   }
+  /* v48.20: tidy stale quick-store entries. The pre-v32 copy (envss-field-v04) is moved into IndexedDB first and only removed
+     from localStorage once that write succeeded; cached Podio event lists older than 14 days are dropped (re-read on refresh). */
+  let tidyAt = 0;
+  window.envssTidyCaches = async function () {
+    if (window.envssReadOnly || Date.now() - tidyAt < 60e3) return;
+    tidyAt = Date.now();
+    try {
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy && localStorage.getItem(KEY)) {
+        await idbPut("legacy-" + LEGACY_KEY, { movedAt: nowIso(), raw: legacy });
+        const back = await idbGet("legacy-" + LEGACY_KEY);
+        if (back && back.raw === legacy) { localStorage.removeItem(LEGACY_KEY); console.info("[ENVSS] moved the old v04 copy into IndexedDB"); }
+      }
+    } catch (e) { console.warn("[ENVSS] legacy tidy skipped", e); }
+    try {
+      const PC = "envss-podio-events-v45d", raw = localStorage.getItem(PC);
+      if (raw) {
+        const all = JSON.parse(raw) || {}, cut = Date.now() - 14 * 864e5; let n = 0;
+        Object.keys(all).forEach(job => { const at = Date.parse((all[job] || {}).at || ""); if (!at || at < cut) { delete all[job]; n++; } });
+        if (n) localStorage.setItem(PC, JSON.stringify(all));
+      }
+    } catch (e) {}
+    storageUse.otherAt = 0;
+  };
+  setTimeout(() => { try { window.envssTidyCaches(); } catch (e) {} }, 8000);
   const _persist46 = persist;
   persist = function () {
     if (window.envssReadOnly) return false;
@@ -10089,13 +10199,16 @@ window.HIRE_CATALOG = HIRE_CATALOG;
       if (!b || !b.db) return "none";
       const mainAt = db._savedAt || "";
       const mainEmpty = !localStorage.getItem(KEY);
-      if (mainEmpty || (b.savedAt && b.savedAt > mainAt)) {
+      /* v48.20: the quick copy trims synced audit trails, so prefer the full IndexedDB copy when it is as new as the quick one */
+      const mainSlim = auditStripped.size > 0;
+      if (mainEmpty || (b.savedAt && (b.savedAt > mainAt || (mainSlim && b.savedAt >= mainAt)))) {
         const keep = { projects: db.projects };
         db = baseLoad(b.db);
         if ((!db.projects || !db.projects.length) && keep.projects) db.projects = keep.projects;
         if (b.sync) { const s = b.sync; s.pending = Object.assign({}, s.pending || {}, syncState.pending || {}); syncState = Object.assign(loadSyncState(), s); }
+        auditStripped.clear();
         persist(); scanDirty(); scheduleFlush(300); render();
-        console.warn("[ENVSS] v46 restored local data from the IndexedDB copy (" + (mainEmpty ? "main copy missing" : "main copy older") + ")");
+        console.warn("[ENVSS] v46 restored local data from the IndexedDB copy (" + (mainEmpty ? "main copy missing" : mainSlim && b.savedAt === mainAt ? "full audit trails" : "main copy older") + ")");
         return "restored";
       }
       return "current";
@@ -10181,7 +10294,13 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     const row = (await res.json())[0];
     if (!row || !row.payload) return;                                            // new row: nothing to protect
     const server = cleanRec(row.payload);
+    /* v48.20: this record came from a trimmed quick copy: join the full Supabase audit trail back on before anything is sent */
     const known = syncState.hash[p.coll][p.id];
+    if (auditStripped.has(p.coll + ":" + p.id)) {
+      rec.audit = unionAudit(rec.audit, server.audit); auditStripped.delete(p.coll + ":" + p.id);
+      /* the known hash is of the trimmed copy: if Supabase still matches it once trimmed the same way, nobody else changed it */
+      if (known !== undefined && Array.isArray(server.audit) && snapOf(p.coll, Object.assign({}, server, { audit: server.audit.slice(-AUDIT_KEEP) })) === known) return;
+    }
     if (known !== undefined && snapOf(p.coll, server) === known) return;          // nobody else changed it since our last sync
     /* v48.18: Supabase holds one of this device's own recent saves (its sync note was lost or overwritten): not a clash */
     const own = (syncState.own && syncState.own[p.coll + ":" + p.id]) || [];
@@ -10214,7 +10333,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
   const _mergeRemote46 = mergeRemote;
   mergeRemote = function (coll, rows) {
     const r = _mergeRemote46.apply(this, arguments);
-    if (MERGE[coll]) (rows || []).forEach(row => { const pl = row && row.payload; if (pl && pl.id && !syncState.pending[coll + ":" + pl.id]) setBase(coll, pl.id, pl); });
+    if (MERGE[coll]) (rows || []).forEach(row => { const pl = row && row.payload; if (pl && pl.id && !syncState.pending[coll + ":" + pl.id]) { setBase(coll, pl.id, pl); auditStripped.delete(coll + ":" + pl.id); } });
     return r;
   };
   window.mergeRemote = mergeRemote;
