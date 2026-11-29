@@ -90,7 +90,7 @@ const ext = [];
 async function boot(vp, store, keepStorage, pre, mopts) {
   const ctx = await (browser.createBrowserContext ? browser.createBrowserContext() : browser.createIncognitoBrowserContext());   /* own storage + IndexedDB = a separate device */
   const page = await ctx.newPage();
-  await page.evaluateOnNewDocument(() => { window.ENVSS_ALLOW_MANUAL_EVENTS = true; });   /* v48.19: manual events are off by default; this suite covers the manual-event entry points behind the flag (multi.test.mjs covers it off) */
+  await page.evaluateOnNewDocument(() => { window.ENVSS_ALLOW_MANUAL_EVENTS = true; window.ENVSS_ALLOW_FIELD_CSV_IMPORT = true; });   /* v48.20: Import field CSV is hidden by default; this suite still covers it behind the flag (multi.test.mjs covers it hidden) */   /* v48.19: manual events are off by default; this suite covers the manual-event entry points behind the flag (multi.test.mjs covers it off) */
   if (pre) await page.evaluateOnNewDocument(pre); page.errs = []; page.on("pageerror", e => page.errs.push(String(e)));
   page.on("console", m => { if (m.type() === "warning" && /v48\.7/.test(m.text())) page.errs.push(m.text()); });
   await page.setViewport(VIEWPORTS[vp].viewport); await page.setUserAgent(VIEWPORTS[vp].ua);
@@ -112,7 +112,7 @@ async function run(vp) {
   const shot = (page, n, full = true) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`), fullPage: full });
   const store = remoteFixture();
   const page = await boot(vp, store);
-  check(`[${vp}] app is v48.19`, await page.evaluate(() => APP_VERSION === "48.19" && document.getElementById("appVersion").textContent === "v48.19" && document.title === "ENVSS Field v48.19"));
+  check(`[${vp}] app is v48.20`, await page.evaluate(() => APP_VERSION === "48.20" && document.getElementById("appVersion").textContent === "v48.20" && document.title === "ENVSS Field v48.20"));
   await waitFor(page, () => activityLoaded && projectsLoaded);
   const appsDefault = await page.evaluate(() => envssAuto.apps().map(a => [a.appId, a.fieldType, a.kind, a.enabled]));
   check(`[${vp}] default Podio event apps: HYG 24280319 hygiene; Occ Noise 30888380 hygiene/noise; Vent Survey 30888385 hygiene/vent; Onsite RFT 30888384 fit`,

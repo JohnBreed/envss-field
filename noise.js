@@ -29,7 +29,7 @@
      Spectrum Table prompt (REQ-012/015/033). Existing stored values are left intact. */
 (function (g) {
   "use strict";
-  const NOISE_VERSION = "48.19";
+  const NOISE_VERSION = "48.20";
   const C = () => g.envssCore || {};
   const esc = s => (C().esc || g.esc)(s);
 
