@@ -95,7 +95,7 @@ const flows = (page, id) => page.evaluate(i => {
 async function run(vp) {
   const shot = (page, n, full = false) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`), fullPage: full });
   const page = await boot(vp);
-  check(`[${vp}] app is v48.19.1 (suite still covers v48.8 end-flow behaviour)`, await page.evaluate(() => APP_VERSION === "48.19.1" && document.getElementById("appVersion").textContent === "v48.19.1" && document.title === "ENVSS Field v48.19.1" && !!window.v488));
+  check(`[${vp}] app is v48.20 (suite still covers v48.8 end-flow behaviour)`, await page.evaluate(() => APP_VERSION === "48.20" && document.getElementById("appVersion").textContent === "v48.20" && document.title === "ENVSS Field v48.20" && !!window.v488));
 
   /* 1. typing start flow pre-fills empty end flow */
   await open(page, "h1");
@@ -182,6 +182,7 @@ async function run(vp) {
 
   /* 9. entering a different end flow, with the existing tolerance warning */
   await open(page, "h3");
+  await page.evaluate(() => document.getElementById("btnStop").scrollIntoView({ block: "center" }));   /* v48.20: the kit line makes the Worker card taller; keep STOP clear of the fixed bottom nav */
   await page.click("#btnStop"); await g19ok(page); await sleep(350);
   m = await modal(page);
   check(`[${vp}] STOP on sample 3 shows the same prompt with start 2.0`, m && /2\.0 L\/min/.test(m.start) && (await T(page, "h3")).status === "running", JSON.stringify(m));
@@ -199,6 +200,7 @@ async function run(vp) {
 
   /* 10. AFM STOP */
   await open(page, "f2");
+  await page.evaluate(() => document.getElementById("btnStop").scrollIntoView({ block: "center" }));   /* v48.20: the kit line makes the Worker card taller; keep STOP clear of the fixed bottom nav */
   await page.click("#btnStop"); await g19ok(page); await sleep(350);
   m = await modal(page);
   check(`[${vp}] AFM STOP shows the same deviation prompt`, m && m.q === "Was there a deviation from the initial flow rate?" && /2\.0 L\/min/.test(m.start) && (await T(page, "f2")).status === "running", JSON.stringify(m));

@@ -7,7 +7,7 @@
    PDF (signed or unsigned), Drive copy into {job}_Field-App/Fit-Tests, zip download. No Podio writes. */
 (function (root) {
   "use strict";
-  const VERSION = "48.19.1";   /* v48.19 release: capture guards (v48.19c) + fit help. v48.19c: a report cannot be signed or made into a PDF until pass/fail, company, respirator model and protocol are filled in; the confirm form can no longer blank values the photo reader found (collectForm keeps the record value for any box the tech did not touch); OCR (first read and retake) lands on the live record and fills the fields; "Still to fill in" list; an empty report is not saved or counted. v48.19 fit help: event-screen button helpers, Enter manually help, list unsigned reports before complete, guided walkthrough, PortaCount daily check, checks panel. v48.18: version bump only */
+  const VERSION = "48.20";   /* v48.20: version bump only.  v48.19 release: capture guards (v48.19c) + fit help. v48.19c: a report cannot be signed or made into a PDF until pass/fail, company, respirator model and protocol are filled in; the confirm form can no longer blank values the photo reader found (collectForm keeps the record value for any box the tech did not touch); OCR (first read and retake) lands on the live record and fills the fields; "Still to fill in" list; an empty report is not saved or counted. v48.19 fit help: event-screen button helpers, Enter manually help, list unsigned reports before complete, guided walkthrough, PortaCount daily check, checks panel. v48.18: version bump only */
 
   const PDF_SRC = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
   const ZIP_SRC = "https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js";
@@ -1391,7 +1391,7 @@
 
   function gdb() { return db; }
   function reportsOf(eventId) {
-    return ((typeof db !== "undefined" && db && db.fitReports) || []).filter(r => r && r.eventId === eventId);
+    return ((typeof db !== "undefined" && db && db.fitReports) || []).filter(r => r && r.eventId === eventId && !r.deleted);   /* v48.20: a deleted report is hidden and never counted */
   }
   /* v48.19c: a report started with "Enter manually" lives in memory (draft) until something is typed; only then is it added to db.fitReports. */
   let draftRep = null;
@@ -2353,6 +2353,7 @@
       + "<button type=\"button\" class=\"btn ghost\" id=\"fitAddEx\">Add exercise</button>"
       + "</div></div>"
       + "<div class=\"footer-actions\">"
+      + (isReportSigned(rep) ? "" : "<button type=\"button\" class=\"btn danger\" id=\"fitDeleteReport\">Delete report</button>")   /* v48.20 (John t880u): unsigned only */
       + "<button type=\"button\" class=\"btn mid\" id=\"fitSaveDraft\">Save without signing</button>"
       + "<button type=\"button\" class=\"btn orange\" id=\"fitToSign\"" + (isReading(rep) ? " disabled" : "") + ">" + (isReading(rep) ? "Reading the photo…" : "Continue to signature") + "</button>"
       + "</div></div>";
@@ -2888,7 +2889,7 @@
     let n = 0;
     try {
       const reps = ((typeof db !== "undefined" && db && db.fitReports) || []).filter(function (r) {
-        return r && r.ocrPendingVision && !r.fieldsEdited && !isReportSigned(r);
+        return r && !r.deleted && r.ocrPendingVision && !r.fieldsEdited && !isReportSigned(r);
       });
       for (const rep of reps) {
         const blob = await loadPending(rep.id);
@@ -3671,6 +3672,23 @@
         rep.exercises = (rep.exercises || []).concat([{ exercise: "", duration: "", fitFactorRaw: "", pass: "" }]);
         saveQuiet();
         openConfirm(rep);
+      };
+      /* v48.20 (John t880u, 29 Nov 2026): Delete report, UNSIGNED reports only. The row is never deleted: the report is marked
+         deleted (who / when, audited, synced), hidden from the event and not counted. Photos and PDFs already saved are kept. */
+      const del = document.getElementById("fitDeleteReport");
+      if (del) del.onclick = () => {
+        const rep = reportById(view.fitReportId);
+        if (!rep) return;
+        if (isReportSigned(rep)) { alert("A signed report cannot be deleted."); return; }
+        const who = [rep.lastName, rep.firstName].filter(Boolean).join(", ") || "empty report";
+        if (!confirm("Delete this unsigned fit-test report (" + who + ")?\n\nIt is hidden from the event and not counted. Nothing is removed from the server and photos are kept. This is logged.")) return;
+        if (draftRep && draftRep.id === rep.id) { draftRep = null; view.fitScreen = ""; view.fitReportId = ""; root.render(); return; }   /* never saved: just dropped */
+        const at = (root.nowIso && root.nowIso()) || new Date().toISOString(), by = (root.whoText && root.whoText()) || "";
+        rep.deleted = true; rep.deletedAt = at; rep.deletedBy = by;
+        rep.audit = rep.audit || []; rep.audit.push({ at, who: by, action: "Report deleted", detail: "unsigned report hidden (not counted); record, photos and files kept" });
+        evLog(ev, "Fit-test report deleted", who + " · unsigned · record kept");
+        save();
+        view.fitScreen = ""; view.fitReportId = ""; root.render();
       };
       const draft = document.getElementById("fitSaveDraft");
       if (draft) draft.onclick = async () => {

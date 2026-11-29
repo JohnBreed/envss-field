@@ -239,8 +239,10 @@ async function runManual(vp) {
   await waitFor(page, () => typeof activityLoaded !== "undefined" && activityLoaded && typeof projectsLoaded !== "undefined" && projectsLoaded);
   await page.evaluate(() => openProject("podio-p0019366")); await sleep(700);
   const menu = await page.evaluate(() => { const m = document.getElementById("projectMenu"); if (m) m.open = true; return { has: !!m, add: !!document.getElementById("menuAddEvent"), csv: !!document.getElementById("importCsv"), top: !!document.getElementById("btnNewEventTop"), hint: (document.getElementById("v4814Hint") || {}).textContent || "", flag: window.envssManualEventsAllowed && envssManualEventsAllowed() }; });
-  check(L("manual events OFF: no 'Add event not in Podio' in the ☰ menu, no New project event button, hint no longer points to it"), menu.has && !menu.add && !menu.top && !/Add event not in Podio/.test(menu.hint) && menu.flag === false, JSON.stringify(menu));
-  check(L("Import field CSV is still in the ☰ menu (not a new-event entry; see report)"), menu.csv, "");
+  check(L("manual events OFF: no 'Add event not in Podio' in the ☰ menu, no New project event button, hint no longer points to it"), !menu.add && !menu.top && !/Add event not in Podio/.test(menu.hint) && menu.flag === false, JSON.stringify(menu));
+  /* v48.20 (John t815u): Import field CSV is hidden by default; with manual events also off there is nothing for the ☰ menu */
+  const noCsv = await page.evaluate(() => ({ csv: !!document.getElementById("importCsv"), label: /Import field CSV/.test(document.getElementById("app").innerText), menu: !!document.getElementById("projectMenu") }));
+  check(L("v48.20: Import field CSV hidden (no input, no label) and no empty ☰ menu on the project screen"), !noCsv.csv && !noCsv.label && !noCsv.menu, JSON.stringify(noCsv));
   await shot(page, "menu");
   const nav = await page.evaluate(() => { const b = document.querySelector('[data-go="add"]'); return { vis: b ? getComputedStyle(b).visibility : "none", dis: b && b.disabled }; });
   check(L("bottom-bar Add is hidden on the project page"), nav.vis === "hidden" || nav.dis, JSON.stringify(nav));

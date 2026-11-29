@@ -29,7 +29,7 @@
      Spectrum Table prompt (REQ-012/015/033). Existing stored values are left intact. */
 (function (g) {
   "use strict";
-  const NOISE_VERSION = "48.19.1";
+  const NOISE_VERSION = "48.20";
   const C = () => g.envssCore || {};
   const esc = s => (C().esc || g.esc)(s);
 
@@ -48,8 +48,7 @@
     if (!t.dosimeterSerial) miss.push("Dosimeter serial");
     if (C().isStatic(t)) { if (!t.location) miss.push("Location"); }
     else {
-      if (!t.person?.first) miss.push("First name");
-      if (!t.person?.last) miss.push("Last name");
+      if (!t.person?.first) miss.push("First name");   /* v48.20 (John t849u): last name no longer needed to START */
       if (!String(t.person?.occupation || "").trim()) miss.push("Occupation");
     }
     return miss;
@@ -176,7 +175,7 @@
   }
 
   /* ----- checks (A2, A6, A8, A15) ----- */
-  /* v48.19.1: one calibration entry is complete with a level and either a numeric meter reading (sound level meter) or CAL OK ticked (dose badge) */
+  /* v48.20: one calibration entry is complete with a level and either a numeric meter reading (sound level meter) or CAL OK ticked (dose badge) */
   function calEntryOk(x) { return !!(x && num(x.ref) != null && (num(x.reading) != null || x.calOk === "yes")); }
   function calState(t) {
     const c = (evOf(t).noiseCal || {})[dayOf(t)] || {};
@@ -353,7 +352,7 @@
     const ev = evOf(t), day = dayOf(t), cs = calState(t), c = cs.c;
     const row = (which, label) => {
       const x = c[which] || {};
-      /* v48.19.1 (John t849u/t857u, Ben's 24 Nov photos): a B&K Type 4448 dose badge shows "CALIBRATE ? OK 94.0 dB" then "CAL OK 94.0 dB".
+      /* v48.20 (John t849u, Ben's 24 Nov photos): a B&K Type 4448 dose badge shows "CALIBRATE ? OK 94.0 dB" then "CAL OK 94.0 dB".
        It shows the calibration level and CAL OK, never a separate measured reading. So for dose badges: calibrator level + a CAL OK tickbox;
        the meter reading box is only for a sound level meter (or a unit that does show a reading, kept as an optional box). */
     if (!isSlm(t)) {

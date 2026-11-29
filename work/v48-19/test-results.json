@@ -3,7 +3,7 @@
  "failed": 0,
  "results": [
   {
-   "name": "[pixel7] app is v48.19.1 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)",
+   "name": "[pixel7] app is v48.20 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)",
    "ok": true,
    "detail": ""
   },
@@ -25,7 +25,7 @@
   {
    "name": "[pixel7] (2) STOP 15 h after START warns first (still running)",
    "ok": true,
-   "detail": "Run over 14 hours\n\nSample 2 started 28 Nov, 11:40 pm AWST. Stopping now makes a run of 15.0 h, over the 14 h a normal shift runs. That usually means START or STOP was on the wrong day.\n\nIf the sample really ran this long (long or night shift), carry on. It is noted in the audit trail.\n\nCancel\nStop anyway"
+   "detail": "Run over 14 hours\n\nSample 2 started 29 Nov, 12:41 am AWST. Stopping now makes a run of 15.0 h, over the 14 h a normal shift runs. That usually means START or STOP was on the wrong day.\n\nIf the sample really ran this long (long or night shift), carry on. It is noted in the audit trail.\n\nCancel\nStop anyway"
   },
   {
    "name": "[pixel7] (2) Cancel leaves it running",
@@ -40,7 +40,7 @@
   {
    "name": "[pixel7] (6) just stopped: 'fix typos without a reason until …', Location not locked",
    "ok": true,
-   "detail": "{\"banner\":\"Just stopped\\n\\nYou can fix typos without a reason until 2:45 pm (5 min after STOP). After that, changing an answer asks for a reason.\",\"lock\":false,\"ro\":false}"
+   "detail": "{\"banner\":\"Just stopped\\n\\nYou can fix typos without a reason until 3:46 pm (5 min after STOP). After that, changing an answer asks for a reason.\",\"lock\":false,\"ro\":false}"
   },
   {
    "name": "[pixel7] (6) typo fixed in the grace window with no prompt",
@@ -55,7 +55,7 @@
   {
    "name": "[pixel7] (6) tapping a filled box asks 'Why change a stopped sample?'",
    "ok": true,
-   "detail": "Why change a stopped sample?\n\nSample 2 was stopped 29 Nov, 2:34 pm AWST. You tapped Static location. Give a reason to unlock it. The reason, your name and this device go in the audit trail.\n\nCorrecting a typo / wrong entry\nDetails received after the shift\nOffice / lab correction\nOther (type the reason)\nDetails (optional)\n\nCancel\nUnlock to edit"
+   "detail": "Why change a stopped sample?\n\nSample 2 was stopped 29 Nov, 3:35 pm AWST. You tapped Static location. Give a reason to unlock it. The reason, your name and this device go in the audit trail.\n\nCorrecting a typo / wrong entry\nDetails received after the shift\nOffice / lab correction\nOther (type the reason)\nDetails (optional)\n\nCancel\nUnlock to edit"
   },
   {
    "name": "[pixel7] (6) a reason is required",
@@ -65,7 +65,7 @@
   {
    "name": "[pixel7] (6) with a reason it unlocks, saves and audits the reason",
    "ok": true,
-   "detail": "[{\"at\":\"2026-11-29T06:41:01.020Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Edit after STOP unlocked\",\"detail\":\"Correcting a typo / wrong entry (wrong bay) · Android\",\"g19edit\":{\"reason\":\"typo\",\"reasonText\":\"wrong bay\",\"device\":\"Android\",\"mobile\":true}},{\"at\":\"2026-11-29T06:41:01.437Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Location\",\"field\":\"location\",\"from\":\"Bay 2 north\",\"to\":\"Bay 2 south\",\"detail\":\"Bay 2 north → Bay 2 south\"}]"
+   "detail": "[{\"at\":\"2026-11-29T07:41:53.067Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Edit after STOP unlocked\",\"detail\":\"Correcting a typo / wrong entry (wrong bay) · Android\",\"g19edit\":{\"reason\":\"typo\",\"reasonText\":\"wrong bay\",\"device\":\"Android\",\"mobile\":true}},{\"at\":\"2026-11-29T07:41:53.486Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Location\",\"field\":\"location\",\"from\":\"Bay 2 north\",\"to\":\"Bay 2 south\",\"detail\":\"Bay 2 north → Bay 2 south\"}]"
   },
   {
    "name": "[pixel7] (6) changing an answered Yes / No on an older stopped sample asks first",
@@ -90,12 +90,12 @@
   {
    "name": "[pixel7] (8) until 3 Dec: manual start typed an hour late asks for a comment, says it is required from 4 December 2026 (not saved yet)",
    "ok": true,
-   "detail": "[\"This start time is 60 min ago. Add a comment saying why START wasn't pressed at the pump (at least a few words). From 4 December 2026 the comment will be required. Press Save again to carry on without one.\",\"(asked: start time entered late)\"]"
+   "detail": "[\"This start time is 61 min ago. Add a comment saying why START wasn't pressed at the pump (at least a few words). From 4 December 2026 the comment will be required. Press Save again to carry on without one.\",\"(asked: start time entered late)\"]"
   },
   {
    "name": "[pixel7] (8) from 4 Dec 2026 00:00 AWST the comment is required (Save twice still refused)",
    "ok": true,
-   "detail": "[\"This start time is 60 min ago. Add a comment saying why START wasn't pressed at the pump (at least a few words).\",\"(required: start time entered late)\"]"
+   "detail": "[\"This start time is 61 min ago. Add a comment saying why START wasn't pressed at the pump (at least a few words).\",\"(required: start time entered late)\"]"
   },
   {
    "name": "[pixel7] (8) 3 Dec 23:59 AWST is still the warning",
@@ -105,7 +105,7 @@
   {
    "name": "[pixel7] (8) with the comment it saves as a manual time",
    "ok": true,
-   "detail": "[{\"at\":\"2026-11-29T06:41:04.647Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start time\",\"field\":\"startAt\",\"from\":\"\",\"to\":\"2026-11-29T05:41:00.000Z\",\"detail\":\"(empty) → 29 Nov, 01:41:00 pm AWST\"}]"
+   "detail": "[{\"at\":\"2026-11-29T07:41:56.718Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start time\",\"field\":\"startAt\",\"from\":\"\",\"to\":\"2026-11-29T06:41:00.000Z\",\"detail\":\"(empty) → 29 Nov, 02:41:00 pm AWST\"}]"
   },
   {
    "name": "[pixel7] (8) a manual start within 15 min needs no comment",
@@ -130,12 +130,12 @@
   {
    "name": "[pixel7] (3) inline: head IESS01 already running on 0019920-001",
    "ok": true,
-   "detail": "⚠ Sample head IESS01 is already running on Sample 1 (0019920-001, started 29 Nov, 12:40 pm AWST). Each running sample needs its own head. Check the head ID."
+   "detail": "⚠ Sample head IESS01 is already running on Sample 1 (0019920-001, started 29 Nov, 1:41 pm AWST). Each running sample needs its own head. Check the head ID."
   },
   {
    "name": "[pixel7] (3) START asks 'Start anyway?'",
    "ok": true,
-   "detail": "Sample head already running\n\nSample 1: Sample head IESS01 is already running on Sample 1 (0019920-001, started 29 Nov, 12:40 pm AWST). Each running sample needs its own head.\n\nIf the other sample has really finished, press STOP on it first. Otherwise check the head ID.\n\nCancel\nStart anyway"
+   "detail": "Sample head already running\n\nSample 1: Sample head IESS01 is already running on Sample 1 (0019920-001, started 29 Nov, 1:41 pm AWST). Each running sample needs its own head.\n\nIf the other sample has really finished, press STOP on it first. Otherwise check the head ID.\n\nCancel\nStart anyway"
   },
   {
    "name": "[pixel7] (3) Start anyway starts it and logs it",
@@ -295,7 +295,7 @@
   {
    "name": "[pixel7] (3) AFM: cowl 13469 already running on 0019920-AFM-006",
    "ok": true,
-   "detail": "⚠ Cowl 13469 is already running on Pump 4 (0019920-AFM-006, started 29 Nov, 11:40 am AWST). Each running sample needs its own cowl. Check the cowl number."
+   "detail": "⚠ Cowl 13469 is already running on Pump 4 (0019920-AFM-006, started 29 Nov, 12:41 pm AWST). Each running sample needs its own cowl. Check the cowl number."
   },
   {
    "name": "[pixel7] (10) AFM event rotameter is a pick-list",
@@ -388,7 +388,7 @@
    "detail": ""
   },
   {
-   "name": "[chromebook] app is v48.19.1 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)",
+   "name": "[chromebook] app is v48.20 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)",
    "ok": true,
    "detail": ""
   },
@@ -420,7 +420,7 @@
   {
    "name": "[chromebook] (2) STOP 15 h after START warns first (still running)",
    "ok": true,
-   "detail": "Run over 14 hours\n\nSample 2 started 28 Nov, 11:41 pm AWST. Stopping now makes a run of 15.0 h, over the 14 h a normal shift runs. That usually means START or STOP was on the wrong day.\n\nIf the sample really ran this long (long or night shift), carry on. It is noted in the audit trail.\n\nCancel\nStop anyway"
+   "detail": "Run over 14 hours\n\nSample 2 started 29 Nov, 12:42 am AWST. Stopping now makes a run of 15.0 h, over the 14 h a normal shift runs. That usually means START or STOP was on the wrong day.\n\nIf the sample really ran this long (long or night shift), carry on. It is noted in the audit trail.\n\nCancel\nStop anyway"
   },
   {
    "name": "[chromebook] (2) Cancel leaves it running",
@@ -435,7 +435,7 @@
   {
    "name": "[chromebook] (6) just stopped: 'fix typos without a reason until …', Location not locked",
    "ok": true,
-   "detail": "{\"banner\":\"Just stopped\\n\\nYou can fix typos without a reason until 2:46 pm (5 min after STOP). After that, changing an answer asks for a reason.\",\"lock\":false,\"ro\":false}"
+   "detail": "{\"banner\":\"Just stopped\\n\\nYou can fix typos without a reason until 3:47 pm (5 min after STOP). After that, changing an answer asks for a reason.\",\"lock\":false,\"ro\":false}"
   },
   {
    "name": "[chromebook] (6) typo fixed in the grace window with no prompt",
@@ -450,7 +450,7 @@
   {
    "name": "[chromebook] (6) tapping a filled box asks 'Why change a stopped sample?'",
    "ok": true,
-   "detail": "Why change a stopped sample?\n\nSample 2 was stopped 29 Nov, 2:35 pm AWST. You tapped Static location. Give a reason to unlock it. The reason, your name and this device go in the audit trail.\n\nCorrecting a typo / wrong entry\nDetails received after the shift\nOffice / lab correction\nOther (type the reason)\nDetails (optional)\n\nCancel\nUnlock to edit"
+   "detail": "Why change a stopped sample?\n\nSample 2 was stopped 29 Nov, 3:36 pm AWST. You tapped Static location. Give a reason to unlock it. The reason, your name and this device go in the audit trail.\n\nCorrecting a typo / wrong entry\nDetails received after the shift\nOffice / lab correction\nOther (type the reason)\nDetails (optional)\n\nCancel\nUnlock to edit"
   },
   {
    "name": "[chromebook] (6) a reason is required",
@@ -460,7 +460,7 @@
   {
    "name": "[chromebook] (6) with a reason it unlocks, saves and audits the reason",
    "ok": true,
-   "detail": "[{\"at\":\"2026-11-29T06:41:47.360Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Edit after STOP unlocked\",\"detail\":\"Correcting a typo / wrong entry (wrong bay) · Chromebook\",\"g19edit\":{\"reason\":\"typo\",\"reasonText\":\"wrong bay\",\"device\":\"Chromebook\",\"mobile\":false}},{\"at\":\"2026-11-29T06:41:47.780Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Location\",\"field\":\"location\",\"from\":\"Bay 2 north\",\"to\":\"Bay 2 south\",\"detail\":\"Bay 2 north → Bay 2 south\"}]"
+   "detail": "[{\"at\":\"2026-11-29T07:42:39.498Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Edit after STOP unlocked\",\"detail\":\"Correcting a typo / wrong entry (wrong bay) · Chromebook\",\"g19edit\":{\"reason\":\"typo\",\"reasonText\":\"wrong bay\",\"device\":\"Chromebook\",\"mobile\":false}},{\"at\":\"2026-11-29T07:42:39.926Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Location\",\"field\":\"location\",\"from\":\"Bay 2 north\",\"to\":\"Bay 2 south\",\"detail\":\"Bay 2 north → Bay 2 south\"}]"
   },
   {
    "name": "[chromebook] (6) changing an answered Yes / No on an older stopped sample asks first",
@@ -500,7 +500,7 @@
   {
    "name": "[chromebook] (8) with the comment it saves as a manual time",
    "ok": true,
-   "detail": "[{\"at\":\"2026-11-29T06:41:50.770Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Needs Office Approval\",\"field\":\"needsOfficeApproval\",\"from\":\"\",\"to\":\"true\",\"detail\":\"(empty) → true\"}]"
+   "detail": "[{\"at\":\"2026-11-29T07:42:42.924Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Needs Office Approval\",\"field\":\"needsOfficeApproval\",\"from\":\"\",\"to\":\"true\",\"detail\":\"(empty) → true\"}]"
   },
   {
    "name": "[chromebook] (8) a manual start within 15 min needs no comment",
@@ -525,12 +525,12 @@
   {
    "name": "[chromebook] (3) inline: head IESS01 already running on 0019920-001",
    "ok": true,
-   "detail": "⚠ Sample head IESS01 is already running on Sample 1 (0019920-001, started 29 Nov, 12:41 pm AWST). Each running sample needs its own head. Check the head ID."
+   "detail": "⚠ Sample head IESS01 is already running on Sample 1 (0019920-001, started 29 Nov, 1:42 pm AWST). Each running sample needs its own head. Check the head ID."
   },
   {
    "name": "[chromebook] (3) START asks 'Start anyway?'",
    "ok": true,
-   "detail": "Sample head already running\n\nSample 1: Sample head IESS01 is already running on Sample 1 (0019920-001, started 29 Nov, 12:41 pm AWST). Each running sample needs its own head.\n\nIf the other sample has really finished, press STOP on it first. Otherwise check the head ID.\n\nCancel\nStart anyway"
+   "detail": "Sample head already running\n\nSample 1: Sample head IESS01 is already running on Sample 1 (0019920-001, started 29 Nov, 1:42 pm AWST). Each running sample needs its own head.\n\nIf the other sample has really finished, press STOP on it first. Otherwise check the head ID.\n\nCancel\nStart anyway"
   },
   {
    "name": "[chromebook] (3) Start anyway starts it and logs it",
@@ -690,7 +690,7 @@
   {
    "name": "[chromebook] (3) AFM: cowl 13469 already running on 0019920-AFM-006",
    "ok": true,
-   "detail": "⚠ Cowl 13469 is already running on Pump 4 (0019920-AFM-006, started 29 Nov, 11:41 am AWST). Each running sample needs its own cowl. Check the cowl number."
+   "detail": "⚠ Cowl 13469 is already running on Pump 4 (0019920-AFM-006, started 29 Nov, 12:42 pm AWST). Each running sample needs its own cowl. Check the cowl number."
   },
   {
    "name": "[chromebook] (10) AFM event rotameter is a pick-list",
@@ -755,7 +755,7 @@
   {
    "name": "[chromebook] (7) admin sees 'Needs office approval' with the Chromebook press",
    "ok": true,
-   "detail": "Needs office approval\n\nSTART / STOP or times were entered on a laptop or Chromebook, not at the pump. Check them, then approve.\n\nSTART pressed on a Chromebook · 29 Nov, 2:41 pm AWST\nApprove times (office)"
+   "detail": "Needs office approval\n\nSTART / STOP or times were entered on a laptop or Chromebook, not at the pump. Check them, then approve.\n\nSTART pressed on a Chromebook · 29 Nov, 3:42 pm AWST\nApprove times (office)"
   },
   {
    "name": "[chromebook] (7) event list shows chips and a count",
@@ -765,7 +765,7 @@
   {
    "name": "[chromebook] (7) staff see 'Flagged to the office' and are told to correct the time on their phone; no Approve button",
    "ok": true,
-   "detail": "{\"card\":\"Flagged to the office\\n\\nSTART / STOP or a time on this sample was entered on a laptop or Chromebook, not at the pump. If a time is wrong, open this sample on your phone and use Edit time to correct it. The office checks and approves it.\\n\\nSTART pressed on a Chromebook · 29 Nov, 2:41 pm AWST\",\"admin\":false,\"btn\":false}"
+   "detail": "{\"card\":\"Flagged to the office\\n\\nSTART / STOP or a time on this sample was entered on a laptop or Chromebook, not at the pump. If a time is wrong, open this sample on your phone and use Edit time to correct it. The office checks and approves it.\\n\\nSTART pressed on a Chromebook · 29 Nov, 3:42 pm AWST\",\"admin\":false,\"btn\":false}"
   },
   {
    "name": "[chromebook] (7) staff event list: 'flagged to office' chips + count with the phone hint",
@@ -775,7 +775,7 @@
   {
    "name": "[chromebook] (7) Approve clears the flag and keeps who / when",
    "ok": true,
-   "detail": "{\"f\":false,\"a\":{\"at\":\"2026-11-29T06:42:20.743Z\",\"by\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"device\":\"Chromebook\",\"count\":1,\"v\":\"48.19.1\"},\"btn\":false}"
+   "detail": "{\"f\":false,\"a\":{\"at\":\"2026-11-29T07:43:12.880Z\",\"by\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"device\":\"Chromebook\",\"count\":1,\"v\":\"48.20\"},\"btn\":false}"
   },
   {
    "name": "[chromebook] reload keeps the saved values",
@@ -800,7 +800,7 @@
   {
    "name": "[pixel7 counter] clean signed-out device: 21 deleted samples with an old 'Not stated' never show as 'still uploading'",
    "ok": true,
-   "detail": "{\"st\":{\"pending\":0,\"trains\":0,\"text\":\"Online · Everything uploaded · Last synced 2:42 pm · Project list updated 2:42 pm\"},\"bad\":[]}"
+   "detail": "{\"st\":{\"pending\":0,\"trains\":0,\"text\":\"Online · Everything uploaded · Last synced 3:43 pm · Project list updated 3:43 pm\"},\"bad\":[]}"
   },
   {
    "name": "[pixel7 counter] only reads were made",
@@ -815,7 +815,7 @@
   {
    "name": "[chromebook counter] clean signed-out device: 21 deleted samples with an old 'Not stated' never show as 'still uploading'",
    "ok": true,
-   "detail": "{\"st\":{\"pending\":0,\"trains\":0,\"text\":\"Online · Everything uploaded · Last synced 2:42 pm · Project list updated 2:42 pm\"},\"bad\":[]}"
+   "detail": "{\"st\":{\"pending\":0,\"trains\":0,\"text\":\"Online · Everything uploaded · Last synced 3:43 pm · Project list updated 3:43 pm\"},\"bad\":[]}"
   },
   {
    "name": "[chromebook counter] only reads were made",
@@ -835,7 +835,7 @@
   {
    "name": "[pixel7 deep link] signed out: sign-in screen, link kept in sessionStorage",
    "ok": true,
-   "detail": "{\"gate\":true,\"stash\":\"{\\\"event\\\":\\\"eH\\\",\\\"sample\\\":\\\"h3\\\",\\\"at\\\":1795934561777}\"}"
+   "detail": "{\"gate\":true,\"stash\":\"{\\\"event\\\":\\\"eH\\\",\\\"sample\\\":\\\"h3\\\",\\\"at\\\":1795938213617}\"}"
   },
   {
    "name": "[pixel7 deep link] after sign-in the stashed sample opens once",
@@ -860,7 +860,7 @@
   {
    "name": "[chromebook deep link] signed out: sign-in screen, link kept in sessionStorage",
    "ok": true,
-   "detail": "{\"gate\":true,\"stash\":\"{\\\"event\\\":\\\"eH\\\",\\\"sample\\\":\\\"h3\\\",\\\"at\\\":1795934574461}\"}"
+   "detail": "{\"gate\":true,\"stash\":\"{\\\"event\\\":\\\"eH\\\",\\\"sample\\\":\\\"h3\\\",\\\"at\\\":1795938226299}\"}"
   },
   {
    "name": "[chromebook deep link] after sign-in the stashed sample opens once",

@@ -72,7 +72,7 @@ async function run(vp) {
   const shot = (page, n) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`) });
   const P = `[${vp}] `;
   let page = await boot(vp, { ocrBody: vision, ocrStatus: 200, ocrDelay: 2500 });
-  check(P + "app is v48.19.1 and the new exports are present", await page.evaluate(() => APP_VERSION === "48.19.1" && !!window.v4819c && !!window.v44DailyLog.queue && typeof ENVSS_NOISE.stopGaps === "function" && typeof envssFit.missingFields === "function"));
+  check(P + "app is v48.20 and the new exports are present", await page.evaluate(() => APP_VERSION === "48.20" && !!window.v4819c && !!window.v44DailyLog.queue && typeof ENVSS_NOISE.stopGaps === "function" && typeof envssFit.missingFields === "function"));
 
   /* ---------- 1. FIT-TEST: OCR must fill the boxes, completeness gates sign/PDF ---------- */
   await page.evaluate(() => { openEvent("eFit"); }); await sleep(500);
@@ -187,34 +187,39 @@ async function run(vp) {
   check(P + "(daily log) samples already stopped before this version are not queued", await page.evaluate(() => !v44DailyLog.queue().includes("n4")));
   await page.close();
 
-  /* ---------- 4. NOISE: LAeq + LCpeak (+ hearing protection) before STOP ---------- */
+  /* ---------- 4. NOISE: v48.20 (Sarah 29 Nov 15:18): STOP is never blocked; LAeq + LCpeak (+ hearing protection) asked right AFTER STOP ---------- */
   page = await boot(vp);
+  const waitCg = async () => { for (let i = 0; i < 30; i++) { if (await page.evaluate(() => !!document.querySelector(".cg-modal"))) return true; const m = await modal(page); if (m === "v488") await page.click("#v488No"); else if (m === "v483laptop") await page.click("#v483NudgeOk"); else if (m && m.startsWith("g19")) await page.click("#g19Yes"); await sleep(200); } return false; };
   await open(page, "n1");
-  seen = await stop(page, { stopAt: "cg" });
-  const c1 = await page.evaluate(() => ({ why: (document.getElementById("cgWhy") || {}).textContent, hasA: !!document.getElementById("cgLAeq"), hasC: !!document.getElementById("cgLCpeak"), hpd: !!document.getElementById("cgHpd") }));
-  check(P + "(noise) STOP on a running noise sample asks for LAeq, LCpeak and hearing protection; not stopped yet", seen.includes("cg") && c1.hasA && c1.hasC && c1.hpd && (await T(page, "n1")).status === "running" && !(await T(page, "n1")).endAt, JSON.stringify(c1));
-  await shot(page, "noise-1-stop-results");
-  await page.click("#cgYes"); await sleep(250);
-  check(P + "(noise) Save and STOP with nothing entered is refused with a message", await page.evaluate(() => /LAeq/.test((document.getElementById("cgErr") || {}).textContent || "") && !!document.querySelector(".cg-modal")) && (await T(page, "n1")).status === "running");
-  await page.type("#cgLAeq", "84.9"); await page.click("#cgYes"); await sleep(250);
-  check(P + "(noise) LAeq alone is not enough (LCpeak required)", await page.evaluate(() => /LCpeak/.test((document.getElementById("cgErr") || {}).textContent || "")) && (await T(page, "n1")).status === "running");
-  await page.type("#cgLCpeak", "103.8"); await page.click("#cgYes"); await sleep(250);
-  check(P + "(noise) hearing protection must be answered too", await page.evaluate(() => /hearing protection/i.test((document.getElementById("cgErr") || {}).textContent || "")) && (await T(page, "n1")).status === "running");
-  await page.click('#cgHpd [data-hpd="no"]'); await shot(page, "noise-2-filled");
-  await page.click("#cgYes"); await sleep(900);
-  for (let i = 0; i < 4 && (await T(page, "n1")).status !== "ended"; i++) { const m = await modal(page); if (m.startsWith("g19")) await page.click("#g19Yes"); else if (m === "v483laptop") await page.click("#v483NudgeOk"); await sleep(400); }
+  await stop(page, { stopAt: "cg" }); const gotCg = await waitCg();
   let n = await T(page, "n1");
-  check(P + "(noise) with both results and hearing protection saved, the sample stops with the values on the record", n.status === "ended" && !!n.endAt && n.noise && n.noise.values.LAeq.v === "84.9" && n.noise.values.LCpeak.v === "103.8" && (n.hpd && n.hpd.asked === "no" || n.hpdAsked), JSON.stringify([n.status, n.noise && n.noise.values, n.hpd, n.hpdAsked]));
+  const c1 = await page.evaluate(() => ({ title: (document.getElementById("cgTitle") || {}).textContent, after: !!document.getElementById("cgAfter"), hasA: !!document.getElementById("cgLAeq"), hasC: !!document.getElementById("cgLCpeak"), hpd: !!document.getElementById("cgHpd"), later: (document.getElementById("cgNo") || {}).textContent }));
+  check(P + "(noise) STOP records the end time straight away (no readings needed)", n.status === "ended" && !!n.endAt, JSON.stringify([n.status, n.endAt]));
+  check(P + "(noise) then asks for LAeq, LCpeak and hearing protection, with Later", gotCg && /noise readings/.test(c1.title) && c1.after && c1.hasA && c1.hasC && c1.hpd && /Later/.test(c1.later), JSON.stringify(c1));
+  await shot(page, "noise-1-readings-after-stop");
+  await page.click("#cgYes"); await sleep(250);
+  check(P + "(noise) Save readings with nothing entered is refused with a message (sample stays stopped)", await page.evaluate(() => /LAeq/.test((document.getElementById("cgErr") || {}).textContent || "") && !!document.querySelector(".cg-modal")) && (await T(page, "n1")).status === "ended");
+  await page.type("#cgLAeq", "84.9"); await page.type("#cgLCpeak", "103.8"); await page.click('#cgHpd [data-hpd="no"]'); await shot(page, "noise-2-filled");
+  await page.click("#cgYes"); await sleep(600);
+  n = await T(page, "n1");
+  check(P + "(noise) readings saved on the stopped sample; no 'Needs noise readings'", n.status === "ended" && n.noise && n.noise.values.LAeq.v === "84.9" && n.noise.values.LCpeak.v === "103.8" && (n.hpd && n.hpd.asked === "no" || n.hpdAsked) && await page.evaluate(() => !document.getElementById("cgNeeds")), JSON.stringify([n.status, n.noise && n.noise.values]));
   await page.evaluate(() => document.querySelectorAll("#dlRemind [data-r=later]").forEach(b => b.click())); await sleep(200);
-  await open(page, "n2"); await stop(page, { stopAt: "cg" }); await page.click("#cgNo"); await sleep(300);
+  await open(page, "n2"); await stop(page, { stopAt: "cg" }); await waitCg(); await page.click("#cgNo"); await sleep(400);
   n = await T(page, "n2");
-  check(P + "(noise) Cancel leaves the sample running", n.status === "running" && !n.endAt && !(await modal(page)));
-  await open(page, "n3"); seen = await stop(page);
-  n = await T(page, "n3");
-  check(P + "(noise) a sample that already has LAeq, LCpeak and hearing protection stops with no extra prompt", n.status === "ended" && !seen.includes("cg"), JSON.stringify([n.status, seen]));
+  check(P + "(noise) Later: stopped anyway, shown as 'Needs noise readings' with an Enter readings button", n.status === "ended" && !!n.endAt && await page.evaluate(() => /Needs noise readings/.test((document.getElementById("cgNeeds") || {}).textContent || "") && !!document.getElementById("cgNeedsGo")), JSON.stringify([n.status, n.endAt]));
+  await shot(page, "noise-3-needs-readings");
   await page.evaluate(() => document.querySelectorAll("#dlRemind [data-r=later]").forEach(b => b.click())); await sleep(200);
-  const n4a = await T(page, "n4"); await open(page, "n4"); const n4b = await T(page, "n4");
-  check(P + "(noise) an already-stopped sample is not retro-blocked or changed by opening it", n4a.endAt === n4b.endAt && n4b.status === "ended" && !(await modal(page)));
+  await page.evaluate(() => openEvent(db.trains.find(t => t.id === "n2").eventId)); await sleep(400);
+  check(P + "(noise) event list row says 'Needs noise readings'", await page.evaluate(() => { const r = document.querySelector('#app .train[onclick="openTrain(\'n2\')"]'); return !!(r && r.querySelector(".cg-needs")); }));
+  await open(page, "n2"); await page.click("#cgNeedsGo"); await sleep(300);
+  check(P + "(noise) Enter readings reopens the readings form", await page.evaluate(() => !!document.querySelector(".cg-modal #cgLAeq")));
+  await page.click("#cgNo"); await sleep(200);
+  await open(page, "n3"); const seen3 = await stop(page); await sleep(800);
+  n = await T(page, "n3");
+  check(P + "(noise) a sample that already has LAeq, LCpeak and hearing protection stops with no readings prompt", n.status === "ended" && !(await page.evaluate(() => !!document.querySelector(".cg-modal"))), JSON.stringify([n.status, seen3]));
+  await page.evaluate(() => document.querySelectorAll("#dlRemind [data-r=later]").forEach(b => b.click())); await sleep(200);
+  const n4a = await T(page, "n4"); await open(page, "n4"); await sleep(400); const n4b = await T(page, "n4");
+  check(P + "(noise) an already-stopped sample is not changed by opening it", n4a.endAt === n4b.endAt && n4b.status === "ended" && !(await page.evaluate(() => !!document.querySelector(".cg-modal"))));
   check(P + "(noise) no page errors", !page.errs.length, page.errs.join(" | "));
   await page.close();
 }
