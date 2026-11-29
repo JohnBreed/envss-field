@@ -24,7 +24,10 @@ function fixture() {
     projects: [{ id: "p1", number: "0019919", name: "v48.19c capture test", source: "field", site: "Test site", client: "Acme Mining" }],
     events: [{ id: "eH", projectId: "p1", code: "0019919-001", type: "hygiene", date: TODAY, stage: "planned", audit: [] },
       { id: "eN", projectId: "p1", code: "0019919-002", type: "noise", date: TODAY, stage: "planned", audit: [], noiseCal: cal },
-      { id: "eFit", projectId: "p1", code: "0019919-RFT-001", type: "fit", date: TODAY, stage: "planned", audit: [] }],
+      { id: "eFit", projectId: "p1", code: "0019919-RFT-001", type: "fit", date: TODAY, stage: "planned", audit: [],
+        /* v48.19 release (fit help, PR #33): a PortaCount and a passing daily check are needed before signing */
+        fitInstrument: { id: "seed-8048192704", source: "seed", make: "TSI", model: "8048", serial: "8048192704", lastCal: "2026-11-02", due: "2027-11-02" },
+        fitDaily: Object.fromEntries([TODAY, "2026-11-28"].map((d, i) => [d, { "8048192704": [{ id: "dc" + i, eventId: "eFit", date: d, time: "07:30", serial: "8048192704", zero: { result: "pass", reading: "0" }, particle: { result: "pass", reading: "1050" }, result: "pass", photoRefs: {}, photo: "", at: d + "T00:00:00+08:00" }] }])) }   /* the scripted OCR reads test date 28/11/2026 */],
     trains: [H("h1", "eH", 1), H("h2", "eH", 2), H("h3", "eH", 3), H("h4", "eH", 4), H("h5", "eH", 5),
       NZ("n1", "eN", 1), NZ("n2", "eN", 2), NZ("n3", "eN", 3, { hpdAsked: true, hpd: { asked: "no" }, noise: { method: "dose", entry: "manual", values: { LAeq: { v: "85.0", src: "manual" }, LCpeak: { v: "110.0", src: "manual" } }, octave: {}, hpdAtt: [] } }),
       NZ("n4", "eN", 4, { status: "ended", startAt: ago(5), endAt: ago(4) })],
@@ -85,6 +88,7 @@ async function run(vp) {
   let v = await fitVals(page);
   check(P + "(fit) after the read, company / model / protocol / pass-fail are filled on screen AND on the record", v.co === "Westfield Metals" && /RP2VC-T/.test(v.model) && !!v.proto && v.res === "PASS" && v.domCo === v.co && !!v.domModel && !!v.domProto && v.domRes === "PASS", JSON.stringify(v));
   await shot(page, "fit-2-read-filled"); await sleep(3000);
+  await page.evaluate(() => { const a = document.getElementById("fitAck"); if (a) a.checked = true; });   /* v48.19 release: amber checks need the tick (PR #33) */
   page.dialogs.length = 0; await jsClick(page, "#fitToSign"); await sleep(1200);
   v = await fitVals(page); v.dialogs = page.dialogs.slice();
   check(P + "(fit) Continue to signature keeps the OCR values (no blank write-back) and opens the sign screen", v.screen === "sign" && v.co === "Westfield Metals" && !!v.model && !!v.proto && v.res === "PASS", JSON.stringify(v));

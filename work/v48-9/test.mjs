@@ -197,7 +197,11 @@ async function run(vp) {
     document.getElementById("fitCompany").value = "Acme Mining";
     document.getElementById("fitProtocol").value = "OSHA FAST-FILTERING FACEPIECE";
   });
-  /* Persist the typed fields, return to the event, and check unsigned reports are listed and block complete. */
+  /* Persist the typed fields, return to the event, and check unsigned reports are listed and block complete.
+     v48.19 release: a hand-entered report is a draft until it is saved (v48.19c: empty drafts are never saved), so go back to the
+     event the way a tech would; the back button saves the non-empty draft. */
+  await page.evaluate(() => { const b = document.getElementById("fitBackEvent"); if (b) b.click(); });
+  await sleep(300);
   await page.evaluate(() => {
     const r = (db.fitReports || [])[0];
     if (r) {

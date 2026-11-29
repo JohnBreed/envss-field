@@ -268,7 +268,7 @@ async function ui(vp) {
   await page.evaluate((today) => {
     const ev = eventById("eFit"); ev.date = today;
     const r = envssFit.blankReport(ev);
-    Object.assign(r, { lastName: "Breed", firstName: "John", model: "Aura 9322A+", testDateDisplay: dmyFut(), testTime: "10:45", portaCountSn: "8048192704", protocol: "OSHA FAST-FILTERING FACE", passLevel: "100", overallFf: "200+", result: "PASS" });
+    Object.assign(r, { lastName: "Breed", firstName: "John", company: "Acme Mining", model: "Aura 9322A+", testDateDisplay: dmyFut(), testTime: "10:45", portaCountSn: "8048192704", protocol: "OSHA FAST-FILTERING FACE", passLevel: "100", overallFf: "200+", result: "PASS" });
     function dmyFut() { return "25/11/2099"; }
     r.testDate = { raw: "25/11/2099", iso: "2099-11-25", display: "25/11/2099", displayDashed: "25-11-2099", flag: "" };
     r.exercises = ["BENDING OVER", "TALKING", "HEAD SIDE TO SIDE", "HEAD UP AND DOWN"].map(n => ({ exercise: n, duration: "30", fitFactorRaw: "200+", pass: "yes", fitFactor: { raw: "200+", value: 200, plus: true } }));

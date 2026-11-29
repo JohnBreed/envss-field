@@ -57,6 +57,7 @@
     return pdfP;
   }
 
+  const isVentT = t => !!t && t.trainKind === "vent";   /* v48.19 release: vent survey measurements (vent.js) never go on a CoC */
   /* ---------- gather the event's samples (independent of the spreadsheet builder) ---------- */
   function codesOf(s) {
     let codes = (s.analyses || []).map(a => String(a.code || "").toUpperCase()).filter(Boolean);
@@ -65,11 +66,11 @@
   }
   function gather(ev) {
     const p = project(ev.projectId) || {};
-    const all = (db.trains || []).filter(t => t.eventId === ev.id && !isNoise(t));
+    const all = (db.trains || []).filter(t => t.eventId === ev.id && !isNoise(t) && !isVentT(t));
     const used = all.filter(t => t.status !== "not_used");
     let rows;
     window._v483CocScope = true;
-    try { rows = trainsOf(ev.id).filter(t => !isNoise(t)).sort((a, b) => sampleNoOf(a) - sampleNoOf(b)); } finally { window._v483CocScope = false; }
+    try { rows = trainsOf(ev.id).filter(t => !isNoise(t) && !isVentT(t)).sort((a, b) => sampleNoOf(a) - sampleNoOf(b)); } finally { window._v483CocScope = false; }
     const raw = rows.map(s => {
       const blank = isBlank(s);
       return { key: s.id, label: displayNo(s), no: sampleNoOf(s), id: String(s.mediaId || ""), blank, rejected: !!cocRejected(s), rejectCode: s.rejectCode || "", rejectReason: s.rejectReason || "", status: s.status || "",
@@ -493,7 +494,7 @@
   function paintCard() {
     if (typeof view === "undefined" || view.page !== "event") return;
     const ev = tryR(() => eventById(view.eventId)); if (!ev || tryR(() => isFibreEvent(ev))) return;
-    if (!(db.trains || []).some(t => t.eventId === ev.id && !isNoise(t))) return;
+    if (!(db.trains || []).some(t => t.eventId === ev.id && !isNoise(t) && !isVentT(t))) return;   /* v48.19 release: vent measurements are not lab samples (no CoC card on a vent-only event) */
     const wrap = document.querySelector("#app .wrap"); if (!wrap) return;
     const hist = historyFor(ev.code).filter(r => r.kind === "send"), last = hist[hist.length - 1];
     const queued = items.some(it => it.kind === "send" && it.row.event_code === ev.code && it.state !== "done" && it.state !== "dupe");

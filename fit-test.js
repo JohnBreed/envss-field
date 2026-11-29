@@ -3709,7 +3709,8 @@
         if (gaps.length) {
           if (draftRep && draftRep.id === rep.id) addDraftToDb(rep);
           saveQuiet();
-          alert("This report can't be signed yet. Still to fill in: " + gaps.map(x => x.label).join(", ") + ".");
+          const gate0 = gateReport(rep, ev);   /* v48.19 release: name the Checks-panel blocks in the same message, so the tech sees everything at once */
+          alert("This report can't be signed yet. Still to fill in: " + gaps.map(x => x.label).join(", ") + "." + (gate0.ok ? "" : "\n\n" + gate0.msg));
           const list = document.getElementById("fitMissingList"); if (list) list.textContent = gaps.map(x => x.label).join(", ");
           return;
         }
