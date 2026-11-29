@@ -62,3 +62,10 @@ then app-only columns (raw reading, correction, smoke, overall, location, instal
 supplier, calibration dates and check), a Summary block with an anemometer line, and one Figure A1 record per audit.
 Type picker pictures are freely licensed (credits on each card and in `assets/vent/ATTRIBUTION.md`), precached by
 `sw-field.js`, with an SVG icon if a picture fails.
+
+## Contact-details guard (29 Nov 2026)
+New phone numbers and email addresses must not be committed. `scripts/contact-guard.mjs` checks added lines only:
+- once per clone: `git config core.hooksPath .githooks` (runs it as a pre-commit hook);
+- CI: `.github/workflows/contact-guard.yml` runs it on every PR and push to main;
+- tests: `node work/contact-guard/test.mjs`; full report of older hits: `node scripts/contact-guard.mjs --all`.
+Allowed: the office line (08) 9355 4010, ACMA fictional numbers (e.g. 0491 570 156), 0400 000 000 placeholders, ENVSS role mailboxes (lab@, accounts@, admin@, office@, developer@, hygiene@, fieldapp@), ohlwa@mpl.com.au, `*test*@envss.com.au` and example domains. Extra pinned mailboxes go in `.contact-guard-allow`.
