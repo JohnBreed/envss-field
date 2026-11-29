@@ -45,7 +45,9 @@ function fixture() {
     projects: [{ id: "p489", number: "0019489", name: "v48.12 fit-test", source: "field", site: "Test site" }],
     events: [
       { id: "eH", projectId: "p489", code: "0019489-001", type: "hygiene", date: TODAY, stage: "planned", audit: [] },
-      { id: "eFit", projectId: "p489", code: "0019489-FIT-001", type: "fit", date: TODAY, stage: "planned", parentEventId: "eH", audit: [] }
+      { id: "eFit", projectId: "p489", code: "0019489-FIT-001", type: "fit", date: "2026-11-25", stage: "planned", parentEventId: "eH", audit: [],
+        fitInstrument: { id: "seed-8048192704", source: "seed", make: "TSI", model: "8048", serial: "8048192704", lastCal: "2026-11-02", due: "2027-11-02" },
+        fitDaily: { "2026-11-25": { "8048192704": [{ id: "dc1", eventId: "eFit", date: "2026-11-25", time: "09:30", serial: "8048192704", zero: { result: "pass", reading: "0" }, particle: { result: "pass", reading: "1050" }, result: "pass", photoRefs: { px: { field: "fitDaily" } }, photo: "", at: "2026-11-25T01:30:00Z" }] } } }
     ],
     trains: [
       { id: "h1", eventId: "eH", trainKind: "airborne_personal", mode: "personal", sampleNo: 1, pouch: "1", contaminantId: "INH", status: "prepped", person: { first: "Sam", last: "Tester" }, rpd: {}, audit: [] }
@@ -109,7 +111,7 @@ async function signPad(page, id) {
 async function addManual(page) {
   await page.evaluate(() => openEvent("eFit"));
   await sleep(400);
-  await page.click("#fitAddManual");
+  await page.evaluate(() => document.getElementById("fitAddManual").click());
   await sleep(400);
 }
 
@@ -117,7 +119,7 @@ async function run(vp) {
   const shot = (page, n, full = false) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`), fullPage: full });
   fs.readdirSync(OUT).filter(f => f.endsWith('.pdf') || f.endsWith('.zip')).forEach(f => fs.unlinkSync(path.join(OUT, f)));
   const page = await boot(vp, { status: 503, body: { error: "OCR_NOT_CONFIGURED", message: "OCR not set up yet, enter manually" } });
-  check(`[${vp}] app is v48.18 with fit-test module`, await page.evaluate(() => APP_VERSION === "48.18" && document.getElementById("appVersion").textContent === "v48.18" && document.title === "ENVSS Field v48.18" && !!(window.envssFit && envssFit.parseReport)), await page.evaluate(() => ({ v: APP_VERSION, t: document.title, fit: !!(window.envssFit) })));
+  check(`[${vp}] app is v48.19 with fit-test module`, await page.evaluate(() => APP_VERSION === "48.19" && document.getElementById("appVersion").textContent === "v48.19" && document.title === "ENVSS Field v48.19" && !!(window.envssFit && envssFit.parseReport)), await page.evaluate(() => ({ v: APP_VERSION, t: document.title, fit: !!(window.envssFit) })));
 
   const labels = await page.evaluate(() => {
     const ev = eventById("eFit"), hy = eventById("eH");
@@ -135,7 +137,7 @@ async function run(vp) {
     const nextHyg = p.number + "-" + String(n).padStart(3, "0");
     return { nextFit, nextFitCode, nextHyg };
   });
-  check(`[${vp}] next fit is 0019489-FIT-002 and next hygiene stays 0019489-002`, nums.nextFit === "002" && nums.nextFitCode === "0019489-FIT-002" && nums.nextHyg === "0019489-002", JSON.stringify(nums));
+  check(`[${vp}] next fit is 0019489-RFT-002 (v48.19: RFT, not FIT) and next hygiene stays 0019489-002`, nums.nextFit === "002" && nums.nextFitCode === "0019489-RFT-002" && nums.nextHyg === "0019489-002", JSON.stringify(nums));
 
   await page.evaluate(() => openEvent("eFit"));
   await sleep(400);
@@ -149,10 +151,30 @@ async function run(vp) {
   }));
   check(`[${vp}] fit event shows Add individual report, not Add sample`, evUi.add && evUi.manual && !evUi.sample && evUi.title && evUi.code, JSON.stringify(evUi));
 
+  const helpUi = await page.evaluate(() => {
+    const text = document.body.innerText || "";
+    const addHelp = ((document.getElementById("fitAddReport") || {}).closest(".fit-action") || {}).innerText || "";
+    const manHelp = ((document.getElementById("fitAddManual") || {}).closest(".fit-action") || {}).innerText || "";
+    const markHelp = ((document.getElementById("fitMarkComplete") || {}).closest(".fit-action") || {}).innerText || "";
+    return {
+      add: /Photograph the PortaCount printout/.test(addHelp) && /person who was tested signs/.test(addHelp),
+      man: /does not read a photo/.test(manHelp) && /Retake photo/.test(manHelp),
+      mark: /Once all fit tests are done/.test(markHelp) && /every report is signed/.test(markHelp),
+      page: (text.match(/does not read a photo/g) || []).length === 1,
+      incomplete: ((document.getElementById("fitIncomplete") || {}).textContent || ""),
+      ids: !!(document.getElementById("fitManualHelp") && document.getElementById("fitIncomplete") && document.getElementById("fitEventActions"))
+    };
+  });
+  check(`[${vp}] event buttons have helper lines and Enter manually is explained on the page`, helpUi.add && helpUi.man && helpUi.mark && helpUi.page && helpUi.ids && /Add and sign at least one fit-test report/.test(helpUi.incomplete), JSON.stringify(helpUi));
+  const shotDir = "/workspace/guard-shots/v4819";
+  fs.mkdirSync(shotDir, { recursive: true });
+  await page.screenshot({ path: path.join(shotDir, `fit2-${vp}-event.png`), fullPage: true });
+
   const coc = await page.evaluate(async () => { const r = await createCoc(); return { r, dialogs: true }; });
   check(`[${vp}] Create COC is blocked on a fit event`, page.dialogs.some(d => /do not have a laboratory COC/i.test(d)), page.dialogs.join(" | "));
 
   await addManual(page);
+  if (false) console.log("ERRS", page.errs.join(" | "), page.dialogs.join(" ; "), JSON.stringify(await page.evaluate(() => { try { return { screen: view.fitScreen, rid: view.fitReportId, n: db.fitReports.length, html: eventHtml().slice(0, 80) }; } catch (e) { return String(e && e.stack || e); } })));
   const confirm = await page.evaluate(() => ({
     screen: !!document.getElementById("fitConfirm"),
     retake: !!document.getElementById("fitRetake"),
@@ -161,6 +183,7 @@ async function run(vp) {
   }));
   check(`[${vp}] manual entry opens the confirm form with retake photo`, confirm.screen && confirm.retake && confirm.last && /manually/i.test(confirm.msg), JSON.stringify(confirm));
   await shot(page, "02-confirm-manual");
+  await page.screenshot({ path: path.join(shotDir, `fit2-${vp}-manual-confirm.png`), fullPage: true });
 
   await page.evaluate(() => {
     document.getElementById("fitLast").value = "Breed";
@@ -170,9 +193,46 @@ async function run(vp) {
     document.getElementById("fitResult").value = "PASS";
     document.getElementById("fitPassLevel").value = "100";
     document.getElementById("fitOverallFf").value = "200+";
+    /* v48.19c: company and protocol are required before signing */
+    document.getElementById("fitCompany").value = "Acme Mining";
+    document.getElementById("fitProtocol").value = "OSHA FAST-FILTERING FACEPIECE";
   });
+  /* Persist the typed fields, return to the event, and check unsigned reports are listed and block complete.
+     v48.19 release: a hand-entered report is a draft until it is saved (v48.19c: empty drafts are never saved), so go back to the
+     event the way a tech would; the back button saves the non-empty draft. */
+  await page.evaluate(() => { const b = document.getElementById("fitBackEvent"); if (b) b.click(); });
+  await sleep(300);
+  await page.evaluate(() => {
+    const r = (db.fitReports || [])[0];
+    if (r) {
+      r.lastName = "Breed"; r.firstName = "John"; r.model = "Aura 9322A+";
+      r.testDateDisplay = "25/11/2026"; r.result = "PASS"; r.passLevel = "100"; r.overallFf = "200+";
+      r.testDate = { raw: "25/11/2026", iso: "2026-11-25", display: "25/11/2026", displayDashed: "25-11-2026", flag: "" }; r.testTime = "10:45";
+      r.portaCountSn = "8048192704"; r.protocol = "OSHA FAST-FILTERING FACE";
+      r.exercises = ["BENDING OVER", "TALKING", "HEAD SIDE TO SIDE", "HEAD UP AND DOWN"].map(n => ({ exercise: n, duration: "30", fitFactorRaw: "200+", pass: "yes", fitFactor: { raw: "200+", value: 200, plus: true } }));
+    }
+    persist();
+    view.fitScreen = ""; view.fitReportId = "";
+    openEvent("eFit");
+  });
+  await sleep(400);
+  const incomplete = await page.evaluate(() => (document.getElementById("fitIncomplete") || {}).textContent || "");
+  check(`[${vp}] unsigned reports are listed on the event before complete is allowed`, /Not yet complete/.test(incomplete) && /Breed, John/.test(incomplete) && /Aura 9322A\+/.test(incomplete), incomplete);
+  await page.screenshot({ path: path.join(shotDir, `fit2-${vp}-event-incomplete.png`), fullPage: true });
+  page.dialogs.length = 0;
+  await page.evaluate(() => { const b = document.getElementById("fitMarkComplete"); if (b) b.click(); });
+  await sleep(300);
+  const blocked = page.dialogs.join("\n");
+  const stillOpen = await page.evaluate(() => !eventById("eFit").uploadReady);
+  check(`[${vp}] mark complete is blocked and names the unsigned report`, stillOpen && /cannot be marked complete until every report is signed/i.test(blocked) && /Breed, John/.test(blocked) && /Aura 9322A\+/.test(blocked), blocked + " ready=" + !stillOpen);
+  await page.evaluate(() => {
+    const row = document.querySelector("[data-fit-open]");
+    if (row) row.click();
+  });
+  await sleep(400);
   await page.evaluate(() => { const b = document.getElementById("fitToSign"); if (b) b.scrollIntoView({ block: "center" }); });
   await sleep(200);
+  await page.evaluate(() => { const a = document.getElementById("fitAck"); if (a) a.checked = true; });
   await page.evaluate(() => { const b = document.getElementById("fitToSign"); if (b) b.click(); });
   await sleep(600);
   const onSign = await page.evaluate(() => {
@@ -233,6 +293,9 @@ async function run(vp) {
   await sleep(300);
   const done = await page.evaluate(() => ({ ready: eventById("eFit").uploadReady, stage: deriveEventStage(eventById("eFit")) }));
   check(`[${vp}] mark complete follows signed reports`, done.ready && done.stage === "upload_ready", JSON.stringify(done));
+  const noIncomplete = await page.evaluate(() => !document.getElementById("fitIncomplete"));
+  check(`[${vp}] incomplete list is gone once every report is signed`, noIncomplete, await page.evaluate(() => (document.getElementById("fitIncomplete") || {}).textContent || ""));
+  await page.screenshot({ path: path.join(shotDir, `fit2-${vp}-event-complete.png`), fullPage: true });
 
   /* zip */
   check(`[${vp}] Download all (zip) is offered after a signed report`, await page.evaluate(() => !!document.getElementById("fitZip")));

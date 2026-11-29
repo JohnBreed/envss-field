@@ -5,6 +5,7 @@
 import fs from "fs"; import path from "path";
 import { serve, launch, VIEWPORTS, mockSupabase, sleep, SESSION } from "./harness.mjs";
 const OUT = process.env.OUT || "/workspace/item24-shots"; fs.mkdirSync(OUT, { recursive: true });
+const APPV = (fs.readFileSync(path.join(process.env.ROOT || "/workspace/envss-field", "field.html"), "utf8").match(/const APP_VERSION = "([^"]+)"/) || [])[1];
 const results = [];
 function check(name, ok, detail) { results.push({ name, ok: !!ok, detail: detail == null ? "" : String(detail) }); console.log((ok ? "PASS" : "FAIL") + "  " + name + (detail && !ok ? " — " + String(detail).slice(0, 500) : "")); }
 const PF = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -53,7 +54,7 @@ const modal = page => page.evaluate(() => { const m = document.getElementById("v
 async function run(vp) {
   const shot = (page, n, full = true) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`), fullPage: full });
   const page = await boot(vp);
-  check(`[${vp}] app is v48.8`, await page.evaluate(() => APP_VERSION === "48.8" && document.getElementById("appVersion").textContent === "v48.8" && document.title === "ENVSS Field v48.8"));
+  check(`[${vp}] app is v${APPV} (read from field.html, v48.19: no longer pinned)`, await page.evaluate(v => APP_VERSION === v && document.getElementById("appVersion").textContent === "v" + v && document.title === "ENVSS Field v" + v, APPV));
   const lee0 = noSync(await T(page, "s9"));
 
   /* 1. no name, not started -> link box (B9 name box hidden) */
