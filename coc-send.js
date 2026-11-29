@@ -489,10 +489,32 @@
     await run(); await regen();
   }
 
+  /* ---------- switched on? (v48.19 release, 29 Nov 2026 AWST) ----------
+     The Send card only shows once the envss_coc_sends table exists in Supabase (work/coc_v48_19_01_envss_coc_sends.sql applied).
+     Until then a tap on Send could never reach the lab, so the card stays hidden and Create COC works as before.
+     Last answer is kept on the device (offline uses it); a 404 / missing-table reply switches it off, any other error keeps the last answer. */
+  const ENKEY = "envss-coc-send-enabled-v1";
+  let enabled = lsGet(ENKEY, false) === true, lastProbe = 0;
+  async function probe() {
+    const c = sbCfg(); if (!c || !navigator.onLine || !(typeof hasSession === "function" && hasSession())) return enabled;
+    lastProbe = Date.now();
+    try {
+      const res = await sbFetch(c.supabaseUrl + "/rest/v1/envss_coc_sends?select=id&limit=1", { headers: sbHeaders() });
+      const was = enabled;
+      if (res.ok) enabled = true;
+      else if (res.status === 404) enabled = false;
+      else { const t = await res.text().catch(() => ""); if (/PGRST205|42P01|does not exist|schema cache/i.test(t)) enabled = false; }
+      lsSet(ENKEY, enabled);
+      if (was !== enabled) { const x = document.getElementById("cocSendCard"); if (x && !enabled) x.remove(); try { paintCard(); } catch (e) {} }
+    } catch (e) {}
+    return enabled;
+  }
   /* ---------- the card on the event screen ---------- */
   let lastRefresh = 0;
   function paintCard() {
     if (typeof view === "undefined" || view.page !== "event") return;
+    if (Date.now() - lastProbe > 60000) probe();
+    if (!enabled && !pending()) { const x = document.getElementById("cocSendCard"); if (x) x.remove(); return; }
     const ev = tryR(() => eventById(view.eventId)); if (!ev || tryR(() => isFibreEvent(ev))) return;
     if (!(db.trains || []).some(t => t.eventId === ev.id && !isNoise(t) && !isVentT(t))) return;   /* v48.19 release: vent measurements are not lab samples (no CoC card on a vent-only event) */
     const wrap = document.querySelector("#app .wrap"); if (!wrap) return;
@@ -514,5 +536,5 @@
   window.render = render = function () { const r = _render.apply(this, arguments); try { paintCard(); } catch (e) { console.warn("coc-send card", e); } return r; };
   setTimeout(() => { run(); try { paintCard(); } catch (e) {} }, 800);
 
-  window.cocSend = { version: C.VERSION, open: openScreen, pending, items: () => items.slice(), run, gather, gen1, gen2, history: historyFor, refresh, state: () => S, readBack };
+  window.cocSend = { version: C.VERSION, open: openScreen, pending, enabled: () => enabled, probe, items: () => items.slice(), run, gather, gen1, gen2, history: historyFor, refresh, state: () => S, readBack };
 })();

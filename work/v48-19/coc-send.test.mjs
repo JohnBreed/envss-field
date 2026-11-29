@@ -38,6 +38,12 @@ const warnIds = page => page.evaluate(() => cocSend.state().r.warns.map(b => b.i
 
 async function run(vp) {
   const L = s => `${vp}: ${s}`; const shot = async (page, n, full) => { await page.screenshot({ path: path.join(OUT, `coc-${n}-${vp}.png`), fullPage: !!full }); };
+  /* ---- v48.19 release: not switched on (envss_coc_sends missing -> 404) = no Send card, nothing queued ---- */
+  { const off = await boot(vp, fixture(), { tableStatus: { envss_coc_sends: 404 } });
+    await off.evaluate(() => openEvent("eC")); await sleep(1500); await off.evaluate(() => render()); await sleep(300);
+    const st = await off.evaluate(() => ({ card: !!document.getElementById("cocSendCard"), on: cocSend.enabled(), pend: cocSend.pending() }));
+    check(L("CoC send not switched on (envss_coc_sends table missing): no Send card on the event, nothing queued"), !st.card && st.on === false && st.pend === 0, JSON.stringify(st));
+    await off.close(); }
   const page = await boot(vp, fixture());
   /* ---- event card ---- */
   await page.evaluate(() => openEvent("eC")); await sleep(600);
