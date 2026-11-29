@@ -49,7 +49,19 @@ for (const vp of ["pixel7", "chromebook"]) {
   check(vp + ": order in the card is First name, Occupation, START, Last name (optional)", lay.kids.join(",") === "first,occupation,btnStart,last", JSON.stringify(lay));
   check(vp + ": START is on the first screen (no scrolling)", lay.startBottom < lay.vh, JSON.stringify(lay));
   check(vp + ": STOP moved with START", lay.stop, JSON.stringify(lay));
+  const kit = await page.evaluate(() => { const k = document.getElementById("v4820Kit"); const card = document.getElementById("v4820Who"); return k ? { txt: k.textContent, inCard: card.contains(k), first: k.previousElementSibling && k.previousElementSibling.classList.contains("v4820-h"), lines: Math.round(k.getBoundingClientRect().height / parseFloat(getComputedStyle(k).lineHeight)), inputs: k.querySelectorAll("input,select,textarea").length } : null; });
+  check(vp + ": kit summary is the first line under the Worker heading: pump, contaminant, head, cassette", kit && kit.first && /Pump P100/.test(kit.txt) && /Inhalable dust/.test(kit.txt) && /Head IESS00/.test(kit.txt) && /Cassette C000/.test(kit.txt), JSON.stringify(kit));
+  check(vp + ": kit summary is read-only and at most 2 lines", kit && kit.inputs === 0 && kit.lines <= 2, JSON.stringify(kit));
   await page.screenshot({ path: `${OUT}/${vp}-1-sample-top.png` });
+  await page.evaluate(id => openTrain(id), ids.a4); await sleep(400);
+  const kit4 = await page.evaluate(() => { const k = document.getElementById("v4820Kit"); return { txt: k && k.textContent, unset: k ? k.querySelectorAll(".v4820-unset").length : 0, startBottom: Math.round(document.getElementById("btnStart").getBoundingClientRect().bottom), vh: innerHeight }; });
+  check(vp + ": a missing pump shows 'not set' (muted)", /Pump not set/.test(kit4.txt) && kit4.unset === 1, JSON.stringify(kit4));
+  check(vp + ": START still on the first screen with the kit line", kit4.startBottom < kit4.vh, JSON.stringify(kit4));
+  await page.screenshot({ path: `${OUT}/${vp}-1b-kit-not-set.png` });
+  await page.evaluate(id => openTrain(id), ids.nz); await sleep(400);
+  const kitn = await page.evaluate(() => (document.getElementById("v4820Kit") || {}).textContent || "");
+  check(vp + ": noise sample shows its dosimeter", /Dosimeter 2821250/.test(kitn), kitn);
+  await page.evaluate(id => openTrain(id), ids.a1); await sleep(400);
   await page.focus("#first"); await page.keyboard.type("Alex"); await page.focus("#occupation"); await page.keyboard.type("Fitter"); await page.keyboard.press("Tab"); await sleep(400);
   await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); collectTrain(t); saveQuiet(); });
   const bar0 = await page.evaluate(() => { v4820Quick.paintBar(); return document.getElementById("qsBar").hidden; });
@@ -91,10 +103,11 @@ for (const vp of ["pixel7", "chromebook"]) {
   const ja2 = await T(ids.ja), jn2 = await T(ids.jn);
   check(vp + ": one STOP ended both with one shared end time", ja2.status === "ended" && jn2.status === "ended" && ja2.endAt && ja2.endAt === jn2.endAt, JSON.stringify({ a: [ja2.status, ja2.endAt], n: [jn2.status, jn2.endAt] }));
   check(vp + ": noise sample audited 'stopped with' the airborne", jn2.audit.some(a => a.action === "STOP pressed" && /stopped with/.test(a.detail)), "");
-  const todo = await page.evaluate(() => (document.getElementById("v4820StopTodo") || {}).parentElement ? document.getElementById("v4820StopTodo").parentElement.innerText : "");
-  check(vp + ": says what is still to enter on the noise sample (LAeq / LCpeak), per sample", /LAeq/.test(todo) && /Open Noise Sample/.test(todo), todo);
-  await page.screenshot({ path: `${OUT}/${vp}-8-stopped-together.png` });
-  await page.evaluate(() => { const b = document.getElementById("v4820StopOk"); if (b) b.click(); });
+  let cgT = ""; for (let i = 0; i < 20 && !cgT; i++) { cgT = await page.evaluate(() => { const m = document.querySelector(".cg-modal"); return m ? m.innerText : ""; }); if (!cgT) await sleep(200); }
+  check(vp + ": then asks for the noise sample's own readings (LAeq / LCpeak), with Later", /noise readings/.test(cgT) && /Noise Sample/.test(cgT) && /LAeq/.test(cgT) && /Later/.test(cgT), cgT);
+  await page.screenshot({ path: `${OUT}/${vp}-8-stopped-together-noise-readings.png` });
+  await page.evaluate(() => { const b = document.getElementById("cgNo"); if (b) b.click(); }); await sleep(400);
+  check(vp + ": Later leaves the noise sample stopped, needing readings", (await T(ids.jn)).status === "ended" && await page.evaluate(id => !!(ENVSS_NOISE.stopGaps(db.trains.find(x => x.id === id)) || []).length, ids.jn));
 
   /* ---- allocated while running: "Use the same start time" (the James Allen case) ---- */
   await page.evaluate(() => addTrain("e1", "airborne_personal")); await sleep(300);

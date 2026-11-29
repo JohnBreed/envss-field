@@ -14351,7 +14351,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
 
 <script>
 /* ===== v48.19c capture guards (John, 28 Nov 2026 AWST, usage review of 28 Nov 7 pm) =====
-   Noise: LAeq and LCpeak must both be entered before a noise sample can be stopped (STOP, or a typed stop time). Personal noise samples are also asked
+   v48.20: noise readings are asked right AFTER STOP and never block it (see askAfter below). Was (v48.19c): LAeq and LCpeak must both be entered before a noise sample can be stopped (STOP, or a typed stop time). Personal noise samples are also asked
    for hearing protection at that point if it has not been answered. The results are written the way the sample screen writes them (noise.js setStopValues).
    Guards apply going forward: a sample that is already stopped is not touched, and a running sample from before this version stops the same way (it is just asked first).
    Fails open: if noise.js did not load, STOP works as before. Offline-first, no schema change, nothing is sent anywhere.
@@ -14363,18 +14363,18 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   const curT = () => (view.page === "train" ? (db.trains || []).find(x => x.id === view.trainId) : null);
   const noiseApi = () => (window.ENVSS_NOISE && ENVSS_NOISE.loaded && typeof ENVSS_NOISE.stopGaps === "function" ? ENVSS_NOISE : null);
   const NUM = /^-?\d{1,3}(?:[.,]\d{1,2})?$/;
-  function askNoiseResults(t, gaps, needHpd) {
+  function askNoiseResults(t, gaps, needHpd, after) {   /* v48.20: after = asked right after STOP (STOP is already recorded; "Later" is fine) */
     return new Promise(resolve => {
       const old = document.querySelector('.v483-modal[data-cg="noise"]'); if (old) old.remove();
       const w = document.createElement("div"); w.className = "v483-modal cg-modal"; w.setAttribute("data-cg", "noise");
       const row = (k, label, ph) => `<label for="cg${k}">${label}</label><input id="cg${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" style="width:100%;box-sizing:border-box">`;
-      w.innerHTML = `<div class="v483-dialog" role="dialog" aria-modal="true"><h3 style="margin:0 0 6px" id="cgTitle">Enter the results before stopping</h3>
-        <p class="help" id="cgWhy">${e9(displayNo(t))}: ${gaps.length ? e9(gaps.join(" and ")) + " " + (gaps.length > 1 ? "are" : "is") + " needed from the meter before this noise sample can be stopped." : "Hearing protection is needed before this noise sample can be stopped."}</p>
+      w.innerHTML = `<div class="v483-dialog" role="dialog" aria-modal="true"><h3 style="margin:0 0 6px" id="cgTitle">${after ? "Enter the noise readings" : "Enter the results before stopping"}</h3>${after ? `<p class="help" id="cgAfter">${e9(displayNo(t))} is stopped${t.endAt && typeof fmtTime === "function" ? " (" + e9(fmtTime(t.endAt)) + ")" : ""}. Read them off the dosimeter now, or tap Later: the sample shows "Needs noise readings" until they are in.</p>` : ""}
+        <p class="help" id="cgWhy" ${after ? "hidden" : ""}>${e9(displayNo(t))}: ${gaps.length ? e9(gaps.join(" and ")) + " " + (gaps.length > 1 ? "are" : "is") + " needed from the meter before this noise sample can be stopped." : "Hearing protection is needed before this noise sample can be stopped."}</p>
         ${gaps.indexOf("LAeq") >= 0 ? row("LAeq", "LAeq dB(A)", "e.g. 84.9") : ""}${gaps.indexOf("LCpeak") >= 0 ? row("LCpeak", "LCpeak dB(C)", "e.g. 103.8") : ""}
         ${needHpd ? `<label style="margin-top:10px">Hearing protection worn?</label><div class="filters" id="cgHpd"><button type="button" class="chip" data-hpd="yes">Yes</button><button type="button" class="chip" data-hpd="no">No</button><button type="button" class="chip" data-hpd="unknown">Unknown</button></div>
           <div id="cgHpdBox" style="display:none"><label for="cgHpdModel">Brand / model</label><input id="cgHpdModel" placeholder="Brand model or Unknown" style="width:100%;box-sizing:border-box"><label for="cgHpdClass">Class / attenuation</label><input id="cgHpdClass" placeholder="e.g. Class 4 / SLC80 or Unknown" style="width:100%;box-sizing:border-box"></div>` : ""}
         <p class="help v483-err" id="cgErr" role="alert"></p>
-        <div class="row" style="gap:10px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" id="cgNo">Cancel</button><button type="button" class="btn orange" id="cgYes">Save and STOP</button></div></div>`;
+        <div class="row" style="gap:10px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" id="cgNo">${after ? "Later" : "Cancel"}</button><button type="button" class="btn orange" id="cgYes">${after ? "Save readings" : "Save and STOP"}</button></div></div>`;
       document.body.appendChild(w);
       let asked = "";
       w.querySelectorAll("[data-hpd]").forEach(b => b.onclick = () => { asked = b.dataset.hpd; w.querySelectorAll("[data-hpd]").forEach(x => x.classList.toggle("on", x === b)); const bx = w.querySelector("#cgHpdBox"); if (bx) bx.style.display = asked === "yes" ? "" : "none"; });
@@ -14396,30 +14396,54 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     const gaps = N.stopGaps(t), needHpd = !!(N.needsHpdAtStop && N.needsHpdAtStop(t) && !(t.rejectAsked === "yes"));
     return gaps.length || needHpd ? { gaps, needHpd } : null;
   }
-  window.addEventListener("click", async e => {
-    const b = e.target && e.target.closest && e.target.closest("#btnStop"); if (!b || b.disabled || bypass.has("stop")) return;
+  /* v48.20 (Sarah 29 Nov 2026 15:18 AWST: the dosimeter only shows LAeq / LCpeak once it is stopped): STOP and a typed stop time are
+     never blocked. The end time is recorded straight away; the readings (and hearing protection) are asked right after, with "Later".
+     Until they are in, the sample shows "Needs noise readings" and the validation email keeps flagging LAeq. */
+  function askAfter(t) {
+    const until = Date.now() + 120000;
+    const iv = setInterval(() => {
+      if (Date.now() > until) return clearInterval(iv);
+      if (!t.endAt || t.status === "running") return;
+      if (document.querySelector(".g19-modal, #v488Modal, .v4820-modal, .v46-modal, .cg-modal, .v483-modal")) return;
+      clearInterval(iv);
+      const need = stopNeeds(t); if (!need) return;
+      askNoiseResults(t, need.gaps, need.needHpd, true).then(ok => { if (ok) { try { save(); } catch (e) {} } try { render(); } catch (e) {} });
+    }, 250);
+  }
+  window.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest("#btnStop"); if (!b || b.disabled) return;
     const t = curT(); if (!t || !t.startAt || t.endAt && t.status !== "running") return;
-    const need = stopNeeds(t); if (!need) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    if (document.querySelector(".cg-modal")) return;
-    const ok = await askNoiseResults(t, need.gaps, need.needHpd);
-    if (!ok) return;
-    bypass.add("stop"); try { (document.getElementById("btnStop") || b).click(); } finally { bypass.delete("stop"); }
+    if (stopNeeds(t)) askAfter(t);   /* never blocks STOP */
   }, true);
-  /* a stop time typed in the Edit time / Enter time dialog (no STOP press) needs the same results */
-  window.addEventListener("click", async e => {
-    const b = e.target && e.target.closest && e.target.closest('.v483-modal[data-v483="time"] #v483Save'); if (!b || bypass.has("tsave")) return;
+  window.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest('.v483-modal[data-v483="time"] #v483Save'); if (!b) return;
     const w = b.closest(".v483-modal"), t = curT(); if (!t || t.endAt) return;
     const tm = w.querySelector("#v483t-stop"), dt = w.querySelector("#v483d-stop"); if (!tm || !tm.value || !dt || !dt.value) return;
-    const need = stopNeeds(t); if (!need) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    w.style.visibility = "hidden";
-    const ok = await askNoiseResults(t, need.gaps, need.needHpd);
-    w.style.visibility = "";
-    if (!ok) return;
-    bypass.add("tsave"); try { b.click(); } finally { bypass.delete("tsave"); }
+    if (stopNeeds(t)) askAfter(t);   /* typed stop time: saved as typed, readings asked after */
   }, true);
-  window.v4819c = { stopNeeds, askNoiseResults };
+  /* "Needs noise readings": on the sample (with a button to enter them) and on the event list rows */
+  function paintNeeds() {
+    if (!noiseApi()) return;
+    const needs = t => !!(t && isNoise(t) && !isBlank(t) && t.endAt && t.status !== "running" && t.rejectAsked !== "yes" && stopNeeds(t));
+    if (view.page === "train") {
+      const t = curT(), h = document.querySelector("#app h2.brand-type");
+      if (needs(t) && h && !document.getElementById("cgNeeds")) {
+        const need = stopNeeds(t);
+        h.closest(".row").insertAdjacentHTML("afterend", `<p class="help g19-warn" id="cgNeeds"><span class="badge s-needs">Needs noise readings</span> ${e9(need.gaps.concat(need.needHpd ? ["hearing protection"] : []).join(", "))} still to enter. <button type="button" class="btn orange" id="cgNeedsGo">Enter readings</button></p>`);
+        document.getElementById("cgNeedsGo").onclick = () => { const n = stopNeeds(t); if (n) askNoiseResults(t, n.gaps, n.needHpd, true).then(ok => { if (ok) { try { save(); } catch (e) {} } try { render(); } catch (e) {} }); };
+      }
+    } else if (view.page === "event") {
+      document.querySelectorAll('#app .train[onclick^="openTrain("]').forEach(row => {
+        const id = (row.getAttribute("onclick").match(/openTrain\('([^']+)'\)/) || [])[1]; const t = id && (db.trains || []).find(x => x.id === id);
+        if (needs(t) && !row.querySelector(".cg-needs")) { const m = row.querySelector(".muted"); if (m) m.insertAdjacentHTML("beforeend", ' · <span class="cg-needs fit-warn" style="color:#FFC46B;font-weight:700">Needs noise readings</span>'); }
+      });
+    }
+  }
+  const _rcg = render;
+  render = function () { const r = _rcg.apply(this, arguments); try { paintNeeds(); } catch (e) { console.warn("v48.20 noise readings", e); } return r; };
+  window.render = render;
+  window.v4820Needs = paintNeeds;
+  window.v4819c = { stopNeeds, askNoiseResults, askAfter };
 })();
 </script>
 <script>
@@ -14440,7 +14464,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     const grid = anchor && anchor.closest(".grid2");
     if (!grid || !grid.parentElement) return;
     const card = document.createElement("div"); card.id = "v4820Who"; card.className = "v4820-who";
-    card.innerHTML = '<div class="v4820-h">Worker</div><p class="help">Needed to START: first name and occupation. Everything else (last name, DOB, roster…) can be filled in later.</p>';
+    card.innerHTML = '<div class="v4820-h">Worker</div><p class="v4820-kit" id="v4820Kit"></p><p class="help">Needed to START: first name and occupation. Everything else (last name, DOB, roster…) can be filled in later.</p>';
     const parts = [];
     parts.push(wrapOf("first"));
     const srs = document.getElementById("occSearch");
@@ -14469,14 +14493,27 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     const head = document.querySelector("#app h2.brand-type"), headRow = head && head.closest(".row");
     if (headRow && headRow.parentElement) headRow.insertAdjacentElement("afterend", card);   /* right after the sample number */
     else grid.parentElement.insertBefore(card, grid);
+    paintKit();
   }
+  /* v48.20 (John t882u/t883u/t884u): read-only kit summary, first line under the Worker heading ("needs to be the right kit"), from the existing prep fields, so the kit can be checked before START */
+  function kitText(t) {
+    const dash = v => { v = String(v == null ? "" : v).trim(); return v ? esc(v) : '<span class="v4820-unset">not set</span>'; };
+    const names = (t.analyses || []).map(a => a && (a.name || a.code)).filter(Boolean);
+    if (!names.length && t.contaminantId) { const c = contam(t.contaminantId); names.push(c ? c.name || c.code : t.contaminantId); }
+    if (isNoise(t)) return "Dosimeter " + dash(t.dosimeterSerial) + " · Noise";
+    if (isPassive(t)) return "Badge " + dash(t.badgeId) + " · " + dash(names.join(" + "));
+    return "Pump " + dash(t.pumpSerial) + " · " + dash(names.join(" + ")) + " · Head " + dash(t.headId) + " · Cassette " + dash(t.mediaId);
+  }
+  function paintKit() { const t = cur(), el = document.getElementById("v4820Kit"); if (t && el) el.innerHTML = '<b>Kit</b> ' + kitText(t); }
+  document.addEventListener("input", e => { if (e.target && /^(pump|head|media|contam|dosimeter|badgeId)$/.test(e.target.id || "")) setTimeout(paintKit, 0); });
+  document.addEventListener("change", () => setTimeout(paintKit, 0));
   const _render = render;
   render = function () { const r = _render.apply(this, arguments); try { place(); } catch (e) { console.warn("v48.20 worker card", e); } return r; };
   window.render = render;
   const st = document.createElement("style");
-  st.textContent = ".v4820-who{border:1px solid #F7931E;border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:rgba(247,147,30,.06)}.v4820-h{font-weight:800;font-size:16px;margin-bottom:2px}.v4820-who .help{margin:0 0 6px}.v4820-later{margin-top:4px}.v4820-startbox{margin:10px 0 4px}.v4820-startbox .startstop{margin:0}.v4820-optional label::after{content:' (optional)';font-weight:400;opacity:.75}";
+  st.textContent = ".v4820-who{border:1px solid #F7931E;border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:rgba(247,147,30,.06)}.v4820-h{font-weight:800;font-size:16px;margin-bottom:2px}.v4820-who .help{margin:0 0 6px}.v4820-later{margin-top:4px}.v4820-kit{margin:2px 0 4px;font-size:14px;line-height:1.3}.v4820-unset{opacity:.6;font-style:italic}.v4820-startbox{margin:10px 0 4px}.v4820-startbox .startstop{margin:0}.v4820-optional label::after{content:' (optional)';font-weight:400;opacity:.75}";
   document.head.appendChild(st);
-  window.v4820Worker = { place };
+  window.v4820Worker = { place, kitText, paintKit };
 })();
 </script>
 <script>
@@ -14575,7 +14612,19 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
       chosen.filter(running).forEach(x => { x.endAt = t.endAt; x.status = "ended"; audit(x, "STOP pressed", "stopped with " + displayNo(t) + " (same worker, Also stop) · shared end time " + hhmmss(t.endAt) + " AWST");
         if (t.endLoc) { x.endLoc = t.endLoc; audit(x, "Stop location", "same as " + displayNo(t)); } });
       save();
-      const todo = chosen.map(x => ({ x, g: stillToEnter(x) })).filter(o => o.g.length);
+      /* noise samples stopped with it: their readings are asked one by one (Later is fine); airborne end flow is listed below */
+      const noiseTodo = chosen.filter(x => isNoise(x) && stillToEnter(x).length);
+      const todo = chosen.filter(x => !isNoise(x)).map(x => ({ x, g: stillToEnter(x) })).filter(o => o.g.length);
+      (async () => {
+        const C = window.v4819c;
+        for (const x of noiseTodo) {
+          await new Promise(r => setTimeout(r, 50));
+          while (document.querySelector(".cg-modal, .g19-modal, #v488Modal, .v4820-modal")) await new Promise(r => setTimeout(r, 250));
+          const n = C && C.stopNeeds(x); if (!n || !C.askNoiseResults) continue;
+          const ok = await C.askNoiseResults(x, n.gaps, n.needHpd, true); if (ok) save();
+        }
+        try { render(); } catch (e) {}
+      })();
       if (todo.length) {
         const w = document.createElement("div"); w.className = "v46-modal v4820-modal";
         w.innerHTML = `<div class="v46-dialog" role="dialog" aria-modal="true"><p class="v46-q" id="v4820StopTodo">Stopped together at ${esc(hhmmss(t.endAt))}</p>
@@ -14649,6 +14698,51 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   }
   window.v4820LateLink = lateLink;
 
+  /* ---- Same roster as previous worker (John t880u; Sarah records DOB + roster crew by crew, mostly the same roster).
+     Copies company, hours / shift, days on / off and location (with its SRS location code) from the last worker on the same event
+     and shift. Never name, DOB, sex or occupation. Only empty boxes are filled; each copied field is logged (audit diff + one source line). ---- */
+  const ROSTER = [["company", "Company", "person.company"], ["hours", "Hours / shift", "person.hours"], ["daysOn", "Days on", "person.daysOn"], ["daysOff", "Days off", "person.daysOff"], ["location", "Location", "location"]];
+  const getK = (o, k) => k.split(".").reduce((a, p) => (a == null ? a : a[p]), o);
+  const setK = (o, k, v) => { const ps = k.split("."); let a = o; for (let i = 0; i < ps.length - 1; i++) { a[ps[i]] = a[ps[i]] || {}; a = a[ps[i]]; } a[ps[ps.length - 1]] = v; };
+  const dayOfT = x => String(x.shiftDate || (eventById(x.eventId) || {}).date || "").slice(0, 10);
+  const lastAt = x => (x.audit || []).reduce((m, a) => (a && a.at > m ? a.at : m), x.startAt || "");
+  function rosterSource(t) {
+    const same = x => (t.personTag && x.personTag === t.personTag);
+    return trainsOf(t.eventId).filter(x => x !== t && personType(x) && !same(x) && x.status !== "rejected" && dayOfT(x) === dayOfT(t) && (x.shiftKind || "day") === (t.shiftKind || "day") && str(getK(x, "person.first")) && ROSTER.some(r => str(getK(x, r[2]))))
+      .sort((a, b) => String(lastAt(b)).localeCompare(String(lastAt(a))))[0] || null;
+  }
+  function copyRoster(t) {
+    const src = rosterSource(t); if (!src) return null;
+    const copied = [], kept = [];
+    ROSTER.forEach(([id, lab, k]) => {
+      const v = str(getK(src, k)); if (!v) return;
+      const mine = str(getK(t, k));
+      if (mine) { if (mine !== v) kept.push(lab); return; }
+      setK(t, k, getK(src, k)); copied.push(lab);
+      const el = document.getElementById(id); if (el) el.value = getK(src, k);
+      if (k === "location" && src.locationCode && !t.locationCode) { t.locationCode = src.locationCode; copied.push("Location code (SRS)"); }
+    });
+    const name = [getK(src, "person.first"), getK(src, "person.last")].map(str).filter(Boolean).join(" ");
+    if (copied.length) audit(t, "Same roster as previous worker", "copied from " + name + " (" + displayNo(src) + "): " + copied.join(", ") + (kept.length ? " · kept what was already typed: " + kept.join(", ") : ""));
+    return { src, name, copied, kept };
+  }
+  function paintRoster() {
+    const t = curT(); if (!t || !personType(t) || document.getElementById("v4820Roster")) return;
+    const co = document.getElementById("company"); if (!co) return;
+    const src = rosterSource(t); if (!src) return;
+    const name = [getK(src, "person.first"), getK(src, "person.last")].map(str).filter(Boolean).join(" ");
+    const host = co.closest(".grid2") || co.parentElement;
+    host.insertAdjacentHTML("beforebegin", `<div class="v4820-roster" id="v4820Roster"><button type="button" class="btn mid" id="v4820RosterBtn">Same roster as ${esc(name)}</button>
+      <p class="help" id="v4820RosterHelp">Copies company, hours / shift, days on / off and location from ${esc(name)} (${esc(displayNo(src))}). Empty boxes only. Never name, DOB, sex or occupation.</p></div>`);
+    document.getElementById("v4820RosterBtn").onclick = () => {
+      const r = copyRoster(t); const help = document.getElementById("v4820RosterHelp");
+      if (!r || !r.copied.length) { if (help) help.textContent = "Nothing to copy: " + (r && r.kept.length ? "these already have your own values: " + r.kept.join(", ") : "the boxes are already filled") + "."; return; }
+      save(); render();
+      const h2 = document.getElementById("v4820RosterHelp"); if (h2) h2.textContent = "Copied from " + r.name + ": " + r.copied.join(", ") + "." + (r.kept.length ? " Kept your own: " + r.kept.join(", ") + "." : "");
+    };
+  }
+  window.v4820Roster = { rosterSource, copyRoster };
+
   /* (b) fixed START bar on the sample screen */
   const bar = document.createElement("div"); bar.id = "qsBar"; bar.className = "qs-bar"; bar.hidden = true;
   bar.innerHTML = '<button type="button" class="btn orange lg" id="qsBarStart">START</button>';
@@ -14672,11 +14766,11 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   document.addEventListener("input", () => setTimeout(paintBar, 0)); document.addEventListener("change", () => setTimeout(paintBar, 0));
 
   const _r = render;
-  render = function () { const r = _r.apply(this, arguments); try { paintBar(); } catch (e) {} if (view.page === "train") setTimeout(() => { try { lateLink(); } catch (e) { console.warn("v48.20 linked start", e); } }, 120); return r; };
+  render = function () { const r = _r.apply(this, arguments); try { paintBar(); } catch (e) {} try { if (view.page === "train") paintRoster(); } catch (e) { console.warn("v48.20 roster", e); } if (view.page === "train") setTimeout(() => { try { lateLink(); } catch (e) { console.warn("v48.20 linked start", e); } }, 120); return r; };
   window.render = render;
   const st = document.createElement("style");
   st.textContent = ""
-    + ".qs-bar{position:fixed;left:12px;right:12px;z-index:900;display:flex}.qs-bar[hidden]{display:none}.qs-bar .btn{flex:1;min-height:54px;font-size:20px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}"
+    + ".v4820-roster{margin:10px 0 4px}.v4820-roster .btn{width:100%}.qs-bar{position:fixed;left:12px;right:12px;z-index:900;display:flex}.qs-bar[hidden]{display:none}.qs-bar .btn{flex:1;min-height:54px;font-size:20px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}"
     + "";
   document.head.appendChild(st);
   window.v4820Quick = { paintBar };
