@@ -92,7 +92,7 @@ async function run(vp) {
   const shot = (page, n) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`) });
   const laptop = vp === "chromebook";
   const page = await boot(vp);
-  check(`[${vp}] app is v48.19 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)`, await page.evaluate(() => APP_VERSION === "48.19" && document.getElementById("appVersion").textContent === "v48.19" && document.title === "ENVSS Field v48.19"
+  check(`[${vp}] app is v48.19.1 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)`, await page.evaluate(() => APP_VERSION === "48.19.1" && document.getElementById("appVersion").textContent === "v48.19.1" && document.title === "ENVSS Field v48.19.1"
     && v4819.STOP_LIMIT_H === 14 && v4819.STOP_LIMIT_MODE === "warn" && v4819.STOP_EDIT_GRACE_MIN === 5 && v4819.LATE_MANUAL_START_MIN === 15 && v4819.NOISE_DRIFT_DB === 0.5));
   check(`[${vp}] test operator is admin`, await page.evaluate(() => isAdmin()));
 
@@ -301,11 +301,11 @@ async function run(vp) {
   await open(page, "n2");
   const nd = page.dialogs.length;
   const cg = await page.evaluate(() => { const g = document.getElementById("g19CalGate"); return { gap: startGaps(db.trains.find(x => x.id === "n2")).some(s => /Start-of-day calibration/.test(s)), txt: g ? g.textContent : "", mode: g ? g.dataset.mode : "" }; });
-  check(`[${vp}] (5) until 30 Nov: no calibration is a notice (not a START gap) saying dose badges can't start from 1 December 2026`, !cg.gap && cg.mode === "warn" && /From 1 December 2026, a dose badge without a pre-start calibration won't be able to start/.test(cg.txt), JSON.stringify(cg));
+  check(`[${vp}] (5) until 30 Nov: no calibration is a notice (not a START gap) is a reminder only (v48.19.1: no 1 Dec block)`, !cg.gap && cg.mode === "warn" && /Record it when you can/.test(cg.txt), JSON.stringify(cg));
   await scrollTo(page, "#btnStart"); await shot(page, "11-noise-no-calibration-notice");
   await page.click("#btnStart"); await sleep(300);
   m = await modalOf(page, "nocal");
-  check(`[${vp}] (5) START asks to confirm (still prepped), same 1 December 2026 message`, m && /From 1 December 2026, a dose badge without a pre-start calibration won't be able to start/.test(m) && (await T(page, "n2")).status === "prepped", m);
+  check(`[${vp}] (5) START asks to confirm (still prepped), reminder wording`, m && /You can still start/.test(m) && (await T(page, "n2")).status === "prepped", m);
   await shot(page, "11b-noise-no-calibration-warning");
   await page.click("#g19No"); await sleep(300);
   check(`[${vp}] (5) 'Record calibration': not started`, (await T(page, "n2")).status === "prepped");
@@ -314,10 +314,10 @@ async function run(vp) {
   check(`[${vp}] (5) 30 Nov 23:59:30 AWST: still the warning`, await page.evaluate(() => !v4819.calBlocks() && !startGaps(db.trains.find(x => x.id === "n2")).some(s => /calibration/.test(s))));
   await setNow(page, AWST("2026-12-01T00:00:10")); await open(page, "n2");
   const cb = await page.evaluate(() => ({ gap: startGaps(db.trains.find(x => x.id === "n2")).some(s => /Start-of-day calibration/.test(s)), mode: (document.getElementById("g19CalGate") || {}).dataset ? document.getElementById("g19CalGate").dataset.mode : "" }));
-  check(`[${vp}] (5) from 1 Dec 2026 00:00 AWST: START gap + 'START is locked' notice`, cb.gap && cb.mode === "block", JSON.stringify(cb));
+  check(`[${vp}] (5) from 1 Dec 2026 00:00 AWST: still NO START gap, reminder only (v48.19.1, John t857u)`, !cb.gap && cb.mode === "warn", JSON.stringify(cb));
   await scrollTo(page, "#btnStart"); await shot(page, "11c-noise-no-calibration-blocked");
   await page.click("#btnStart"); await sleep(400);
-  check(`[${vp}] (5) from 1 Dec: START refused, calibration listed`, (await T(page, "n2")).status === "prepped" && page.dialogs.slice(nd).some(d => /Start-of-day calibration/.test(d)), JSON.stringify(page.dialogs.slice(nd)));
+  check(`[${vp}] (5) from 1 Dec: START is not refused, it asks to confirm (reminder)`, (await T(page, "n2")).status === "prepped" && !page.dialogs.slice(nd).some(d => /Start-of-day calibration/.test(d)) && await page.evaluate(() => /No pre-start calibration/.test((document.querySelector(".g19-modal") || {}).textContent || "")), JSON.stringify(page.dialogs.slice(nd)));
   await page.evaluate(() => document.querySelectorAll(".g19-modal").forEach(m => m.remove()));
   await setNow(page, null); await open(page, "n2");
   seen = await press(page, "#btnStart");

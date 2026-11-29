@@ -1,8 +1,8 @@
 {
-  "at": "2026-11-27T09:07:26.610Z",
+  "at": "2026-11-29T06:40:17.322Z",
   "results": [
     {
-      "name": "[pixel7] app is v48.18",
+      "name": "[pixel7] app is v48.19.1",
       "ok": true,
       "detail": ""
     },
@@ -19,22 +19,22 @@
     {
       "name": "[pixel7] confirmed Podio event -> field event e-podio-9001 on the right project with Podio details",
       "ok": true,
-      "detail": "{\"id\":\"e-podio-9001\",\"projectId\":\"podio-p0019500\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-11-29\",\"code\":\"0019500-003\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9001\",\"podioReference\":\"0019500-Test Client-HYG-ACA NSED-Site A\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-11-29\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019500\",\"reference\":\"0019500-Test Client-HYG-ACA NSED-Site A\",\"at\":\"2026-11-27T09:05:40.157Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:05:40.157Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9001 · 0019500-Test Client-HYG-ACA NSED-Site A · start 2026-11-29 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-27T09:05:40.157Z\"}"
+      "detail": "{\"id\":\"e-podio-9001\",\"projectId\":\"podio-p0019500\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019500-ACA-NSED-003\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9001\",\"podioReference\":\"0019500-Test Client-HYG-ACA NSED-Site A\",\"podioTitle\":\"Site A\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-12-01\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019500\",\"reference\":\"0019500-Test Client-HYG-ACA NSED-Site A\",\"at\":\"2026-11-29T06:38:31.177Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"podioGroup\":\"ACA\",\"audit\":[{\"at\":\"2026-11-29T06:38:31.177Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9001 · 0019500-Test Client-HYG-ACA NSED-Site A · start 2026-12-01 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-29T06:38:31.179Z\"}"
     },
     {
       "name": "[pixel7] audit says 'Created automatically from Podio'",
       "ok": true,
-      "detail": "[{\"at\":\"2026-11-27T09:05:40.157Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9001 · 0019500-Test Client-HYG-ACA NSED-Site A · start 2026-11-29 · Site Works Start Date is now Confirmed\"}]"
+      "detail": "[{\"at\":\"2026-11-29T06:38:31.177Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9001 · 0019500-Test Client-HYG-ACA NSED-Site A · start 2026-12-01 · Site Works Start Date is now Confirmed\"}]"
     },
     {
       "name": "[pixel7] tentative Podio event with no date is created too (no wait for confirmed), date left blank",
       "ok": true,
-      "detail": "{\"id\":\"e-podio-9002\",\"projectId\":\"podio-p0019501\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"\",\"code\":\"0019501-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9002\",\"podioReference\":\"0019501-Test Client-HYG-ACA NSED-Site B\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"\",\"startStatus\":\"Site Works Start Date is Tentative\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019501\",\"reference\":\"0019501-Test Client-HYG-ACA NSED-Site B\",\"at\":\"2026-11-27T09:05:40.157Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:05:40.157Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9002 · 0019501-Test Client-HYG-ACA NSED-Site B · no start date in Podio · Site Works Start Date is Tentative\"}],\"updatedAt\":\"2026-11-27T09:05:40.157Z\"}"
+      "detail": "{\"id\":\"e-podio-9002\",\"projectId\":\"podio-p0019501\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"\",\"code\":\"0019501-ACA-NSED-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9002\",\"podioReference\":\"0019501-Test Client-HYG-ACA NSED-Site B\",\"podioTitle\":\"Site B\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"\",\"startStatus\":\"Site Works Start Date is Tentative\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019501\",\"reference\":\"0019501-Test Client-HYG-ACA NSED-Site B\",\"at\":\"2026-11-29T06:38:31.178Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"podioGroup\":\"ACA\",\"audit\":[{\"at\":\"2026-11-29T06:38:31.178Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9002 · 0019501-Test Client-HYG-ACA NSED-Site B · no start date in Podio · Site Works Start Date is Tentative\"}],\"updatedAt\":\"2026-11-29T06:38:31.179Z\"}"
     },
     {
       "name": "[pixel7] v48.14: backlog event (start 30 days ago) IS auto-created now (no date window)",
       "ok": true,
-      "detail": "[{\"id\":\"e-podio-9003\",\"projectId\":\"podio-p0019502\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-10-28\",\"code\":\"0019502-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9003\",\"podioReference\":\"0019502-Test Client-HYG-ACA NSED-Old site\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-10-28\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019502\",\"reference\":\"0019502-Test Client-HYG-ACA NSED-Old site\",\"at\":\"2026-11-27T09:05:40.156Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:05:40.156Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9003 · 0019502-Test Client-HYG-ACA NSED-Old site · start 2026-10-28 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-27T09:05:40.157Z\"}]"
+      "detail": "[{\"id\":\"e-podio-9003\",\"projectId\":\"podio-p0019502\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-10-30\",\"code\":\"0019502-ACA-NSED-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9003\",\"podioReference\":\"0019502-Test Client-HYG-ACA NSED-Old site\",\"podioTitle\":\"Old site\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-10-30\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019502\",\"reference\":\"0019502-Test Client-HYG-ACA NSED-Old site\",\"at\":\"2026-11-29T06:38:31.177Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"podioGroup\":\"ACA\",\"audit\":[{\"at\":\"2026-11-29T06:38:31.177Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9003 · 0019502-Test Client-HYG-ACA NSED-Old site · start 2026-10-30 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-29T06:38:31.179Z\"}]"
     },
     {
       "name": "[pixel7] v48.14: Podio event with no date, last edited 200 days ago, is auto-created too",
@@ -47,9 +47,9 @@
       "detail": ""
     },
     {
-      "name": "[pixel7] Kerr-like item (RFT,NSEOC-ACA,VENT + long forwarded email) -> ONE hygiene event, never a fit event",
+      "name": "[pixel7] Kerr-like item (RFT,NSEOC-ACA,VENT + long forwarded email) -> ONE hygiene event coded {job}-NSEOC-ACA-001 (RFT skipped; first remaining Job Type is primary), never a fit event",
       "ok": true,
-      "detail": "{\"type\":\"hygiene\",\"code\":\"0019517-001\"}"
+      "detail": "{\"type\":\"hygiene\",\"code\":\"0019517-NSEOC-ACA-001\"}"
     },
     {
       "name": "[pixel7] long Podio task text kept in full on the record (nothing trimmed), notes left empty",
@@ -62,19 +62,19 @@
       "detail": "[\"RFT\",\"NSEOC-ACA\",\"VENT\"]"
     },
     {
-      "name": "[pixel7] hygiene event beside a fit event on the same job + date: hygiene auto-created, no link offer to the fit event",
+      "name": "[pixel7] hygiene event beside a fit event on the same job + date: hygiene auto-created as {job}-ACA-NSED-001, no link offer to the fit event",
       "ok": true,
-      "detail": "[\"0019519-001\"]"
+      "detail": "[\"0019519-ACA-NSED-001\"]"
     },
     {
-      "name": "[pixel7] fit event untouched (type, code, no Podio link, no audit added)",
+      "name": "[pixel7] hand-made unstarted fit event: type and no Podio link unchanged; code FIT-001 becomes RFT-001",
       "ok": true,
-      "detail": "{\"id\":\"eFit\",\"projectId\":\"podio-p0019519\",\"type\":\"fit\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019519-FIT-001\",\"multiDay\":false,\"operators\":[],\"audit\":[],\"podioUnplanned\":true,\"podioLinked\":false,\"updatedAt\":\"2026-11-27T09:05:36.221Z\"}"
+      "detail": "{\"id\":\"eFit\",\"projectId\":\"podio-p0019519\",\"type\":\"fit\",\"stage\":\"planned\",\"date\":\"2026-12-03\",\"code\":\"0019519-RFT-001\",\"multiDay\":false,\"operators\":[],\"audit\":[{\"at\":\"2026-11-29T06:38:31.176Z\",\"who\":\"ENVSS Field (Podio refresh, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Updated from Podio\",\"field\":\"code\",\"from\":\"0019519-FIT-001\",\"to\":\"0019519-RFT-001\",\"detail\":\"Fit event code now uses RFT, not FIT\"}],\"podioUnplanned\":true,\"podioLinked\":false,\"updatedAt\":\"2026-11-29T06:38:31.179Z\"}"
     },
     {
-      "name": "[pixel7] v48.15 0019389-like (hand-made -001 alive + tombstoned FIT event): Podio event auto-created as its own event (-002), no link offer, hand-made untouched, FIT code not reused",
+      "name": "[pixel7] v48.15 0019389-like (hand-made -001 alive + tombstoned FIT event): Podio event auto-created as 0019520-ACA-NSED-001, no link offer, hand-made code untouched, FIT/RFT sequence not used",
       "ok": true,
-      "detail": "[[\"0019520-002\"],null]"
+      "detail": "[[\"0019520-ACA-NSED-001\"],null]"
     },
     {
       "name": "[pixel7] event deleted here (tombstone) is NOT re-created",
@@ -112,9 +112,9 @@
       "detail": "{\"invoiced\":false,\"nrr\":false,\"canceled\":false,\"cancelled\":false,\"cancelledCase\":false,\"frg\":false,\"send\":false,\"sent\":false,\"legacyCancel\":false,\"legacyNotSent\":false,\"legacySent\":false,\"swnr\":false,\"lab\":false,\"pending\":true,\"drafted\":true,\"review\":true,\"authorise\":true,\"blank\":true,\"tentative\":true,\"nostatus\":true}"
     },
     {
-      "name": "[pixel7] v48.15 (John: \"if created in Podio just add\"): Podio event beside hand-made 0019401-001 on the same date is created (0019401-002), no link offer, hand-made untouched",
+      "name": "[pixel7] v48.15 (John: \"if created in Podio just add\"): Podio event beside hand-made 0019401-001 on the same date is created (0019401-ACA-NSED-001), no link offer, hand-made untouched",
       "ok": true,
-      "detail": "[[\"0019401-002\"],{}]"
+      "detail": "[[\"0019401-ACA-NSED-001\"],{}]"
     },
     {
       "name": "[pixel7] already-linked events are not duplicated (9008 stays one event)",
@@ -127,19 +127,19 @@
       "detail": ""
     },
     {
-      "name": "[pixel7] 0019300-like: the Podio event whose reference says -001 gets 0019521-001; the other gets -002",
+      "name": "[pixel7] 0019300-like: both Podio events get {job}-ACA-NSED-00N (reference 0019521-001 is not used as a field code; it looks like a project)",
       "ok": true,
-      "detail": "[\"0019521-002\",\"0019521-001\"]"
+      "detail": "[\"0019521-ACA-NSED-001\",\"0019521-ACA-NSED-002\"]"
     },
     {
       "name": "[pixel7] run summary created 18 (9001, 9002, 9003, 9006, 9010, 9029, 9030, 9040-9044, 9051-9056)",
       "ok": true,
-      "detail": "{\"at\":\"2026-11-27T09:05:40.157Z\",\"created\":[\"0019502-001 (e-podio-9003)\",\"0019500-001 (e-podio-9029)\",\"0019500-002 (e-podio-9030)\",\"0019500-003 (e-podio-9001)\",\"0019511-001 (e-podio-9040)\",\"0019512-002 (e-podio-9041)\",\"0019513-002 (e-podio-9042)\",\"0019514-002 (e-podio-9043)\",\"0019515-002 (e-podio-9044)\",\"0019510-001 (e-podio-9010)\",\"0019519-001 (e-podio-9052)\",\"0019517-001 (e-podio-9051)\",\"0019520-002 (e-podio-9054)\",\"0019401-002 (e-podio-9006)\",\"0019521-002 (e-podio-9055)\",\"0019521-001 (e-podio-9056)\",\"0019501-001 (e-podio-9002)\",\"0019518-001 (e-podio-9053)\"],\"adopted\":[],\"skipped\":{\"deleted here (tombstone)\":1,\"AFM only\":1,\"not planned in Podio\":13,\"fit testing only (RFT/HPFT): use Fit test, not a hygiene event\":1,\"field event already exists\":1},\"waiting\":false}"
+      "detail": "{\"at\":\"2026-11-29T06:38:31.178Z\",\"created\":[\"0019502-ACA-NSED-001 (e-podio-9003)\",\"0019500-ACA-NSED-001 (e-podio-9029)\",\"0019500-ACA-NSED-002 (e-podio-9030)\",\"0019500-ACA-NSED-003 (e-podio-9001)\",\"0019511-ACA-NSED-001 (e-podio-9040)\",\"0019512-ACA-NSED-001 (e-podio-9041)\",\"0019513-ACA-NSED-001 (e-podio-9042)\",\"0019514-ACA-NSED-001 (e-podio-9043)\",\"0019515-ACA-NSED-001 (e-podio-9044)\",\"0019510-ACA-NSED-001 (e-podio-9010)\",\"0019519-ACA-NSED-001 (e-podio-9052)\",\"0019517-NSEOC-ACA-001 (e-podio-9051)\",\"0019520-ACA-NSED-001 (e-podio-9054)\",\"0019401-ACA-NSED-001 (e-podio-9006)\",\"0019521-ACA-NSED-001 (e-podio-9055)\",\"0019521-ACA-NSED-002 (e-podio-9056)\",\"0019501-ACA-NSED-001 (e-podio-9002)\",\"0019518-ACA-NSED-001 (e-podio-9053)\"],\"adopted\":[],\"skipped\":{\"deleted here (tombstone)\":1,\"AFM only\":1,\"not planned in Podio\":13,\"fit testing only (RFT/HPFT): use Fit test, not a hygiene event\":1,\"field event already exists\":1},\"waiting\":false,\"refreshed\":2}"
     },
     {
-      "name": "[pixel7] deleted hand-made duplicate with no samples: auto event reuses its code (0019511-001)",
+      "name": "[pixel7] deleted hand-made duplicate with no samples: auto event gets {job}-ACA-NSED-001 (project-style 0019511-001 is not reused)",
       "ok": true,
-      "detail": "0019511-001"
+      "detail": "0019511-ACA-NSED-001"
     },
     {
       "name": "[pixel7] the deleted hand-made event itself is not re-created",
@@ -147,24 +147,24 @@
       "detail": ""
     },
     {
-      "name": "[pixel7] deleted hand-made event that had samples keeps its code reserved (0019512-002)",
+      "name": "[pixel7] deleted hand-made event that had samples: new event is {job}-ACA-NSED-001; project-style 0019512-001 stays reserved (not reused)",
       "ok": true,
-      "detail": "0019512-002"
+      "detail": "0019512-ACA-NSED-001"
     },
     {
-      "name": "[pixel7] deleted auto-created event keeps its code reserved (0019513-002)",
+      "name": "[pixel7] deleted auto-created event: new event is {job}-ACA-NSED-001; project-style 0019513-001 stays reserved",
       "ok": true,
-      "detail": "0019513-002"
+      "detail": "0019513-ACA-NSED-001"
     },
     {
-      "name": "[pixel7] deleted Podio-linked event keeps its code reserved (0019514-002)",
+      "name": "[pixel7] deleted Podio-linked event: new event is {job}-ACA-NSED-001; project-style 0019514-001 stays reserved",
       "ok": true,
-      "detail": "0019514-002"
+      "detail": "0019514-ACA-NSED-001"
     },
     {
-      "name": "[pixel7] deleted event of unknown kind (no hand-made flag) keeps its code reserved (0019515-002)",
+      "name": "[pixel7] deleted event of unknown kind: new event is {job}-ACA-NSED-001; project-style 0019515-001 stays reserved",
       "ok": true,
-      "detail": "0019515-002"
+      "detail": "0019515-ACA-NSED-001"
     },
     {
       "name": "[pixel7] auto-created events reach Supabase (mock) as upserts",
@@ -184,32 +184,32 @@
     {
       "name": "[pixel7] v48.15 Planned in Podio card: no Open button; says the event code, that it is in the events list; the event row is in the list",
       "ok": true,
-      "detail": "{\"openBtn\":false,\"anyBtn\":0,\"text\":\"Field event 0019500-003 was created automatically · 2026-11-29. It is in the events list below.\",\"code\":\"0019500-003\",\"rowInList\":true}"
+      "detail": "{\"openBtn\":false,\"anyBtn\":0,\"text\":\"Field event 0019500-ACA-NSED-003 was created automatically · 2026-12-01. It is in the events list below.\",\"code\":\"0019500-ACA-NSED-003\",\"rowInList\":true}"
     },
     {
       "name": "[pixel7] v48.15 Podio status: 'Checked Podio <sync check time of the HYG app> · last Podio change <time> · N planned Podio events', no 'Podio jobs updated'",
       "ok": true,
-      "detail": "{\"note\":\"Checked Podio 4:58 pm · last Podio change 5:05 pm · 22 planned Podio events.\",\"bar\":\"Online · Everything uploaded · Last synced 5:05 pm · Project list updated 5:05 pm Sync now Refresh projects Refresh from PodioChecked Podio 4:58 pm · last Podio change 5:05 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"expect\":\"Checked Podio 4:58 pm\"}"
+      "detail": "{\"note\":\"Checked Podio 2:31 pm · last Podio change 2:38 pm · 22 planned Podio events.\",\"bar\":\"Online · Everything uploaded · Last synced 2:38 pm · Project list updated 2:38 pm Sync now Refresh projects Refresh from PodioChecked Podio 2:31 pm · last Podio change 2:38 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"expect\":\"Checked Podio 2:31 pm\"}"
     },
     {
       "name": "[pixel7] v48.15 status without a sync time: 'Last Podio change … · 19 planned Podio events.' (no made-up check time)",
       "ok": true,
-      "detail": "[\"Last Podio change yesterday 2:50 pm · 19 planned Podio events.\",\"1 planned Podio event.\",true]"
+      "detail": "[\"Last Podio change 26 Nov, 2:50 pm · 19 planned Podio events.\",\"1 planned Podio event.\",true]"
     },
     {
       "name": "[pixel7] status bar in plain English: 'Last synced', 'Project list updated', no 'Supabase', no 'pending'",
       "ok": true,
-      "detail": "Online · Everything uploaded · Last synced 5:05 pm · Project list updated 5:05 pm Sync now Refresh projects Refresh from PodioChecked Podio 4:58 pm · last Podio change 5:05 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓"
+      "detail": "Online · Everything uploaded · Last synced 2:38 pm · Project list updated 2:38 pm Sync now Refresh projects Refresh from PodioChecked Podio 2:31 pm · last Podio change 2:38 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓"
     },
     {
       "name": "[pixel7] Import field CSV is in the ☰ menu at the top right (closed until tapped), not on the page",
       "ok": true,
-      "detail": "{\"bar\":\"Online · Everything uploaded · Last synced 5:05 pm · Project list updated 5:05 pm Sync now Refresh projects Refresh from PodioChecked Podio 4:58 pm · last Podio change 5:05 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"menuTopRight\":true,\"importInMenu\":true,\"importLabel\":\"Import field CSV\",\"importHiddenUntilOpen\":true,\"jobText\":\"0019500\",\"jobPx\":26,\"oldImportOutside\":false}"
+      "detail": "{\"bar\":\"Online · Everything uploaded · Last synced 2:38 pm · Project list updated 2:38 pm Sync now Refresh projects Refresh from PodioChecked Podio 2:31 pm · last Podio change 2:38 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"menuTopRight\":true,\"importInMenu\":true,\"importLabel\":\"Import field CSV\",\"importHiddenUntilOpen\":true,\"jobText\":\"0019500\",\"jobPx\":26,\"oldImportOutside\":false}"
     },
     {
       "name": "[pixel7] job number is a heading (0019500, at least 22px)",
       "ok": true,
-      "detail": "{\"bar\":\"Online · Everything uploaded · Last synced 5:05 pm · Project list updated 5:05 pm Sync now Refresh projects Refresh from PodioChecked Podio 4:58 pm · last Podio change 5:05 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"menuTopRight\":true,\"importInMenu\":true,\"importLabel\":\"Import field CSV\",\"importHiddenUntilOpen\":true,\"jobText\":\"0019500\",\"jobPx\":26,\"oldImportOutside\":false}"
+      "detail": "{\"bar\":\"Online · Everything uploaded · Last synced 2:38 pm · Project list updated 2:38 pm Sync now Refresh projects Refresh from PodioChecked Podio 2:31 pm · last Podio change 2:38 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"menuTopRight\":true,\"importInMenu\":true,\"importLabel\":\"Import field CSV\",\"importHiddenUntilOpen\":true,\"jobText\":\"0019500\",\"jobPx\":26,\"oldImportOutside\":false}"
     },
     {
       "name": "[pixel7] tapping ☰ shows Import field CSV",
@@ -219,17 +219,17 @@
     {
       "name": "[pixel7] project's Podio list says created automatically, names the event (no Open, no Start fieldwork)",
       "ok": true,
-      "detail": "0019500-Test Client-HYG-ACA NSED-Site A2026-11-29 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseField event 0019500-003 was created automatically · 2026-11-29. It is in the events list below."
+      "detail": "0019500-Test Client-HYG-ACA NSED-Site A2026-12-01 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseField event 0019500-ACA-NSED-003 was created automatically · 2026-12-01. It is in the events list below."
     },
     {
       "name": "[pixel7] event screen shows 'Created automatically from Podio' note",
       "ok": true,
-      "detail": "Created automatically from Podio on 27 Nov, 05:05 pm. If it was made in error, an admin can delete it; it will not be created again."
+      "detail": "Created automatically from Podio on 29 Nov, 02:38 pm. If it was made in error, an admin can delete it; it will not be created again."
     },
     {
       "name": "[pixel7] item that is not auto-created still shows Start fieldwork (fallback)",
       "ok": true,
-      "detail": "0019502-Test Client-HYG-RFT,HPFT-Fit only2026-11-29 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseStart fieldwork"
+      "detail": "0019502-Test Client-HYG-RFT,HPFT-Fit only2026-12-01 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseStart fieldwork"
     },
     {
       "name": "[pixel7] v48.14 project page: no floating '+', no header or Podio-card add button, no bottom-bar '+'; 'Add event not in Podio' is in the ☰ menu",
@@ -254,7 +254,7 @@
     {
       "name": "[pixel7] Start fieldwork creates one event, deterministic id, not marked auto",
       "ok": true,
-      "detail": "[{\"id\":\"e-podio-9050\",\"projectId\":\"podio-p0019502\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-11-29\",\"code\":\"0019502-002\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9050\",\"podioReference\":\"0019502-Test Client-HYG-RFT,HPFT-Fit only\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":false,\"podioSeen\":{\"startDate\":\"2026-11-29\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019502\",\"reference\":\"0019502-Test Client-HYG-RFT,HPFT-Fit only\",\"at\":\"2026-11-27T09:05:50.646Z\"},\"podioTypes\":[\"RFT\",\"HPFT\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:05:50.646Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Started from Podio (Start fieldwork)\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9050 · 0019502-Test Client-HYG-RFT,HPFT-Fit only · start 2026-11-29 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-27T09:05:50.647Z\"}]"
+      "detail": "[{\"id\":\"e-podio-9050\",\"projectId\":\"podio-p0019502\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019502-RFT-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9050\",\"podioReference\":\"0019502-Test Client-HYG-RFT,HPFT-Fit only\",\"podioTitle\":\"Fit only\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":false,\"podioSeen\":{\"startDate\":\"2026-12-01\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019502\",\"reference\":\"0019502-Test Client-HYG-RFT,HPFT-Fit only\",\"at\":\"2026-11-29T06:38:41.644Z\"},\"podioTypes\":[\"RFT\",\"HPFT\"],\"podioJobTypes\":[],\"podioGroup\":\"RFT\",\"audit\":[{\"at\":\"2026-11-29T06:38:41.644Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Started from Podio (Start fieldwork)\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9050 · 0019502-Test Client-HYG-RFT,HPFT-Fit only · start 2026-12-01 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-29T06:38:41.645Z\"}]"
     },
     {
       "name": "[pixel7] floating '+ Add sample' still on the event screen (wide screens)",
@@ -264,27 +264,27 @@
     {
       "name": "[pixel7] event shows 'Podio scope' with occupational noise in this event and fit testing as separate",
       "ok": true,
-      "detail": "Podio scope: RFT — respirator fit testing (a separate fit-test event; not created automatically); NSEOC-ACA — occupational noise + airborne contaminants (both in this event); VENT — ventilation."
+      "detail": "This event covers NSEOC-ACA. Podio scope: RFT — respirator fit testing (a separate fit-test event; not created automatically); NSEOC-ACA — occupational noise + airborne contaminants (both in this event); VENT — ventilation."
     },
     {
       "name": "[pixel7] long Podio task text shown collapsed (short preview + Show all)",
       "ok": true,
-      "detail": "{\"scope\":\"Podio scope: RFT — respirator fit testing (a separate fit-test event; not created automatically); NSEOC-ACA — occupational noise + airborne contaminants (both in this event); VENT — ventilation.\",\"det\":true,\"open\":false,\"sum\":329}"
+      "detail": "{\"scope\":\"This event covers NSEOC-ACA. Podio scope: RFT — respirator fit testing (a separate fit-test event; not created automatically); NSEOC-ACA — occupational noise + airborne contaminants (both in this event); VENT — ventilation.\",\"det\":true,\"open\":false,\"sum\":329}"
     },
     {
       "name": "[pixel7] deleted event's card says it will not be created again, offers Start fieldwork again",
       "ok": true,
-      "detail": "0019503-Test Client-HYG-ACA NSED-Was deleted2026-11-28 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseThe field event for this was deleted. It will not be created again automatically.Start fieldwork again"
+      "detail": "0019503-Test Client-HYG-ACA NSED-Was deleted2026-11-30 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseThe field event for this was deleted. It will not be created again automatically.Start fieldwork again"
     },
     {
-      "name": "[pixel7] v48.15 project card: no 'Link' / 'Create a separate event' prompt; says 0019401-002 was created automatically",
+      "name": "[pixel7] v48.15 project card: no 'Link' / 'Create a separate event' prompt; says 0019401-ACA-NSED-001 was created automatically",
       "ok": true,
-      "detail": "0019401-Test Client-HYG-ACA NSED-Lake MacLeod2026-12-09 · Site Works Start Date is Tentative · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseField event 0019401-002 was created automatically · 2026-12-09. It is in the events list below."
+      "detail": "0019401-Test Client-HYG-ACA NSED-Lake MacLeod2026-12-11 · Site Works Start Date is Tentative · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseField event 0019401-ACA-NSED-001 was created automatically · 2026-12-11. It is in the events list below."
     },
     {
-      "name": "[pixel7] v48.15 events list shows both 0019401-001 (hand-made) and 0019401-002 (Podio)",
+      "name": "[pixel7] v48.15 events list shows both 0019401-001 (hand-made) and 0019401-ACA-NSED-001 (Podio)",
       "ok": true,
-      "detail": "[\"Project events\",\"Planned in Podio\",\"0019401-Test Client-HYG-ACA NSED-Lake MacLeod\",\"0019401-001 Mines Reg\",\"0019401-002 · ACA NSED\"]"
+      "detail": "[\"Project events\",\"Planned in Podio\",\"0019401-Test Client-HYG-ACA NSED-Lake MacLeod\",\"0019401-001 Mines Reg\",\"0019401-ACA-NSED-001 · ACA NSED\"]"
     },
     {
       "name": "[pixel7] v48.15 hand-made event screen: no 'Link to this Podio event' prompt",
@@ -294,27 +294,27 @@
     {
       "name": "[pixel7] hand-made event unchanged (no Podio link, date and Mines Act kept)",
       "ok": true,
-      "detail": "{\"id\":\"eHand\",\"projectId\":\"podio-p0019401\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-09\",\"code\":\"0019401-001\",\"multiDay\":false,\"operators\":[],\"audit\":[],\"podioUnplanned\":true,\"podioLinked\":false,\"minesAct\":true,\"updatedAt\":\"2026-11-27T09:05:36.221Z\"}"
+      "detail": "{\"id\":\"eHand\",\"projectId\":\"podio-p0019401\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-11\",\"code\":\"0019401-001\",\"multiDay\":false,\"operators\":[],\"audit\":[],\"podioUnplanned\":true,\"podioLinked\":false,\"minesAct\":true,\"updatedAt\":\"2026-11-29T06:38:27.282Z\"}"
     },
     {
       "name": "[pixel7] Podio moved 9008 (start +5 -> +6): field event date NOT changed",
       "ok": true,
-      "detail": "2026-12-02"
+      "detail": "2026-12-04"
     },
     {
-      "name": "[pixel7] dashboard lists events that changed in Podio (0019508-001 moved, 0019509-001 gone)",
+      "name": "[pixel7] dashboard lists events that changed in Podio (unstarted 0019508-001 was renamed 0019508-ACA-NSED-001 and moved; 0019509-001 gone)",
       "ok": true,
-      "detail": "3 field events changed in Podio and need review: 0019508-001 0019509-001 0019508-002"
+      "detail": "3 field events changed in Podio and need review: 0019508-ACA-NSED-001 0019509-001 0019508-002"
     },
     {
       "name": "[pixel7] event screen flag: 'Moved in Podio' + Use Podio date + Keep as is",
       "ok": true,
-      "detail": "Changed in Podio. Nothing here was changed automatically.Moved in Podio: Wed, 2 Dec → Thu, 3 Dec.Use Podio date (Thu, 3 Dec) Keep as is"
+      "detail": "Changed in Podio. Nothing here was changed automatically.Moved in Podio: Fri, 4 Dec → Sat, 5 Dec.Use Podio date (Sat, 5 Dec) Keep as is"
     },
     {
       "name": "[pixel7] Use Podio date (staff tap, confirmed) changes the date and audits it; flag clears",
       "ok": true,
-      "detail": "[{\"at\":\"2026-11-27T09:05:56.566Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Date changed to match Podio\",\"field\":\"date\",\"from\":\"2026-12-02\",\"to\":\"2026-12-03\",\"detail\":\"Moved in Podio: Wed, 2 Dec → Thu, 3 Dec.\"},{\"at\":\"2026-11-27T09:05:56.567Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Event date\",\"field\":\"date\",\"from\":\"2026-12-02\",\"to\":\"2026-12-03\",\"detail\":\"2026-12-02 → 2026-12-03\"},{\"at\":\"2026-11-27T09:05:56.567Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start Date\",\"field\":\"podioSeen.startDate\",\"from\":\"2026-12-02\",\"to\":\"2026-12-03\",\"detail\":\"2026-12-02 → 2026-12-03\"},{\"at\":\"2026-11-27T09:05:56.567Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start Status\",\"field\":\"podioSeen.startStatus\",\"from\":\"Confirmed\",\"to\":\"Site Works Start Date is now Confirmed\",\"detail\":\"Confirmed → Site Works Start Date is now Confirmed\"},{\"at\":\"2026-11-27T09:05:56.567Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Reference\",\"field\":\"podioSeen.reference\",\"from\":\"x\",\"to\":\"0019508-Test Client-HYG-ACA NSED-Moved site\",\"detail\":\"x → 0019508-Test Client-HYG-ACA NSED-Moved site\"},{\"at\":\"2026-11-27T09:05:56.567Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Report Status\",\"field\":\"podioSeen.reportStatus\",\"from\":\"\",\"to\":\"Pending\",\"detail\":\"(empty) → Pending\"},{\"at\":\"2026-11-27T09:05:56.567Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed At\",\"field\":\"podioSeen.at\",\"from\":\"\",\"to\":\"2026-11-27T09:05:56.566Z\",\"detail\":\"(empty) → 2026-11-27T09:05:56.566Z\"}]"
+      "detail": "[{\"at\":\"2026-11-29T06:38:31.178Z\",\"who\":\"ENVSS Field (Podio refresh, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Updated from Podio\",\"field\":\"podioReference, podioTitle, code\",\"from\":\" |  | 0019508-001\",\"to\":\"0019508-Test Client-HYG-ACA NSED-Moved site | Moved site | 0019508-ACA-NSED-001\",\"detail\":\"podioReference: (empty) → 0019508-Test Client-HYG-ACA NSED-Moved site · podioTitle: (empty) → Moved site · code: 0019508-001 → 0019508-ACA-NSED-001 · Podio 9008\"},{\"at\":\"2026-11-29T06:38:47.667Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Date changed to match Podio\",\"field\":\"date\",\"from\":\"2026-12-04\",\"to\":\"2026-12-05\",\"detail\":\"Moved in Podio: Fri, 4 Dec → Sat, 5 Dec.\"},{\"at\":\"2026-11-29T06:38:47.667Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Event date\",\"field\":\"date\",\"from\":\"2026-12-04\",\"to\":\"2026-12-05\",\"detail\":\"2026-12-04 → 2026-12-05\"},{\"at\":\"2026-11-29T06:38:47.667Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start Date\",\"field\":\"podioSeen.startDate\",\"from\":\"2026-12-04\",\"to\":\"2026-12-05\",\"detail\":\"2026-12-04 → 2026-12-05\"},{\"at\":\"2026-11-29T06:38:47.667Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start Status\",\"field\":\"podioSeen.startStatus\",\"from\":\"Confirmed\",\"to\":\"Site Works Start Date is now Confirmed\",\"detail\":\"Confirmed → Site Works Start Date is now Confirmed\"},{\"at\":\"2026-11-29T06:38:47.667Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Reference\",\"field\":\"podioSeen.reference\",\"from\":\"x\",\"to\":\"0019508-Test Client-HYG-ACA NSED-Moved site\",\"detail\":\"x → 0019508-Test Client-HYG-ACA NSED-Moved site\"},{\"at\":\"2026-11-29T06:38:47.667Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Report Status\",\"field\":\"podioSeen.reportStatus\",\"from\":\"\",\"to\":\"Pending\",\"detail\":\"(empty) → Pending\"},{\"at\":\"2026-11-29T06:38:47.667Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed At\",\"field\":\"podioSeen.at\",\"from\":\"\",\"to\":\"2026-11-29T06:38:47.667Z\",\"detail\":\"(empty) → 2026-11-29T06:38:47.667Z\"}]"
     },
     {
       "name": "[pixel7] linked event later Canceled in Podio: 'Marked Canceled in Podio' flag, event untouched",
@@ -329,12 +329,12 @@
     {
       "name": "[pixel7] Keep as is records the review (audit) and clears the flag; event still there",
       "ok": true,
-      "detail": "{\"id\":\"eOld9009\",\"projectId\":\"podio-p0019509\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-11-29\",\"code\":\"0019509-001\",\"multiDay\":false,\"operators\":[],\"audit\":[{\"at\":\"2026-11-27T09:05:58.046Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Podio change reviewed: kept as is\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"This event is no longer in Podio (deleted, or the Podio copy no longer lists it).\"},{\"at\":\"2026-11-27T09:05:58.046Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Gone\",\"field\":\"podioSeen.gone\",\"from\":\"\",\"to\":\"true\",\"detail\":\"(empty) → true\"},{\"at\":\"2026-11-27T09:05:58.046Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed At\",\"field\":\"podioSeen.at\",\"from\":\"\",\"to\":\"2026-11-27T09:05:58.046Z\",\"detail\":\"(empty) → 2026-11-27T09:05:58.046Z\"}],\"podioItemId\":\"9009\",\"podioLinked\":true,\"updatedAt\":\"2026-11-27T09:05:58.097Z\",\"podioSeen\":{\"gone\":true,\"at\":\"2026-11-27T09:05:58.046Z\"}}"
+      "detail": "{\"id\":\"eOld9009\",\"projectId\":\"podio-p0019509\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019509-001\",\"multiDay\":false,\"operators\":[],\"audit\":[{\"at\":\"2026-11-29T06:38:49.163Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Podio change reviewed: kept as is\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"This event is no longer in Podio (deleted, or the Podio copy no longer lists it).\"},{\"at\":\"2026-11-29T06:38:49.163Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Gone\",\"field\":\"podioSeen.gone\",\"from\":\"\",\"to\":\"true\",\"detail\":\"(empty) → true\"},{\"at\":\"2026-11-29T06:38:49.163Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed At\",\"field\":\"podioSeen.at\",\"from\":\"\",\"to\":\"2026-11-29T06:38:49.163Z\",\"detail\":\"(empty) → 2026-11-29T06:38:49.163Z\"}],\"podioItemId\":\"9009\",\"podioLinked\":true,\"updatedAt\":\"2026-11-29T06:38:49.163Z\",\"podioSeen\":{\"gone\":true,\"at\":\"2026-11-29T06:38:49.163Z\"}}"
     },
     {
       "name": "[pixel7] delete writes a tombstone with the Podio item id (no row delete)",
       "ok": true,
-      "detail": "{\"at\":\"2026-11-27T09:05:58.465Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"id\":\"e-podio-9002\",\"tombstone\":\"event\",\"deletedEventId\":\"e-podio-9002\",\"eventId\":\"e-podio-9002\",\"projectId\":\"podio-p0019501\",\"code\":\"0019501-001\",\"type\":\"hygiene\",\"podioItemId\":\"9002\",\"podioAuto\":true,\"podioUnplanned\":false,\"sampleCount\":0,\"detail\":\"event deleted\"}"
+      "detail": "{\"at\":\"2026-11-29T06:38:49.577Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"id\":\"e-podio-9002\",\"tombstone\":\"event\",\"deletedEventId\":\"e-podio-9002\",\"eventId\":\"e-podio-9002\",\"projectId\":\"podio-p0019501\",\"code\":\"0019501-ACA-NSED-001\",\"type\":\"hygiene\",\"podioItemId\":\"9002\",\"podioAuto\":true,\"podioUnplanned\":false,\"podioGroup\":\"ACA\",\"sampleCount\":0,\"detail\":\"event deleted\"}"
     },
     {
       "name": "[pixel7] next sync does not re-create the deleted event",
@@ -342,9 +342,9 @@
       "detail": ""
     },
     {
-      "name": "[pixel7] fresh device: same codes (reuse only for the hand-made one), no new events",
+      "name": "[pixel7] fresh device: same typed codes, no new events",
       "ok": true,
-      "detail": "[[\"0019511-001\"],[\"0019512-002\"]]"
+      "detail": "[[\"0019511-ACA-NSED-001\"],[\"0019512-ACA-NSED-001\"]]"
     },
     {
       "name": "[pixel7] fresh device: deleted event not re-created; others not duplicated",
@@ -354,17 +354,17 @@
     {
       "name": "[pixel7] local delete tombstone records hand-made + sample count",
       "ok": true,
-      "detail": "{\"at\":\"2026-11-27T09:06:06.327Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"id\":\"eLocalHand\",\"tombstone\":\"event\",\"deletedEventId\":\"eLocalHand\",\"eventId\":\"eLocalHand\",\"projectId\":\"podio-p0019516\",\"code\":\"0019516-001\",\"type\":\"hygiene\",\"podioItemId\":\"\",\"podioAuto\":false,\"podioUnplanned\":true,\"sampleCount\":0,\"detail\":\"event deleted\",\"updatedAt\":\"2026-11-27T09:06:06.327Z\"}"
+      "detail": "{\"at\":\"2026-11-29T06:38:57.285Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"id\":\"eLocalHand\",\"tombstone\":\"event\",\"deletedEventId\":\"eLocalHand\",\"eventId\":\"eLocalHand\",\"projectId\":\"podio-p0019516\",\"code\":\"0019516-001\",\"type\":\"hygiene\",\"podioItemId\":\"\",\"podioAuto\":false,\"podioUnplanned\":true,\"podioGroup\":\"\",\"sampleCount\":0,\"detail\":\"event deleted\",\"updatedAt\":\"2026-11-29T06:38:57.285Z\"}"
     },
     {
-      "name": "[pixel7] after deleting a hand-made event here, the Podio event gets 0019516-001; the deleted one stays deleted",
+      "name": "[pixel7] after deleting a hand-made event here, the Podio event gets 0019516-ACA-NSED-001; the deleted one stays deleted",
       "ok": true,
-      "detail": "[{\"id\":\"e-podio-9045\",\"projectId\":\"podio-p0019516\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019516-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9045\",\"podioReference\":\"0019516-Test Client-HYG-ACA NSED-Deleted here\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-12-01\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019516\",\"reference\":\"0019516-Test Client-HYG-ACA NSED-Deleted here\",\"at\":\"2026-11-27T09:06:07.150Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:06:07.150Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9045 · 0019516-Test Client-HYG-ACA NSED-Deleted here · start 2026-12-01 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-27T09:06:07.150Z\"}]"
+      "detail": "[{\"id\":\"e-podio-9045\",\"projectId\":\"podio-p0019516\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-03\",\"code\":\"0019516-ACA-NSED-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9045\",\"podioReference\":\"0019516-Test Client-HYG-ACA NSED-Deleted here\",\"podioTitle\":\"Deleted here\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-12-03\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019516\",\"reference\":\"0019516-Test Client-HYG-ACA NSED-Deleted here\",\"at\":\"2026-11-29T06:38:58.109Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"podioGroup\":\"ACA\",\"audit\":[{\"at\":\"2026-11-29T06:38:58.109Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9045 · 0019516-Test Client-HYG-ACA NSED-Deleted here · start 2026-12-03 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-29T06:38:58.110Z\"}]"
     },
     {
       "name": "[pixel7] race: Supabase row made/edited by another device is kept, never overwritten; this device adopts it",
       "ok": true,
-      "detail": "{\"rRow\":{\"id\":\"e-podio-9012\",\"payload\":{\"id\":\"e-podio-9012\",\"projectId\":\"podio-p0019510\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-02\",\"code\":\"0019510-002\",\"multiDay\":false,\"operators\":[\"Minah\"],\"audit\":[],\"podioItemId\":\"9012\",\"podioAuto\":true,\"notes\":\"edited on the other device\"},\"updated_at\":\"2026-11-27T09:05:36.221Z\",\"updated_by\":\"Other Device <minah@envss.com.au>\"},\"rLocal\":{\"id\":\"e-podio-9012\",\"projectId\":\"podio-p0019510\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-02\",\"code\":\"0019510-002\",\"multiDay\":false,\"operators\":[\"Minah\"],\"audit\":[],\"podioItemId\":\"9012\",\"podioAuto\":true,\"notes\":\"edited on the other device\",\"updatedAt\":\"2026-11-27T09:05:36.221Z\"}}"
+      "detail": "{\"rRow\":{\"id\":\"e-podio-9012\",\"payload\":{\"id\":\"e-podio-9012\",\"projectId\":\"podio-p0019510\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-04\",\"code\":\"0019510-ACA-NSED-002\",\"multiDay\":false,\"operators\":[\"Minah\"],\"audit\":[],\"podioItemId\":\"9012\",\"podioAuto\":true,\"podioLinked\":true,\"podioReference\":\"0019510-Test Client-HYG-ACA NSED-Race two\",\"podioTitle\":\"Race two\",\"notes\":\"edited on the other device\"},\"updated_at\":\"2026-11-29T06:38:27.282Z\",\"updated_by\":\"Other Device <minah@envss.com.au>\"},\"rLocal\":{\"id\":\"e-podio-9012\",\"projectId\":\"podio-p0019510\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-04\",\"code\":\"0019510-ACA-NSED-002\",\"multiDay\":false,\"operators\":[\"Minah\"],\"audit\":[],\"podioItemId\":\"9012\",\"podioAuto\":true,\"podioLinked\":true,\"podioReference\":\"0019510-Test Client-HYG-ACA NSED-Race two\",\"podioTitle\":\"Race two\",\"notes\":\"edited on the other device\",\"updatedAt\":\"2026-11-29T06:38:27.282Z\"}}"
     },
     {
       "name": "[pixel7] race with a delete on another device: row not overwritten, event hidden, not re-created",
@@ -374,7 +374,7 @@
     {
       "name": "[pixel7] background read (no tap) auto-creates a new Podio event; top-bar note unchanged",
       "ok": true,
-      "detail": "{\"bgOk\":true,\"bgNote\":\"Checked Podio 4:58 pm · last Podio change 5:05 pm · 26 planned Podio events.\"}"
+      "detail": "{\"bgOk\":true,\"bgNote\":\"Checked Podio 2:31 pm · last Podio change 2:38 pm · 26 planned Podio events.\"}"
     },
     {
       "name": "[pixel7] no DELETE requests to Supabase",
@@ -392,7 +392,7 @@
       "detail": ""
     },
     {
-      "name": "[chromebook] app is v48.18",
+      "name": "[chromebook] app is v48.19.1",
       "ok": true,
       "detail": ""
     },
@@ -409,22 +409,22 @@
     {
       "name": "[chromebook] confirmed Podio event -> field event e-podio-9001 on the right project with Podio details",
       "ok": true,
-      "detail": "{\"id\":\"e-podio-9001\",\"projectId\":\"podio-p0019500\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-11-29\",\"code\":\"0019500-003\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9001\",\"podioReference\":\"0019500-Test Client-HYG-ACA NSED-Site A\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-11-29\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019500\",\"reference\":\"0019500-Test Client-HYG-ACA NSED-Site A\",\"at\":\"2026-11-27T09:06:25.283Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:06:25.283Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9001 · 0019500-Test Client-HYG-ACA NSED-Site A · start 2026-11-29 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-27T09:06:25.284Z\"}"
+      "detail": "{\"id\":\"e-podio-9001\",\"projectId\":\"podio-p0019500\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019500-ACA-NSED-003\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9001\",\"podioReference\":\"0019500-Test Client-HYG-ACA NSED-Site A\",\"podioTitle\":\"Site A\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-12-01\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019500\",\"reference\":\"0019500-Test Client-HYG-ACA NSED-Site A\",\"at\":\"2026-11-29T06:39:16.021Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"podioGroup\":\"ACA\",\"audit\":[{\"at\":\"2026-11-29T06:39:16.021Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9001 · 0019500-Test Client-HYG-ACA NSED-Site A · start 2026-12-01 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-29T06:39:16.023Z\"}"
     },
     {
       "name": "[chromebook] audit says 'Created automatically from Podio'",
       "ok": true,
-      "detail": "[{\"at\":\"2026-11-27T09:06:25.283Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9001 · 0019500-Test Client-HYG-ACA NSED-Site A · start 2026-11-29 · Site Works Start Date is now Confirmed\"}]"
+      "detail": "[{\"at\":\"2026-11-29T06:39:16.021Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9001 · 0019500-Test Client-HYG-ACA NSED-Site A · start 2026-12-01 · Site Works Start Date is now Confirmed\"}]"
     },
     {
       "name": "[chromebook] tentative Podio event with no date is created too (no wait for confirmed), date left blank",
       "ok": true,
-      "detail": "{\"id\":\"e-podio-9002\",\"projectId\":\"podio-p0019501\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"\",\"code\":\"0019501-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9002\",\"podioReference\":\"0019501-Test Client-HYG-ACA NSED-Site B\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"\",\"startStatus\":\"Site Works Start Date is Tentative\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019501\",\"reference\":\"0019501-Test Client-HYG-ACA NSED-Site B\",\"at\":\"2026-11-27T09:06:25.284Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:06:25.284Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9002 · 0019501-Test Client-HYG-ACA NSED-Site B · no start date in Podio · Site Works Start Date is Tentative\"}],\"updatedAt\":\"2026-11-27T09:06:25.284Z\"}"
+      "detail": "{\"id\":\"e-podio-9002\",\"projectId\":\"podio-p0019501\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"\",\"code\":\"0019501-ACA-NSED-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9002\",\"podioReference\":\"0019501-Test Client-HYG-ACA NSED-Site B\",\"podioTitle\":\"Site B\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"\",\"startStatus\":\"Site Works Start Date is Tentative\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019501\",\"reference\":\"0019501-Test Client-HYG-ACA NSED-Site B\",\"at\":\"2026-11-29T06:39:16.022Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"podioGroup\":\"ACA\",\"audit\":[{\"at\":\"2026-11-29T06:39:16.022Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9002 · 0019501-Test Client-HYG-ACA NSED-Site B · no start date in Podio · Site Works Start Date is Tentative\"}],\"updatedAt\":\"2026-11-29T06:39:16.023Z\"}"
     },
     {
       "name": "[chromebook] v48.14: backlog event (start 30 days ago) IS auto-created now (no date window)",
       "ok": true,
-      "detail": "[{\"id\":\"e-podio-9003\",\"projectId\":\"podio-p0019502\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-10-28\",\"code\":\"0019502-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9003\",\"podioReference\":\"0019502-Test Client-HYG-ACA NSED-Old site\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-10-28\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019502\",\"reference\":\"0019502-Test Client-HYG-ACA NSED-Old site\",\"at\":\"2026-11-27T09:06:25.283Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:06:25.283Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9003 · 0019502-Test Client-HYG-ACA NSED-Old site · start 2026-10-28 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-27T09:06:25.284Z\"}]"
+      "detail": "[{\"id\":\"e-podio-9003\",\"projectId\":\"podio-p0019502\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-10-30\",\"code\":\"0019502-ACA-NSED-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9003\",\"podioReference\":\"0019502-Test Client-HYG-ACA NSED-Old site\",\"podioTitle\":\"Old site\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-10-30\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019502\",\"reference\":\"0019502-Test Client-HYG-ACA NSED-Old site\",\"at\":\"2026-11-29T06:39:16.021Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"podioGroup\":\"ACA\",\"audit\":[{\"at\":\"2026-11-29T06:39:16.021Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9003 · 0019502-Test Client-HYG-ACA NSED-Old site · start 2026-10-30 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-29T06:39:16.023Z\"}]"
     },
     {
       "name": "[chromebook] v48.14: Podio event with no date, last edited 200 days ago, is auto-created too",
@@ -437,9 +437,9 @@
       "detail": ""
     },
     {
-      "name": "[chromebook] Kerr-like item (RFT,NSEOC-ACA,VENT + long forwarded email) -> ONE hygiene event, never a fit event",
+      "name": "[chromebook] Kerr-like item (RFT,NSEOC-ACA,VENT + long forwarded email) -> ONE hygiene event coded {job}-NSEOC-ACA-001 (RFT skipped; first remaining Job Type is primary), never a fit event",
       "ok": true,
-      "detail": "{\"type\":\"hygiene\",\"code\":\"0019517-001\"}"
+      "detail": "{\"type\":\"hygiene\",\"code\":\"0019517-NSEOC-ACA-001\"}"
     },
     {
       "name": "[chromebook] long Podio task text kept in full on the record (nothing trimmed), notes left empty",
@@ -452,19 +452,19 @@
       "detail": "[\"RFT\",\"NSEOC-ACA\",\"VENT\"]"
     },
     {
-      "name": "[chromebook] hygiene event beside a fit event on the same job + date: hygiene auto-created, no link offer to the fit event",
+      "name": "[chromebook] hygiene event beside a fit event on the same job + date: hygiene auto-created as {job}-ACA-NSED-001, no link offer to the fit event",
       "ok": true,
-      "detail": "[\"0019519-001\"]"
+      "detail": "[\"0019519-ACA-NSED-001\"]"
     },
     {
-      "name": "[chromebook] fit event untouched (type, code, no Podio link, no audit added)",
+      "name": "[chromebook] hand-made unstarted fit event: type and no Podio link unchanged; code FIT-001 becomes RFT-001",
       "ok": true,
-      "detail": "{\"id\":\"eFit\",\"projectId\":\"podio-p0019519\",\"type\":\"fit\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019519-FIT-001\",\"multiDay\":false,\"operators\":[],\"audit\":[],\"podioUnplanned\":true,\"podioLinked\":false,\"updatedAt\":\"2026-11-27T09:05:36.221Z\"}"
+      "detail": "{\"id\":\"eFit\",\"projectId\":\"podio-p0019519\",\"type\":\"fit\",\"stage\":\"planned\",\"date\":\"2026-12-03\",\"code\":\"0019519-RFT-001\",\"multiDay\":false,\"operators\":[],\"audit\":[{\"at\":\"2026-11-29T06:39:16.020Z\",\"who\":\"ENVSS Field (Podio refresh, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Updated from Podio\",\"field\":\"code\",\"from\":\"0019519-FIT-001\",\"to\":\"0019519-RFT-001\",\"detail\":\"Fit event code now uses RFT, not FIT\"}],\"podioUnplanned\":true,\"podioLinked\":false,\"updatedAt\":\"2026-11-29T06:39:16.023Z\"}"
     },
     {
-      "name": "[chromebook] v48.15 0019389-like (hand-made -001 alive + tombstoned FIT event): Podio event auto-created as its own event (-002), no link offer, hand-made untouched, FIT code not reused",
+      "name": "[chromebook] v48.15 0019389-like (hand-made -001 alive + tombstoned FIT event): Podio event auto-created as 0019520-ACA-NSED-001, no link offer, hand-made code untouched, FIT/RFT sequence not used",
       "ok": true,
-      "detail": "[[\"0019520-002\"],null]"
+      "detail": "[[\"0019520-ACA-NSED-001\"],null]"
     },
     {
       "name": "[chromebook] event deleted here (tombstone) is NOT re-created",
@@ -502,9 +502,9 @@
       "detail": "{\"invoiced\":false,\"nrr\":false,\"canceled\":false,\"cancelled\":false,\"cancelledCase\":false,\"frg\":false,\"send\":false,\"sent\":false,\"legacyCancel\":false,\"legacyNotSent\":false,\"legacySent\":false,\"swnr\":false,\"lab\":false,\"pending\":true,\"drafted\":true,\"review\":true,\"authorise\":true,\"blank\":true,\"tentative\":true,\"nostatus\":true}"
     },
     {
-      "name": "[chromebook] v48.15 (John: \"if created in Podio just add\"): Podio event beside hand-made 0019401-001 on the same date is created (0019401-002), no link offer, hand-made untouched",
+      "name": "[chromebook] v48.15 (John: \"if created in Podio just add\"): Podio event beside hand-made 0019401-001 on the same date is created (0019401-ACA-NSED-001), no link offer, hand-made untouched",
       "ok": true,
-      "detail": "[[\"0019401-002\"],{}]"
+      "detail": "[[\"0019401-ACA-NSED-001\"],{}]"
     },
     {
       "name": "[chromebook] already-linked events are not duplicated (9008 stays one event)",
@@ -517,19 +517,19 @@
       "detail": ""
     },
     {
-      "name": "[chromebook] 0019300-like: the Podio event whose reference says -001 gets 0019521-001; the other gets -002",
+      "name": "[chromebook] 0019300-like: both Podio events get {job}-ACA-NSED-00N (reference 0019521-001 is not used as a field code; it looks like a project)",
       "ok": true,
-      "detail": "[\"0019521-002\",\"0019521-001\"]"
+      "detail": "[\"0019521-ACA-NSED-001\",\"0019521-ACA-NSED-002\"]"
     },
     {
       "name": "[chromebook] run summary created 18 (9001, 9002, 9003, 9006, 9010, 9029, 9030, 9040-9044, 9051-9056)",
       "ok": true,
-      "detail": "{\"at\":\"2026-11-27T09:06:25.284Z\",\"created\":[\"0019502-001 (e-podio-9003)\",\"0019500-001 (e-podio-9029)\",\"0019500-002 (e-podio-9030)\",\"0019500-003 (e-podio-9001)\",\"0019511-001 (e-podio-9040)\",\"0019512-002 (e-podio-9041)\",\"0019513-002 (e-podio-9042)\",\"0019514-002 (e-podio-9043)\",\"0019515-002 (e-podio-9044)\",\"0019510-001 (e-podio-9010)\",\"0019519-001 (e-podio-9052)\",\"0019517-001 (e-podio-9051)\",\"0019520-002 (e-podio-9054)\",\"0019401-002 (e-podio-9006)\",\"0019521-002 (e-podio-9055)\",\"0019521-001 (e-podio-9056)\",\"0019501-001 (e-podio-9002)\",\"0019518-001 (e-podio-9053)\"],\"adopted\":[],\"skipped\":{\"deleted here (tombstone)\":1,\"AFM only\":1,\"not planned in Podio\":13,\"fit testing only (RFT/HPFT): use Fit test, not a hygiene event\":1,\"field event already exists\":1},\"waiting\":false}"
+      "detail": "{\"at\":\"2026-11-29T06:39:16.022Z\",\"created\":[\"0019502-ACA-NSED-001 (e-podio-9003)\",\"0019500-ACA-NSED-001 (e-podio-9029)\",\"0019500-ACA-NSED-002 (e-podio-9030)\",\"0019500-ACA-NSED-003 (e-podio-9001)\",\"0019511-ACA-NSED-001 (e-podio-9040)\",\"0019512-ACA-NSED-001 (e-podio-9041)\",\"0019513-ACA-NSED-001 (e-podio-9042)\",\"0019514-ACA-NSED-001 (e-podio-9043)\",\"0019515-ACA-NSED-001 (e-podio-9044)\",\"0019510-ACA-NSED-001 (e-podio-9010)\",\"0019519-ACA-NSED-001 (e-podio-9052)\",\"0019517-NSEOC-ACA-001 (e-podio-9051)\",\"0019520-ACA-NSED-001 (e-podio-9054)\",\"0019401-ACA-NSED-001 (e-podio-9006)\",\"0019521-ACA-NSED-001 (e-podio-9055)\",\"0019521-ACA-NSED-002 (e-podio-9056)\",\"0019501-ACA-NSED-001 (e-podio-9002)\",\"0019518-ACA-NSED-001 (e-podio-9053)\"],\"adopted\":[],\"skipped\":{\"deleted here (tombstone)\":1,\"AFM only\":1,\"not planned in Podio\":13,\"fit testing only (RFT/HPFT): use Fit test, not a hygiene event\":1,\"field event already exists\":1},\"waiting\":false,\"refreshed\":2}"
     },
     {
-      "name": "[chromebook] deleted hand-made duplicate with no samples: auto event reuses its code (0019511-001)",
+      "name": "[chromebook] deleted hand-made duplicate with no samples: auto event gets {job}-ACA-NSED-001 (project-style 0019511-001 is not reused)",
       "ok": true,
-      "detail": "0019511-001"
+      "detail": "0019511-ACA-NSED-001"
     },
     {
       "name": "[chromebook] the deleted hand-made event itself is not re-created",
@@ -537,24 +537,24 @@
       "detail": ""
     },
     {
-      "name": "[chromebook] deleted hand-made event that had samples keeps its code reserved (0019512-002)",
+      "name": "[chromebook] deleted hand-made event that had samples: new event is {job}-ACA-NSED-001; project-style 0019512-001 stays reserved (not reused)",
       "ok": true,
-      "detail": "0019512-002"
+      "detail": "0019512-ACA-NSED-001"
     },
     {
-      "name": "[chromebook] deleted auto-created event keeps its code reserved (0019513-002)",
+      "name": "[chromebook] deleted auto-created event: new event is {job}-ACA-NSED-001; project-style 0019513-001 stays reserved",
       "ok": true,
-      "detail": "0019513-002"
+      "detail": "0019513-ACA-NSED-001"
     },
     {
-      "name": "[chromebook] deleted Podio-linked event keeps its code reserved (0019514-002)",
+      "name": "[chromebook] deleted Podio-linked event: new event is {job}-ACA-NSED-001; project-style 0019514-001 stays reserved",
       "ok": true,
-      "detail": "0019514-002"
+      "detail": "0019514-ACA-NSED-001"
     },
     {
-      "name": "[chromebook] deleted event of unknown kind (no hand-made flag) keeps its code reserved (0019515-002)",
+      "name": "[chromebook] deleted event of unknown kind: new event is {job}-ACA-NSED-001; project-style 0019515-001 stays reserved",
       "ok": true,
-      "detail": "0019515-002"
+      "detail": "0019515-ACA-NSED-001"
     },
     {
       "name": "[chromebook] auto-created events reach Supabase (mock) as upserts",
@@ -574,32 +574,32 @@
     {
       "name": "[chromebook] v48.15 Planned in Podio card: no Open button; says the event code, that it is in the events list; the event row is in the list",
       "ok": true,
-      "detail": "{\"openBtn\":false,\"anyBtn\":0,\"text\":\"Field event 0019500-003 was created automatically · 2026-11-29. It is in the events list below.\",\"code\":\"0019500-003\",\"rowInList\":true}"
+      "detail": "{\"openBtn\":false,\"anyBtn\":0,\"text\":\"Field event 0019500-ACA-NSED-003 was created automatically · 2026-12-01. It is in the events list below.\",\"code\":\"0019500-ACA-NSED-003\",\"rowInList\":true}"
     },
     {
       "name": "[chromebook] v48.15 Podio status: 'Checked Podio <sync check time of the HYG app> · last Podio change <time> · N planned Podio events', no 'Podio jobs updated'",
       "ok": true,
-      "detail": "{\"note\":\"Checked Podio 4:59 pm · last Podio change 5:05 pm · 22 planned Podio events.\",\"bar\":\"Online · Everything uploaded · Last synced 5:06 pm · Project list updated 5:06 pm Sync now Refresh projects Refresh from PodioChecked Podio 4:59 pm · last Podio change 5:05 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"expect\":\"Checked Podio 4:59 pm\"}"
+      "detail": "{\"note\":\"Checked Podio 2:32 pm · last Podio change 2:38 pm · 22 planned Podio events.\",\"bar\":\"Online · Everything uploaded · Last synced 2:39 pm · Project list updated 2:39 pm Sync now Refresh projects Refresh from PodioChecked Podio 2:32 pm · last Podio change 2:38 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"expect\":\"Checked Podio 2:32 pm\"}"
     },
     {
       "name": "[chromebook] v48.15 status without a sync time: 'Last Podio change … · 19 planned Podio events.' (no made-up check time)",
       "ok": true,
-      "detail": "[\"Last Podio change yesterday 2:50 pm · 19 planned Podio events.\",\"1 planned Podio event.\",true]"
+      "detail": "[\"Last Podio change 26 Nov, 2:50 pm · 19 planned Podio events.\",\"1 planned Podio event.\",true]"
     },
     {
       "name": "[chromebook] status bar in plain English: 'Last synced', 'Project list updated', no 'Supabase', no 'pending'",
       "ok": true,
-      "detail": "Online · Everything uploaded · Last synced 5:06 pm · Project list updated 5:06 pm Sync now Refresh projects Refresh from PodioChecked Podio 4:59 pm · last Podio change 5:05 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓"
+      "detail": "Online · Everything uploaded · Last synced 2:39 pm · Project list updated 2:39 pm Sync now Refresh projects Refresh from PodioChecked Podio 2:32 pm · last Podio change 2:38 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓"
     },
     {
       "name": "[chromebook] Import field CSV is in the ☰ menu at the top right (closed until tapped), not on the page",
       "ok": true,
-      "detail": "{\"bar\":\"Online · Everything uploaded · Last synced 5:06 pm · Project list updated 5:06 pm Sync now Refresh projects Refresh from PodioChecked Podio 4:59 pm · last Podio change 5:05 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"menuTopRight\":true,\"importInMenu\":true,\"importLabel\":\"Import field CSV\",\"importHiddenUntilOpen\":true,\"jobText\":\"0019500\",\"jobPx\":26,\"oldImportOutside\":false}"
+      "detail": "{\"bar\":\"Online · Everything uploaded · Last synced 2:39 pm · Project list updated 2:39 pm Sync now Refresh projects Refresh from PodioChecked Podio 2:32 pm · last Podio change 2:38 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"menuTopRight\":true,\"importInMenu\":true,\"importLabel\":\"Import field CSV\",\"importHiddenUntilOpen\":true,\"jobText\":\"0019500\",\"jobPx\":26,\"oldImportOutside\":false}"
     },
     {
       "name": "[chromebook] job number is a heading (0019500, at least 22px)",
       "ok": true,
-      "detail": "{\"bar\":\"Online · Everything uploaded · Last synced 5:06 pm · Project list updated 5:06 pm Sync now Refresh projects Refresh from PodioChecked Podio 4:59 pm · last Podio change 5:05 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"menuTopRight\":true,\"importInMenu\":true,\"importLabel\":\"Import field CSV\",\"importHiddenUntilOpen\":true,\"jobText\":\"0019500\",\"jobPx\":26,\"oldImportOutside\":false}"
+      "detail": "{\"bar\":\"Online · Everything uploaded · Last synced 2:39 pm · Project list updated 2:39 pm Sync now Refresh projects Refresh from PodioChecked Podio 2:32 pm · last Podio change 2:38 pm · 22 planned Podio events.Saved on this device ✓ Everything uploaded ✓\",\"menuTopRight\":true,\"importInMenu\":true,\"importLabel\":\"Import field CSV\",\"importHiddenUntilOpen\":true,\"jobText\":\"0019500\",\"jobPx\":26,\"oldImportOutside\":false}"
     },
     {
       "name": "[chromebook] tapping ☰ shows Import field CSV",
@@ -609,17 +609,17 @@
     {
       "name": "[chromebook] project's Podio list says created automatically, names the event (no Open, no Start fieldwork)",
       "ok": true,
-      "detail": "0019500-Test Client-HYG-ACA NSED-Site A2026-11-29 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseField event 0019500-003 was created automatically · 2026-11-29. It is in the events list below."
+      "detail": "0019500-Test Client-HYG-ACA NSED-Site A2026-12-01 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseField event 0019500-ACA-NSED-003 was created automatically · 2026-12-01. It is in the events list below."
     },
     {
       "name": "[chromebook] event screen shows 'Created automatically from Podio' note",
       "ok": true,
-      "detail": "Created automatically from Podio on 27 Nov, 05:06 pm. If it was made in error, an admin can delete it; it will not be created again."
+      "detail": "Created automatically from Podio on 29 Nov, 02:39 pm. If it was made in error, an admin can delete it; it will not be created again."
     },
     {
       "name": "[chromebook] item that is not auto-created still shows Start fieldwork (fallback)",
       "ok": true,
-      "detail": "0019502-Test Client-HYG-RFT,HPFT-Fit only2026-11-29 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseStart fieldwork"
+      "detail": "0019502-Test Client-HYG-RFT,HPFT-Fit only2026-12-01 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseStart fieldwork"
     },
     {
       "name": "[chromebook] v48.14 project page: no floating '+', no header or Podio-card add button, no bottom-bar '+'; 'Add event not in Podio' is in the ☰ menu",
@@ -644,7 +644,7 @@
     {
       "name": "[chromebook] Start fieldwork creates one event, deterministic id, not marked auto",
       "ok": true,
-      "detail": "[{\"id\":\"e-podio-9050\",\"projectId\":\"podio-p0019502\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-11-29\",\"code\":\"0019502-002\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9050\",\"podioReference\":\"0019502-Test Client-HYG-RFT,HPFT-Fit only\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":false,\"podioSeen\":{\"startDate\":\"2026-11-29\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019502\",\"reference\":\"0019502-Test Client-HYG-RFT,HPFT-Fit only\",\"at\":\"2026-11-27T09:06:35.400Z\"},\"podioTypes\":[\"RFT\",\"HPFT\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:06:35.400Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Started from Podio (Start fieldwork)\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9050 · 0019502-Test Client-HYG-RFT,HPFT-Fit only · start 2026-11-29 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-27T09:06:35.400Z\"}]"
+      "detail": "[{\"id\":\"e-podio-9050\",\"projectId\":\"podio-p0019502\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019502-RFT-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9050\",\"podioReference\":\"0019502-Test Client-HYG-RFT,HPFT-Fit only\",\"podioTitle\":\"Fit only\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":false,\"podioSeen\":{\"startDate\":\"2026-12-01\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019502\",\"reference\":\"0019502-Test Client-HYG-RFT,HPFT-Fit only\",\"at\":\"2026-11-29T06:39:26.146Z\"},\"podioTypes\":[\"RFT\",\"HPFT\"],\"podioJobTypes\":[],\"podioGroup\":\"RFT\",\"audit\":[{\"at\":\"2026-11-29T06:39:26.147Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Started from Podio (Start fieldwork)\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9050 · 0019502-Test Client-HYG-RFT,HPFT-Fit only · start 2026-12-01 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-29T06:39:26.147Z\"}]"
     },
     {
       "name": "[chromebook] floating '+ Add sample' still on the event screen (wide screens)",
@@ -654,27 +654,27 @@
     {
       "name": "[chromebook] event shows 'Podio scope' with occupational noise in this event and fit testing as separate",
       "ok": true,
-      "detail": "Podio scope: RFT — respirator fit testing (a separate fit-test event; not created automatically); NSEOC-ACA — occupational noise + airborne contaminants (both in this event); VENT — ventilation."
+      "detail": "This event covers NSEOC-ACA. Podio scope: RFT — respirator fit testing (a separate fit-test event; not created automatically); NSEOC-ACA — occupational noise + airborne contaminants (both in this event); VENT — ventilation."
     },
     {
       "name": "[chromebook] long Podio task text shown collapsed (short preview + Show all)",
       "ok": true,
-      "detail": "{\"scope\":\"Podio scope: RFT — respirator fit testing (a separate fit-test event; not created automatically); NSEOC-ACA — occupational noise + airborne contaminants (both in this event); VENT — ventilation.\",\"det\":true,\"open\":false,\"sum\":329}"
+      "detail": "{\"scope\":\"This event covers NSEOC-ACA. Podio scope: RFT — respirator fit testing (a separate fit-test event; not created automatically); NSEOC-ACA — occupational noise + airborne contaminants (both in this event); VENT — ventilation.\",\"det\":true,\"open\":false,\"sum\":329}"
     },
     {
       "name": "[chromebook] deleted event's card says it will not be created again, offers Start fieldwork again",
       "ok": true,
-      "detail": "0019503-Test Client-HYG-ACA NSED-Was deleted2026-11-28 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseThe field event for this was deleted. It will not be created again automatically.Start fieldwork again"
+      "detail": "0019503-Test Client-HYG-ACA NSED-Was deleted2026-11-30 · Site Works Start Date is now Confirmed · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseThe field event for this was deleted. It will not be created again automatically.Start fieldwork again"
     },
     {
-      "name": "[chromebook] v48.15 project card: no 'Link' / 'Create a separate event' prompt; says 0019401-002 was created automatically",
+      "name": "[chromebook] v48.15 project card: no 'Link' / 'Create a separate event' prompt; says 0019401-ACA-NSED-001 was created automatically",
       "ok": true,
-      "detail": "0019401-Test Client-HYG-ACA NSED-Lake MacLeod2026-12-09 · Site Works Start Date is Tentative · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseField event 0019401-002 was created automatically · 2026-12-09. It is in the events list below."
+      "detail": "0019401-Test Client-HYG-ACA NSED-Lake MacLeod2026-12-11 · Site Works Start Date is Tentative · Test LabPOC: Pat Contact · Test Client · 0400 000 000Dust and noiseField event 0019401-ACA-NSED-001 was created automatically · 2026-12-11. It is in the events list below."
     },
     {
-      "name": "[chromebook] v48.15 events list shows both 0019401-001 (hand-made) and 0019401-002 (Podio)",
+      "name": "[chromebook] v48.15 events list shows both 0019401-001 (hand-made) and 0019401-ACA-NSED-001 (Podio)",
       "ok": true,
-      "detail": "[\"Project events\",\"Planned in Podio\",\"0019401-Test Client-HYG-ACA NSED-Lake MacLeod\",\"0019401-001 Mines Reg\",\"0019401-002 · ACA NSED\"]"
+      "detail": "[\"Project events\",\"Planned in Podio\",\"0019401-Test Client-HYG-ACA NSED-Lake MacLeod\",\"0019401-001 Mines Reg\",\"0019401-ACA-NSED-001 · ACA NSED\"]"
     },
     {
       "name": "[chromebook] v48.15 hand-made event screen: no 'Link to this Podio event' prompt",
@@ -684,27 +684,27 @@
     {
       "name": "[chromebook] hand-made event unchanged (no Podio link, date and Mines Act kept)",
       "ok": true,
-      "detail": "{\"id\":\"eHand\",\"projectId\":\"podio-p0019401\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-09\",\"code\":\"0019401-001\",\"multiDay\":false,\"operators\":[],\"audit\":[],\"podioUnplanned\":true,\"podioLinked\":false,\"minesAct\":true,\"updatedAt\":\"2026-11-27T09:05:36.221Z\"}"
+      "detail": "{\"id\":\"eHand\",\"projectId\":\"podio-p0019401\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-11\",\"code\":\"0019401-001\",\"multiDay\":false,\"operators\":[],\"audit\":[],\"podioUnplanned\":true,\"podioLinked\":false,\"minesAct\":true,\"updatedAt\":\"2026-11-29T06:38:27.282Z\"}"
     },
     {
       "name": "[chromebook] Podio moved 9008 (start +5 -> +6): field event date NOT changed",
       "ok": true,
-      "detail": "2026-12-02"
+      "detail": "2026-12-04"
     },
     {
-      "name": "[chromebook] dashboard lists events that changed in Podio (0019508-001 moved, 0019509-001 gone)",
+      "name": "[chromebook] dashboard lists events that changed in Podio (unstarted 0019508-001 was renamed 0019508-ACA-NSED-001 and moved; 0019509-001 gone)",
       "ok": true,
-      "detail": "3 field events changed in Podio and need review: 0019508-001 0019509-001 0019508-002"
+      "detail": "3 field events changed in Podio and need review: 0019508-ACA-NSED-001 0019509-001 0019508-002"
     },
     {
       "name": "[chromebook] event screen flag: 'Moved in Podio' + Use Podio date + Keep as is",
       "ok": true,
-      "detail": "Changed in Podio. Nothing here was changed automatically.Moved in Podio: Wed, 2 Dec → Thu, 3 Dec.Use Podio date (Thu, 3 Dec) Keep as is"
+      "detail": "Changed in Podio. Nothing here was changed automatically.Moved in Podio: Fri, 4 Dec → Sat, 5 Dec.Use Podio date (Sat, 5 Dec) Keep as is"
     },
     {
       "name": "[chromebook] Use Podio date (staff tap, confirmed) changes the date and audits it; flag clears",
       "ok": true,
-      "detail": "[{\"at\":\"2026-11-27T09:06:40.846Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Date changed to match Podio\",\"field\":\"date\",\"from\":\"2026-12-02\",\"to\":\"2026-12-03\",\"detail\":\"Moved in Podio: Wed, 2 Dec → Thu, 3 Dec.\"},{\"at\":\"2026-11-27T09:06:40.846Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Event date\",\"field\":\"date\",\"from\":\"2026-12-02\",\"to\":\"2026-12-03\",\"detail\":\"2026-12-02 → 2026-12-03\"},{\"at\":\"2026-11-27T09:06:40.846Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start Date\",\"field\":\"podioSeen.startDate\",\"from\":\"2026-12-02\",\"to\":\"2026-12-03\",\"detail\":\"2026-12-02 → 2026-12-03\"},{\"at\":\"2026-11-27T09:06:40.846Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start Status\",\"field\":\"podioSeen.startStatus\",\"from\":\"Confirmed\",\"to\":\"Site Works Start Date is now Confirmed\",\"detail\":\"Confirmed → Site Works Start Date is now Confirmed\"},{\"at\":\"2026-11-27T09:06:40.846Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Reference\",\"field\":\"podioSeen.reference\",\"from\":\"x\",\"to\":\"0019508-Test Client-HYG-ACA NSED-Moved site\",\"detail\":\"x → 0019508-Test Client-HYG-ACA NSED-Moved site\"},{\"at\":\"2026-11-27T09:06:40.846Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Report Status\",\"field\":\"podioSeen.reportStatus\",\"from\":\"\",\"to\":\"Pending\",\"detail\":\"(empty) → Pending\"},{\"at\":\"2026-11-27T09:06:40.846Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed At\",\"field\":\"podioSeen.at\",\"from\":\"\",\"to\":\"2026-11-27T09:06:40.846Z\",\"detail\":\"(empty) → 2026-11-27T09:06:40.846Z\"}]"
+      "detail": "[{\"at\":\"2026-11-29T06:39:16.022Z\",\"who\":\"ENVSS Field (Podio refresh, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Updated from Podio\",\"field\":\"podioReference, podioTitle, code\",\"from\":\" |  | 0019508-001\",\"to\":\"0019508-Test Client-HYG-ACA NSED-Moved site | Moved site | 0019508-ACA-NSED-001\",\"detail\":\"podioReference: (empty) → 0019508-Test Client-HYG-ACA NSED-Moved site · podioTitle: (empty) → Moved site · code: 0019508-001 → 0019508-ACA-NSED-001 · Podio 9008\"},{\"at\":\"2026-11-29T06:39:31.639Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Date changed to match Podio\",\"field\":\"date\",\"from\":\"2026-12-04\",\"to\":\"2026-12-05\",\"detail\":\"Moved in Podio: Fri, 4 Dec → Sat, 5 Dec.\"},{\"at\":\"2026-11-29T06:39:31.640Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Event date\",\"field\":\"date\",\"from\":\"2026-12-04\",\"to\":\"2026-12-05\",\"detail\":\"2026-12-04 → 2026-12-05\"},{\"at\":\"2026-11-29T06:39:31.640Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start Date\",\"field\":\"podioSeen.startDate\",\"from\":\"2026-12-04\",\"to\":\"2026-12-05\",\"detail\":\"2026-12-04 → 2026-12-05\"},{\"at\":\"2026-11-29T06:39:31.640Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Start Status\",\"field\":\"podioSeen.startStatus\",\"from\":\"Confirmed\",\"to\":\"Site Works Start Date is now Confirmed\",\"detail\":\"Confirmed → Site Works Start Date is now Confirmed\"},{\"at\":\"2026-11-29T06:39:31.640Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Reference\",\"field\":\"podioSeen.reference\",\"from\":\"x\",\"to\":\"0019508-Test Client-HYG-ACA NSED-Moved site\",\"detail\":\"x → 0019508-Test Client-HYG-ACA NSED-Moved site\"},{\"at\":\"2026-11-29T06:39:31.640Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Report Status\",\"field\":\"podioSeen.reportStatus\",\"from\":\"\",\"to\":\"Pending\",\"detail\":\"(empty) → Pending\"},{\"at\":\"2026-11-29T06:39:31.640Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed At\",\"field\":\"podioSeen.at\",\"from\":\"\",\"to\":\"2026-11-29T06:39:31.640Z\",\"detail\":\"(empty) → 2026-11-29T06:39:31.640Z\"}]"
     },
     {
       "name": "[chromebook] linked event later Canceled in Podio: 'Marked Canceled in Podio' flag, event untouched",
@@ -719,12 +719,12 @@
     {
       "name": "[chromebook] Keep as is records the review (audit) and clears the flag; event still there",
       "ok": true,
-      "detail": "{\"id\":\"eOld9009\",\"projectId\":\"podio-p0019509\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-11-29\",\"code\":\"0019509-001\",\"multiDay\":false,\"operators\":[],\"audit\":[{\"at\":\"2026-11-27T09:06:42.170Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Podio change reviewed: kept as is\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"This event is no longer in Podio (deleted, or the Podio copy no longer lists it).\"},{\"at\":\"2026-11-27T09:06:42.170Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Gone\",\"field\":\"podioSeen.gone\",\"from\":\"\",\"to\":\"true\",\"detail\":\"(empty) → true\"},{\"at\":\"2026-11-27T09:06:42.170Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed At\",\"field\":\"podioSeen.at\",\"from\":\"\",\"to\":\"2026-11-27T09:06:42.170Z\",\"detail\":\"(empty) → 2026-11-27T09:06:42.170Z\"}],\"podioItemId\":\"9009\",\"podioLinked\":true,\"updatedAt\":\"2026-11-27T09:06:42.170Z\",\"podioSeen\":{\"gone\":true,\"at\":\"2026-11-27T09:06:42.170Z\"}}"
+      "detail": "{\"id\":\"eOld9009\",\"projectId\":\"podio-p0019509\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019509-001\",\"multiDay\":false,\"operators\":[],\"audit\":[{\"at\":\"2026-11-29T06:39:32.972Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Podio change reviewed: kept as is\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"This event is no longer in Podio (deleted, or the Podio copy no longer lists it).\"},{\"at\":\"2026-11-29T06:39:32.973Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Gone\",\"field\":\"podioSeen.gone\",\"from\":\"\",\"to\":\"true\",\"detail\":\"(empty) → true\"},{\"at\":\"2026-11-29T06:39:32.973Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed At\",\"field\":\"podioSeen.at\",\"from\":\"\",\"to\":\"2026-11-29T06:39:32.972Z\",\"detail\":\"(empty) → 2026-11-29T06:39:32.972Z\"}],\"podioItemId\":\"9009\",\"podioLinked\":true,\"updatedAt\":\"2026-11-29T06:39:32.973Z\",\"podioSeen\":{\"gone\":true,\"at\":\"2026-11-29T06:39:32.972Z\"}}"
     },
     {
       "name": "[chromebook] delete writes a tombstone with the Podio item id (no row delete)",
       "ok": true,
-      "detail": "{\"at\":\"2026-11-27T09:06:42.585Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"id\":\"e-podio-9002\",\"tombstone\":\"event\",\"deletedEventId\":\"e-podio-9002\",\"eventId\":\"e-podio-9002\",\"projectId\":\"podio-p0019501\",\"code\":\"0019501-001\",\"type\":\"hygiene\",\"podioItemId\":\"9002\",\"podioAuto\":true,\"podioUnplanned\":false,\"sampleCount\":0,\"detail\":\"event deleted\"}"
+      "detail": "{\"at\":\"2026-11-29T06:39:33.391Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"id\":\"e-podio-9002\",\"tombstone\":\"event\",\"deletedEventId\":\"e-podio-9002\",\"eventId\":\"e-podio-9002\",\"projectId\":\"podio-p0019501\",\"code\":\"0019501-ACA-NSED-001\",\"type\":\"hygiene\",\"podioItemId\":\"9002\",\"podioAuto\":true,\"podioUnplanned\":false,\"podioGroup\":\"ACA\",\"sampleCount\":0,\"detail\":\"event deleted\"}"
     },
     {
       "name": "[chromebook] next sync does not re-create the deleted event",
@@ -732,9 +732,9 @@
       "detail": ""
     },
     {
-      "name": "[chromebook] fresh device: same codes (reuse only for the hand-made one), no new events",
+      "name": "[chromebook] fresh device: same typed codes, no new events",
       "ok": true,
-      "detail": "[[\"0019511-001\"],[\"0019512-002\"]]"
+      "detail": "[[\"0019511-ACA-NSED-001\"],[\"0019512-ACA-NSED-001\"]]"
     },
     {
       "name": "[chromebook] fresh device: deleted event not re-created; others not duplicated",
@@ -744,17 +744,17 @@
     {
       "name": "[chromebook] local delete tombstone records hand-made + sample count",
       "ok": true,
-      "detail": "{\"at\":\"2026-11-27T09:06:50.329Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"id\":\"eLocalHand\",\"tombstone\":\"event\",\"deletedEventId\":\"eLocalHand\",\"eventId\":\"eLocalHand\",\"projectId\":\"podio-p0019516\",\"code\":\"0019516-001\",\"type\":\"hygiene\",\"podioItemId\":\"\",\"podioAuto\":false,\"podioUnplanned\":true,\"sampleCount\":0,\"detail\":\"event deleted\",\"updatedAt\":\"2026-11-27T09:06:50.329Z\"}"
+      "detail": "{\"at\":\"2026-11-29T06:39:41.102Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"id\":\"eLocalHand\",\"tombstone\":\"event\",\"deletedEventId\":\"eLocalHand\",\"eventId\":\"eLocalHand\",\"projectId\":\"podio-p0019516\",\"code\":\"0019516-001\",\"type\":\"hygiene\",\"podioItemId\":\"\",\"podioAuto\":false,\"podioUnplanned\":true,\"podioGroup\":\"\",\"sampleCount\":0,\"detail\":\"event deleted\",\"updatedAt\":\"2026-11-29T06:39:41.103Z\"}"
     },
     {
-      "name": "[chromebook] after deleting a hand-made event here, the Podio event gets 0019516-001; the deleted one stays deleted",
+      "name": "[chromebook] after deleting a hand-made event here, the Podio event gets 0019516-ACA-NSED-001; the deleted one stays deleted",
       "ok": true,
-      "detail": "[{\"id\":\"e-podio-9045\",\"projectId\":\"podio-p0019516\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-01\",\"code\":\"0019516-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9045\",\"podioReference\":\"0019516-Test Client-HYG-ACA NSED-Deleted here\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-12-01\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019516\",\"reference\":\"0019516-Test Client-HYG-ACA NSED-Deleted here\",\"at\":\"2026-11-27T09:06:51.157Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"audit\":[{\"at\":\"2026-11-27T09:06:51.157Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9045 · 0019516-Test Client-HYG-ACA NSED-Deleted here · start 2026-12-01 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-27T09:06:51.250Z\"}]"
+      "detail": "[{\"id\":\"e-podio-9045\",\"projectId\":\"podio-p0019516\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-03\",\"code\":\"0019516-ACA-NSED-001\",\"multiDay\":false,\"minesAct\":false,\"notes\":\"\",\"uploadReady\":false,\"operators\":[],\"turnaround\":\"standard\",\"taskDesc\":\"Dust and noise\",\"lab\":\"Test Lab\",\"siteContact\":\"\",\"poc\":{\"company\":\"Test Client\",\"first\":\"Pat\",\"last\":\"Contact\",\"role\":\"\",\"phone\":\"0400 000 000\",\"email\":\"\"},\"equipmentDetails\":\"\",\"podioDriveLink\":\"\",\"podioItemId\":\"9045\",\"podioReference\":\"0019516-Test Client-HYG-ACA NSED-Deleted here\",\"podioTitle\":\"Deleted here\",\"podioLinked\":true,\"podioUnplanned\":false,\"podioAuto\":true,\"podioSeen\":{\"startDate\":\"2026-12-03\",\"startStatus\":\"Site Works Start Date is now Confirmed\",\"reportStatus\":\"Pending\",\"jobNumber\":\"0019516\",\"reference\":\"0019516-Test Client-HYG-ACA NSED-Deleted here\",\"at\":\"2026-11-29T06:39:41.920Z\"},\"podioTypes\":[\"ACA NSED\"],\"podioJobTypes\":[],\"podioGroup\":\"ACA\",\"audit\":[{\"at\":\"2026-11-29T06:39:41.920Z\",\"who\":\"ENVSS Field (auto, V46 Test <field.test@envss.com.au> · Chromebook)\",\"action\":\"Created automatically from Podio\",\"field\":\"\",\"from\":\"\",\"to\":\"\",\"detail\":\"Podio HYG event 9045 · 0019516-Test Client-HYG-ACA NSED-Deleted here · start 2026-12-03 · Site Works Start Date is now Confirmed\"}],\"updatedAt\":\"2026-11-29T06:39:41.950Z\"}]"
     },
     {
       "name": "[chromebook] race: Supabase row made/edited by another device is kept, never overwritten; this device adopts it",
       "ok": true,
-      "detail": "{\"rRow\":{\"id\":\"e-podio-9012\",\"payload\":{\"id\":\"e-podio-9012\",\"projectId\":\"podio-p0019510\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-02\",\"code\":\"0019510-002\",\"multiDay\":false,\"operators\":[\"Minah\"],\"audit\":[],\"podioItemId\":\"9012\",\"podioAuto\":true,\"notes\":\"edited on the other device\"},\"updated_at\":\"2026-11-27T09:05:36.221Z\",\"updated_by\":\"Other Device <minah@envss.com.au>\"},\"rLocal\":{\"id\":\"e-podio-9012\",\"projectId\":\"podio-p0019510\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-02\",\"code\":\"0019510-002\",\"multiDay\":false,\"operators\":[\"Minah\"],\"audit\":[],\"podioItemId\":\"9012\",\"podioAuto\":true,\"notes\":\"edited on the other device\",\"updatedAt\":\"2026-11-27T09:05:36.221Z\"}}"
+      "detail": "{\"rRow\":{\"id\":\"e-podio-9012\",\"payload\":{\"id\":\"e-podio-9012\",\"projectId\":\"podio-p0019510\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-04\",\"code\":\"0019510-ACA-NSED-002\",\"multiDay\":false,\"operators\":[\"Minah\"],\"audit\":[],\"podioItemId\":\"9012\",\"podioAuto\":true,\"podioLinked\":true,\"podioReference\":\"0019510-Test Client-HYG-ACA NSED-Race two\",\"podioTitle\":\"Race two\",\"notes\":\"edited on the other device\"},\"updated_at\":\"2026-11-29T06:38:27.282Z\",\"updated_by\":\"Other Device <minah@envss.com.au>\"},\"rLocal\":{\"id\":\"e-podio-9012\",\"projectId\":\"podio-p0019510\",\"type\":\"hygiene\",\"stage\":\"planned\",\"date\":\"2026-12-04\",\"code\":\"0019510-ACA-NSED-002\",\"multiDay\":false,\"operators\":[\"Minah\"],\"audit\":[],\"podioItemId\":\"9012\",\"podioAuto\":true,\"podioLinked\":true,\"podioReference\":\"0019510-Test Client-HYG-ACA NSED-Race two\",\"podioTitle\":\"Race two\",\"notes\":\"edited on the other device\",\"updatedAt\":\"2026-11-29T06:38:27.282Z\"}}"
     },
     {
       "name": "[chromebook] race with a delete on another device: row not overwritten, event hidden, not re-created",
@@ -764,7 +764,7 @@
     {
       "name": "[chromebook] background read (no tap) auto-creates a new Podio event; top-bar note unchanged",
       "ok": true,
-      "detail": "{\"bgOk\":true,\"bgNote\":\"Checked Podio 4:59 pm · last Podio change 5:05 pm · 26 planned Podio events.\"}"
+      "detail": "{\"bgOk\":true,\"bgNote\":\"Checked Podio 2:32 pm · last Podio change 2:38 pm · 26 planned Podio events.\"}"
     },
     {
       "name": "[chromebook] no DELETE requests to Supabase",
@@ -789,7 +789,7 @@
     {
       "name": "[pixel7] apps: Occ Noise Event -> hygiene event, kind noise, app id kept",
       "ok": true,
-      "detail": "{\"t\":\"hygiene\",\"k\":\"noise\",\"c\":\"0019530-001\"}"
+      "detail": "{\"t\":\"hygiene\",\"k\":\"noise\",\"c\":\"0019530-NSEOC-001\"}"
     },
     {
       "name": "[pixel7] apps: Ventilation Survey Event -> hygiene event, kind vent",
@@ -797,9 +797,9 @@
       "detail": ""
     },
     {
-      "name": "[pixel7] apps: Onsite Fit Test Event -> fit event {job}-FIT-001",
+      "name": "[pixel7] apps: Onsite Fit Test Event -> fit event {job}-RFT-001",
       "ok": true,
-      "detail": "{\"t\":\"fit\",\"c\":\"0019530-FIT-001\"}"
+      "detail": "{\"t\":\"fit\",\"c\":\"0019530-RFT-001\"}"
     },
     {
       "name": "[pixel7] apps: switched-off app creates nothing",
@@ -809,7 +809,7 @@
     {
       "name": "[pixel7] apps: new-app field labels (event-reference, report-status, poc-first-name) are mapped",
       "ok": true,
-      "detail": "{\"d\":\"2026-12-06\",\"p\":{\"company\":\"\",\"first\":\"Alia\",\"last\":\"\",\"role\":\"\",\"phone\":\"\",\"email\":\"\"}}"
+      "detail": "{\"d\":\"2026-12-08\",\"p\":{\"company\":\"\",\"first\":\"Alia\",\"last\":\"\",\"role\":\"\",\"phone\":\"\",\"email\":\"\"}}"
     },
     {
       "name": "[pixel7] apps: finished new-app item (Report Status Invoiced) not created",
@@ -817,9 +817,9 @@
       "detail": ""
     },
     {
-      "name": "[pixel7] v48.15 apps: Podio fit event beside a hand-made fit event on the same date -> created as its own fit event (0019531-FIT-002), no offer",
+      "name": "[pixel7] v48.15 apps: Podio fit event beside a hand-made fit event on the same date -> created as its own fit event (0019531-RFT-002; the hand-made unstarted FIT-001 is renamed RFT-001), no offer",
       "ok": true,
-      "detail": "[\"0019531-FIT-002\",{}]"
+      "detail": "[\"0019531-RFT-002\",{}]"
     },
     {
       "name": "[pixel7] apps: HYG records unchanged (no podioAppId on HYG events)",
@@ -849,7 +849,7 @@
     {
       "name": "[pixel7] v48.15 service codes on rows: Occ Noise -> NSEOC, Vent -> VENT, Onsite RFT -> RFT (app defaults)",
       "ok": true,
-      "detail": "{\"Project events\":\"\",\"Planned in Podio\":\"\",\"0019530-001\":\"NSEOC\",\"0019530-002\":\"VENT\",\"0019530-FIT-001\":\"RFT\",\"0019530-003\":\"NSEOC\"}"
+      "detail": "{\"Project events\":\"\",\"Planned in Podio\":\"\",\"0019530-NSEOC-001\":\"NSEOC\",\"0019530-VENT-001\":\"VENT\",\"0019530-RFT-001\":\"RFT\",\"0019530-NSEOC-002\":\"NSEOC\"}"
     },
     {
       "name": "[pixel7] v48.15 Job Type codes read from Podio titles; HYG shows all, noise/vent/fit keep their own; hand-made + AFM show none",
@@ -869,7 +869,7 @@
     {
       "name": "[pixel7] v48.15: sync view missing (404) -> 'Last Podio change …', no 'Checked Podio', no error",
       "ok": true,
-      "detail": "Last Podio change 5:05 pm · 22 planned Podio events."
+      "detail": "Last Podio change 2:38 pm · 22 planned Podio events."
     },
     {
       "name": "[chromebook] apps: HYG rows still auto-create alongside new apps",
@@ -879,7 +879,7 @@
     {
       "name": "[chromebook] apps: Occ Noise Event -> hygiene event, kind noise, app id kept",
       "ok": true,
-      "detail": "{\"t\":\"hygiene\",\"k\":\"noise\",\"c\":\"0019530-001\"}"
+      "detail": "{\"t\":\"hygiene\",\"k\":\"noise\",\"c\":\"0019530-NSEOC-001\"}"
     },
     {
       "name": "[chromebook] apps: Ventilation Survey Event -> hygiene event, kind vent",
@@ -887,9 +887,9 @@
       "detail": ""
     },
     {
-      "name": "[chromebook] apps: Onsite Fit Test Event -> fit event {job}-FIT-001",
+      "name": "[chromebook] apps: Onsite Fit Test Event -> fit event {job}-RFT-001",
       "ok": true,
-      "detail": "{\"t\":\"fit\",\"c\":\"0019530-FIT-001\"}"
+      "detail": "{\"t\":\"fit\",\"c\":\"0019530-RFT-001\"}"
     },
     {
       "name": "[chromebook] apps: switched-off app creates nothing",
@@ -899,7 +899,7 @@
     {
       "name": "[chromebook] apps: new-app field labels (event-reference, report-status, poc-first-name) are mapped",
       "ok": true,
-      "detail": "{\"d\":\"2026-12-06\",\"p\":{\"company\":\"\",\"first\":\"Alia\",\"last\":\"\",\"role\":\"\",\"phone\":\"\",\"email\":\"\"}}"
+      "detail": "{\"d\":\"2026-12-08\",\"p\":{\"company\":\"\",\"first\":\"Alia\",\"last\":\"\",\"role\":\"\",\"phone\":\"\",\"email\":\"\"}}"
     },
     {
       "name": "[chromebook] apps: finished new-app item (Report Status Invoiced) not created",
@@ -907,9 +907,9 @@
       "detail": ""
     },
     {
-      "name": "[chromebook] v48.15 apps: Podio fit event beside a hand-made fit event on the same date -> created as its own fit event (0019531-FIT-002), no offer",
+      "name": "[chromebook] v48.15 apps: Podio fit event beside a hand-made fit event on the same date -> created as its own fit event (0019531-RFT-002; the hand-made unstarted FIT-001 is renamed RFT-001), no offer",
       "ok": true,
-      "detail": "[\"0019531-FIT-002\",{}]"
+      "detail": "[\"0019531-RFT-002\",{}]"
     },
     {
       "name": "[chromebook] apps: HYG records unchanged (no podioAppId on HYG events)",
@@ -939,7 +939,7 @@
     {
       "name": "[chromebook] v48.15 service codes on rows: Occ Noise -> NSEOC, Vent -> VENT, Onsite RFT -> RFT (app defaults)",
       "ok": true,
-      "detail": "{\"Project events\":\"\",\"Planned in Podio\":\"\",\"0019530-001\":\"NSEOC\",\"0019530-002\":\"VENT\",\"0019530-FIT-001\":\"RFT\",\"0019530-003\":\"NSEOC\"}"
+      "detail": "{\"Project events\":\"\",\"Planned in Podio\":\"\",\"0019530-NSEOC-001\":\"NSEOC\",\"0019530-VENT-001\":\"VENT\",\"0019530-RFT-001\":\"RFT\",\"0019530-NSEOC-002\":\"NSEOC\"}"
     },
     {
       "name": "[chromebook] v48.15 Job Type codes read from Podio titles; HYG shows all, noise/vent/fit keep their own; hand-made + AFM show none",
@@ -959,7 +959,7 @@
     {
       "name": "[chromebook] v48.15: sync view missing (404) -> 'Last Podio change …', no 'Checked Podio', no error",
       "ok": true,
-      "detail": "Last Podio change 5:05 pm · 22 planned Podio events."
+      "detail": "Last Podio change 2:38 pm · 22 planned Podio events."
     },
     {
       "name": "no requests left the box except the local server (and fonts/CDN)",
