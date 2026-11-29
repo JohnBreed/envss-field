@@ -1,0 +1,29 @@
+/* v48.20 3e mockup: Quick start card at fit-up (Pixel 7 + Chromebook). Made-up names. Usage: ROOT=<worktree> node work/v48-20/mockup-3e.mjs */
+import fs from "fs";
+import { serve, launch, VIEWPORTS, mockSupabase, sleep, SESSION } from "../v48-19c/harness.mjs";
+const OUT = process.env.OUT || "/workspace/capture-shots/v4820-quick"; fs.mkdirSync(OUT, { recursive: true });
+const TODAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const { server, base: url } = await serve();
+const browser = await launch(["--host-resolver-rules=MAP *.supabase.co 127.0.0.1:9"]);
+for (const vp of ["pixel7", "chromebook"]) {
+  const ctx = await browser.createBrowserContext(); const page = await ctx.newPage();
+  await page.setViewport(VIEWPORTS[vp].viewport); await page.setUserAgent(VIEWPORTS[vp].ua); await page.setRequestInterception(true); mockSupabase(page, {}, {});
+  page.on("dialog", d => d.accept());
+  await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(SESSION);
+  await page.reload({ waitUntil: "networkidle0" }); await sleep(800);
+  await page.evaluate(TODAY => { db.projects = [{ id: "p1", number: "0019389", name: "Meeka Metals (mockup)", source: "field", site: "Andy Well" }];
+    db.events = [{ id: "e1", projectId: "p1", code: "0019389-001", type: "hygiene", date: TODAY, stage: "planned", minesAct: "no", multiDay: "no", audit: [] }];
+    db.catalogs.contaminants = [{ id: "INH", name: "Inhalable dust", code: "INH", kind: "airborne", headHint: "IESS", flowTolPct: 10, defaultFlow: "2.0" }, { id: "NOISE", name: "Noise dose", code: "NOISE", kind: "noise" }]; persist(); }, TODAY);
+  for (const k of ["airborne_personal", "noise_personal", "airborne_personal", "airborne_personal", "noise_personal"]) { await page.evaluate(k => addTrain("e1", k), k); await sleep(250); }
+  await page.evaluate(() => { const ts = trainsOf("e1"); const air = ts.filter(t => !isNoise(t)), nz = ts.filter(isNoise);
+    air.forEach((t, i) => Object.assign(t, { contaminantId: "INH", pumpSerial: "P10" + i, headId: "IESS0" + i, mediaId: "C00" + i, startFlow: "2.0" })); nz.forEach((t, i) => { t.dosimeterSerial = "150406" + i; });
+    const P = { first: "James", last: "Allen", occupation: "Sample preparation operator" };
+    Object.assign(air[0], { personTag: "ptJA", person: Object.assign({}, P) }); Object.assign(nz[0], { personTag: "ptJA", person: Object.assign({}, P) });
+    saveQuiet(); openEvent("e1"); });
+  await sleep(500);
+  await page.evaluate(() => document.getElementById("qsCard").scrollIntoView({ block: "start" })); await sleep(200);
+  await page.screenshot({ path: `${OUT}/mockup-3e-${vp}.png` });
+  await page.screenshot({ path: `${OUT}/mockup-3e-${vp}-full.png`, fullPage: true });
+  await ctx.close();
+}
+await browser.close(); server.close();

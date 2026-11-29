@@ -203,6 +203,7 @@ async function run(vp) {
   check(`[${vp}] gate: START on a prepped sample is blocked`, !u1.startAt && u1.status === "prepped", JSON.stringify({ s: u1.status, a: u1.startAt }));
   await shot(g, "07-min-version-start-blocked");
   await g.evaluate(() => openTrain("u2")); await sleep(400);
+  await g.evaluate(() => { const b = document.getElementById("btnStop"); if (b) b.scrollIntoView({ block: "center" }); });   /* v48.20: STOP now sits at the top (Worker card); keep it clear of the sticky header */
   if (await g.$("#btnStop")) await g.click("#btnStop"); await g19ok(g); await sleep(900);
   for (let i = 0; i < 4; i++) {   /* answer the STOP dialogs a tech would see (Chromebook laptop reminder, flow deviation) */
     const clicked = await g.evaluate(() => { const no = document.getElementById("v488No"); if (no) { no.click(); return "v488No"; }

@@ -13597,6 +13597,11 @@ function fixOpen(ts) {
 
 
 <script>
+/* v48.20 linked START hook (John t859u, Sarah 29 Nov 2026): registered before the v48.19 START checks so "Also start …" is asked first.
+   The logic lives in the v48.20 quick start block (window.v4820LinkedStart). */
+window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "function") window.v4820LinkedStart(e); }, true);
+</script>
+<script>
 /* ===== v48.19: lock-down guards (open item 3; John's decisions 23 Nov and 27 Nov 2026 AWST). Supersedes draft PR #15. =====
    1. START / STOP / Start all on a laptop or Chromebook (not a phone): a warning the user confirms first (Cancel or carry on).
       It still flags the sample "needs office approval" (f). The v48.3 after-press reminder is not shown twice.
@@ -13668,7 +13673,9 @@ function fixOpen(ts) {
   const nowMs = () => (typeof window.__g19Now === "number" ? window.__g19Now : Date.now());   /* __g19Now: test hook for the switch dates only */
   function perthDay(m) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: SWITCH_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(m)); } catch (e) { return new Date(m).toISOString().slice(0, 10); } }
   function from(day) { return perthDay(nowMs()) >= day; }
-  const calBlocks = () => from(NOISE_CAL_BLOCK_FROM), lateBlocks = () => from(LATE_COMMENT_BLOCK_FROM);
+  /* v48.19.1 / v48.20 (John t857u, 29 Nov 2026: "remove the 1st of December calibration check requirement. Let Sarah finish this job."):
+     a missing start-of-day noise calibration never blocks START. It stays a reminder (warning + confirm, audited). */
+  const calBlocks = () => false, lateBlocks = () => from(LATE_COMMENT_BLOCK_FROM);
 
   /* ---------- modal ---------- */
   function ask(id, title, body, yes, no, opts) {
@@ -13740,7 +13747,7 @@ function fixOpen(ts) {
     if (!calOk(t) && !document.getElementById("g19CalGate")) {
       row.insertAdjacentHTML("afterend", calBlocks()
         ? `<p class="help g19-warn" id="g19CalGate" data-mode="block">START is locked until today's start-of-day field calibration (${e9(calDayText(t))}) is recorded: calibrator level and meter reading. <button type="button" class="linkish" id="g19CalGo">Go to Calibration</button></p>`
-        : `<p class="help g19-warn" id="g19CalGate" data-mode="warn">⚠ No start-of-day field calibration for ${e9(calDayText(t))}. From ${NOISE_CAL_BLOCK_LABEL}, a dose badge without a pre-start calibration won't be able to start. <button type="button" class="linkish" id="g19CalGo">Go to Calibration</button></p>`);
+        : `<p class="help g19-warn" id="g19CalGate" data-mode="warn">⚠ No start-of-day field calibration for ${e9(calDayText(t))}. Record it when you can (dose badge: level + CAL OK). <button type="button" class="linkish" id="g19CalGo">Go to Calibration</button></p>`);
       const go = document.getElementById("g19CalGo"); if (go) go.onclick = () => { const c = document.getElementById("nzCal"); if (c) { c.scrollIntoView({ behavior: "smooth", block: "center" }); const i = c.querySelector("input"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300); } };
     } else if (calOk(t) && calDrift(t).length && !document.getElementById("g19CalDrift")) {
       row.insertAdjacentHTML("afterend", `<p class="help g19-warn" id="g19CalDrift">⚠ ${e9(calDrift(t).join(". "))}. START will ask you to confirm.</p>`);
@@ -13785,8 +13792,8 @@ function fixOpen(ts) {
       const nocal = calBlocks() ? [] : list.filter(x => noise(x) && !calOk(x));
       if (nocal.length) checks.push(async () => {
         const ok = await ask("nocal", "No pre-start calibration", `<p class="help" id="g19NoCalQ">${e9(nocal.map(dno).join(", "))}: no start-of-day field calibration recorded for ${e9(calDayText(nocal[0]))}.</p>
-          <p class="help"><strong>From ${NOISE_CAL_BLOCK_LABEL}, a dose badge without a pre-start calibration won't be able to start.</strong> Record the calibrator level and meter reading now if you can.</p>`, "Start anyway", "Record calibration");
-        if (ok) nocal.forEach(x => note(x, "START with no start-of-day calibration — confirmed", "warning until " + NOISE_CAL_BLOCK_LABEL + " · " + dev(), { g19nocal: true }));
+          <p class="help">Record the calibration now if you can (dose badge: calibration level + CAL OK; sound level meter: level + reading). You can still start.</p>`, "Start anyway", "Record calibration");
+        if (ok) nocal.forEach(x => note(x, "START with no start-of-day calibration — confirmed", "reminder only (not required) · " + dev(), { g19nocal: true }));
         else setTimeout(() => { const go = document.getElementById("g19CalGo"); if (go) go.click(); }, 50);
         return ok;
       });
@@ -14433,7 +14440,7 @@ function fixOpen(ts) {
     const grid = anchor && anchor.closest(".grid2");
     if (!grid || !grid.parentElement) return;
     const card = document.createElement("div"); card.id = "v4820Who"; card.className = "v4820-who";
-    card.innerHTML = '<div class="v4820-h">Worker</div><p class="help">Needed to START: first name and occupation. Everything else can be filled in later.</p>';
+    card.innerHTML = '<div class="v4820-h">Worker</div><p class="help">Needed to START: first name and occupation. Everything else (last name, DOB, roster…) can be filled in later.</p>';
     const parts = [];
     parts.push(wrapOf("first"));
     const srs = document.getElementById("occSearch");
@@ -14445,19 +14452,235 @@ function fixOpen(ts) {
       if (par) w.appendChild(par);
       parts.push(w);
     } else parts.push(wrapOf("occupation"));
-    parts.push(wrapOf("last"));
+    /* v48.20 (Sarah 29 Nov, John t849u/t858u): START sits right under first name + occupation, so a prepped sample starts without scrolling.
+       The START/STOP row is moved (not copied), with the "Start all on this person" button and the calibration reminder that follow it. */
+    const ss = document.querySelector("#app .startstop");
+    if (ss) {
+      const box = document.createElement("div"); box.id = "v4820StartBox"; box.className = "v4820-startbox";
+      const tail = []; let n = ss.nextElementSibling;
+      while (n && (n.id === "btnStartAll" || /^g19Cal/.test(n.id || "") || n.id === "preStart")) { tail.push(n); n = n.nextElementSibling; }
+      box.appendChild(ss); tail.forEach(x => box.appendChild(x));
+      parts.push(box);
+    }
+    const lastW = wrapOf("last"); if (lastW) { lastW.classList.add("v4820-optional"); parts.push(lastW); }
     parts.filter(Boolean).forEach(x => card.appendChild(x));
     const later = document.getElementById("modeFields");
     if (later && !document.getElementById("v4820Later")) { const h = document.createElement("p"); h.id = "v4820Later"; h.className = "help v4820-later"; h.textContent = "Fill in later (not needed to start): sex, date of birth, company, hours, days on / off, location."; later.insertBefore(h, later.firstChild); }
-    grid.parentElement.insertBefore(card, grid);
+    const head = document.querySelector("#app h2.brand-type"), headRow = head && head.closest(".row");
+    if (headRow && headRow.parentElement) headRow.insertAdjacentElement("afterend", card);   /* right after the sample number */
+    else grid.parentElement.insertBefore(card, grid);
   }
   const _render = render;
   render = function () { const r = _render.apply(this, arguments); try { place(); } catch (e) { console.warn("v48.20 worker card", e); } return r; };
   window.render = render;
   const st = document.createElement("style");
-  st.textContent = ".v4820-who{border:1px solid #F7931E;border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:rgba(247,147,30,.06)}.v4820-h{font-weight:800;font-size:16px;margin-bottom:2px}.v4820-who .help{margin:0 0 6px}.v4820-later{margin-top:4px}";
+  st.textContent = ".v4820-who{border:1px solid #F7931E;border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:rgba(247,147,30,.06)}.v4820-h{font-weight:800;font-size:16px;margin-bottom:2px}.v4820-who .help{margin:0 0 6px}.v4820-later{margin-top:4px}.v4820-startbox{margin:10px 0 4px}.v4820-startbox .startstop{margin:0}.v4820-optional label::after{content:' (optional)';font-weight:400;opacity:.75}";
   document.head.appendChild(st);
   window.v4820Worker = { place };
+})();
+</script>
+<script>
+/* ===== v48.20 linked samples + fixed START bar (John t856u (b), t859u, t860u; Sarah 29 Nov 2026 AWST). The event "Quick start" card is HELD (John t874u).
+   (b) Sample screen: a fixed START bar at the bottom whenever the sample can start and the START button is off screen (same as START).
+   Linked START: plain START offers the worker's other prepped, allocated samples ("Also start …", ticked), one tap, same start time.
+   Linked STOP: STOP offers the worker's other running samples ("Also stop …", ticked), one shared end time; end flow / noise results per sample.
+   Allocated while running: "Use the same start time" (ticked), logged as a linked start, not a manual time. ===== */
+(function () {
+  "use strict";
+  const str = v => (v == null ? "" : String(v)).trim();
+  const personType = t => !!t && !isBlank(t) && !isStatic(t) && !(typeof isFibreTrain === "function" && isFibreTrain(t));
+  const voided = t => ["rejected", "fault", "not_used"].includes(t.status);
+  const notStarted = t => t && t.status !== "running" && !t.startAt && !t.endAt && !voided(t) && !(typeof isStoppedTrain === "function" && isStoppedTrain(t));
+  const sibs = t => { try { return (window.v46 && v46.siblings ? v46.siblings(t) : []).filter(notStarted); } catch (e) { return []; } };
+  const label = t => displayNo(t) + " · " + kindLabel(t) + (isNoise(t) ? "" : (contam(t.contaminantId) ? " " + contam(t.contaminantId).code : ""));
+  /* ---- linked START: the plain START offers the worker's other prepped, allocated samples ("Also start …", ticked) ---- */
+  let autoYesUntil = 0; const passUntil = new Map();
+  new MutationObserver(() => {   /* the start-all question was already answered in "Also start" (one tap) */
+    if (Date.now() > autoYesUntil) return;
+    const q = document.querySelector(".v46-modal .v46-q"); if (!q || !/^Start \d+ samples? on this person now\?/.test(q.textContent)) return;
+    const y = document.getElementById("v46Yes"); if (y) { autoYesUntil = 0; y.click(); }
+  }).observe(document.body, { childList: true, subtree: true });
+  function readySibs(t) { return sibs(t).filter(x => !startGaps(x).length); }
+  /* start t plus the chosen linked samples. All of them (the usual case) = the existing "Start all on this person" path, so the
+     v48.19 checks run for every sample. Only some = t through START, the chosen ones get the same start time (audited). */
+  function startWith(t, chosen) {
+    const ready = readySibs(t);
+    passUntil.set(t.id, Date.now() + 60000);
+    const allBtn = document.getElementById("btnStartAll");
+    if (chosen.length && chosen.length === ready.length && allBtn) {
+      autoYesUntil = Date.now() + 60000; allBtn.click(); return;
+    }
+    const skipped = ready.filter(x => !chosen.includes(x));
+    if (skipped.length) audit(t, "START: linked samples not started", skipped.map(displayNo).join(", ") + " (unticked)");
+    if (skipped.length) { const u = Date.now() + 120000; const iv0 = setInterval(() => { if (Date.now() > u) return clearInterval(iv0); if (t.startAt) { clearInterval(iv0); markAsked(skipped.map(x => x.id), t.startAt); } }, 100); }   /* unticked: not asked again for this start */
+    const b = document.getElementById("btnStart"); if (b) b.click();
+    if (!chosen.length) return;
+    const until = Date.now() + 60000;
+    const iv = setInterval(() => {
+      if (Date.now() > until) return clearInterval(iv);
+      if (!t.startAt || document.querySelector(".g19-modal")) return;
+      clearInterval(iv);
+      chosen.filter(notStarted).forEach(x => { x.startAt = t.startAt; x.status = "running"; audit(x, "START pressed", "started with " + displayNo(t) + " (same worker, Also start)"); if (t.startLoc) { x.startLoc = t.startLoc; audit(x, "Start location", "same as " + displayNo(t)); } });
+      save();
+    }, 200);
+  }
+  function askAlso(t, ready) {
+    const who = str(t.person && t.person.first) || "this worker";
+    const w = document.createElement("div"); w.className = "v46-modal v4820-modal";
+    w.innerHTML = `<div class="v46-dialog" role="dialog" aria-modal="true"><p class="v46-q" id="v4820AlsoQ">Start ${esc(who)}'s other sample${ready.length === 1 ? "" : "s"} too?</p>
+      ${ready.map(x => `<label class="v46-pick"><input type="checkbox" data-also="${x.id}" checked> Also start ${esc(label(x))}${isNoise(x) && x.dosimeterSerial ? " · dosimeter " + esc(x.dosimeterSerial) : ""}</label>`).join("")}
+      <p class="help">Same start time for all of them. Untick one to start it later.</p>
+      <div class="row" style="gap:10px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn ghost" id="v4820AlsoNo">Cancel</button><button type="button" class="btn orange" id="v4820AlsoYes">START ${ready.length + 1}</button></div></div>`;
+    document.body.appendChild(w);
+    const yes = w.querySelector("#v4820AlsoYes");
+    const picked = () => [...w.querySelectorAll("[data-also]")].filter(c => c.checked).map(c => ready.find(x => x.id === c.dataset.also)).filter(Boolean);
+    w.addEventListener("change", () => { const n = picked().length; yes.textContent = n ? "START " + (n + 1) : "START this one only"; });
+    w.querySelector("#v4820AlsoNo").onclick = () => w.remove();
+    yes.onclick = () => { const c = picked(); w.remove(); startWith(t, c); };
+  }
+  window.v4820LinkedStart = function (e) {
+    const b = e.target && e.target.closest && e.target.closest("#btnStart"); if (!b || b.disabled) return;
+    const t = curT(); if (!t || !personType(t) || !notStarted(t)) return;
+    if (Date.now() < (passUntil.get(t.id) || 0)) return;
+    try { collectTrain(t); } catch (e2) {}
+    if (startGaps(t).length) return;   /* the normal START handler lists what is missing */
+    const ready = readySibs(t); if (!ready.length) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (document.querySelector(".v4820-modal")) return;
+    askAlso(t, ready);
+  };
+  window.v4820StartWith = startWith;
+
+  /* ---- linked STOP (John t860u): STOP offers the worker's other running samples ("Also stop …", ticked), one shared end time.
+     The pressed sample goes through the normal STOP (all checks); the others get the same end time, audited. End flow (airborne)
+     and LAeq / LCpeak / hearing protection (noise) are still entered on each sample. ---- */
+  const hhmmss = iso => { try { return new Date(iso).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Australia/Perth" }); } catch (e) { return fmtTime(iso); } };
+  const running = x => x && x.status === "running" && x.startAt && !x.endAt;
+  function runSibs(t) { try { return (window.v46 && v46.siblings ? v46.siblings(t) : []).filter(running); } catch (e) { return []; } }
+  function stillToEnter(x) {
+    if (isNoise(x)) { const N = window.ENVSS_NOISE; const g = N && N.stopGaps ? N.stopGaps(x) : []; return g.concat(N && N.needsHpdAtStop && N.needsHpdAtStop(x) ? ["hearing protection"] : []); }
+    return isBlank(x) || isPassive(x) ? [] : (x.endFlow ? [] : ["end flow"]);
+  }
+  function stopWith(t, chosen) {
+    passUntil.set("stop:" + t.id, Date.now() + 60000);
+    const others = runSibs(t).filter(x => !chosen.includes(x));
+    if (others.length) audit(t, "STOP: linked samples left running", others.map(displayNo).join(", ") + " (unticked)");
+    const b = document.getElementById("btnStop"); if (b) b.click();
+    if (!chosen.length) return;
+    const until = Date.now() + 120000;
+    const iv = setInterval(() => {
+      if (Date.now() > until) return clearInterval(iv);
+      if (!t.endAt || t.status === "running" || document.querySelector(".g19-modal, .cg-modal, #v488Modal, .v483-modal")) return;
+      clearInterval(iv);
+      chosen.filter(running).forEach(x => { x.endAt = t.endAt; x.status = "ended"; audit(x, "STOP pressed", "stopped with " + displayNo(t) + " (same worker, Also stop) · shared end time " + hhmmss(t.endAt) + " AWST");
+        if (t.endLoc) { x.endLoc = t.endLoc; audit(x, "Stop location", "same as " + displayNo(t)); } });
+      save();
+      const todo = chosen.map(x => ({ x, g: stillToEnter(x) })).filter(o => o.g.length);
+      if (todo.length) {
+        const w = document.createElement("div"); w.className = "v46-modal v4820-modal";
+        w.innerHTML = `<div class="v46-dialog" role="dialog" aria-modal="true"><p class="v46-q" id="v4820StopTodo">Stopped together at ${esc(hhmmss(t.endAt))}</p>
+          ${todo.map(o => `<p class="help">${esc(displayNo(o.x))}: still to enter ${esc(o.g.join(", "))}. <button type="button" class="linkish" data-open-s="${o.x.id}">Open ${esc(displayNo(o.x))}</button></p>`).join("")}
+          <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn green" id="v4820StopOk">OK</button></div></div>`;
+        document.body.appendChild(w);
+        w.querySelector("#v4820StopOk").onclick = () => w.remove();
+        w.querySelectorAll("[data-open-s]").forEach(b2 => { b2.onclick = () => { w.remove(); openTrain(b2.dataset.openS); }; });
+      }
+    }, 200);
+  }
+  function askAlsoStop(t, list) {
+    const who = str(t.person && t.person.first) || "this worker";
+    const w = document.createElement("div"); w.className = "v46-modal v4820-modal";
+    w.innerHTML = `<div class="v46-dialog" role="dialog" aria-modal="true"><p class="v46-q" id="v4820AlsoStopQ">Stop ${esc(who)}'s other sample${list.length === 1 ? "" : "s"} too?</p>
+      ${list.map(x => `<label class="v46-pick"><input type="checkbox" data-also-stop="${x.id}" checked> Also stop ${esc(label(x))} <span class="muted">(started ${esc(hhmmss(x.startAt))})</span></label>`).join("")}
+      <p class="help">One end time for all of them. End flow and noise results are still entered on each sample.</p>
+      <div class="row" style="gap:10px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn ghost" id="v4820AlsoStopNo">Cancel</button><button type="button" class="btn green" id="v4820AlsoStopYes">STOP ${list.length + 1}</button></div></div>`;
+    document.body.appendChild(w);
+    const yes = w.querySelector("#v4820AlsoStopYes");
+    const picked = () => [...w.querySelectorAll("[data-also-stop]")].filter(c => c.checked).map(c => list.find(x => x.id === c.dataset.alsoStop)).filter(Boolean);
+    w.addEventListener("change", () => { const n = picked().length; yes.textContent = n ? "STOP " + (n + 1) : "STOP this one only"; });
+    w.querySelector("#v4820AlsoStopNo").onclick = () => w.remove();
+    yes.onclick = () => { const c = picked(); w.remove(); stopWith(t, c); };
+  }
+  const _linked = window.v4820LinkedStart;
+  window.v4820LinkedStart = function (e) {
+    const b = e.target && e.target.closest && e.target.closest("#btnStop");
+    if (!b) return _linked(e);
+    if (b.disabled) return;
+    const t = curT(); if (!t || !personType(t) || !running(t)) return;
+    if (Date.now() < (passUntil.get("stop:" + t.id) || 0)) return;
+    const list = runSibs(t); if (!list.length) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (document.querySelector(".v4820-modal")) return;
+    askAlsoStop(t, list);
+  };
+  window.v4820StopWith = stopWith;
+
+  /* ---- linked start after the fact (John t860u): a prepped sample allocated to a worker whose sample is already running
+     is offered that sample's start time ("Use same start time", ticked), logged as a linked start (not a manual time). Asked once
+     per sample + start time on this device. ---- */
+  const ASKED_KEY = "envss-v4820-linkstart-asked";
+  const asked = () => { try { return JSON.parse(localStorage.getItem(ASKED_KEY) || "{}"); } catch (e) { return {}; } };
+  function markAsked(ids, at) { const a = asked(); ids.forEach(id => { a[id] = at; }); try { localStorage.setItem(ASKED_KEY, JSON.stringify(a)); } catch (e) {} }
+  function lateLink() {
+    const t = curT(); if (!t || !personType(t) || document.querySelector(".v4820-modal, .v46-modal, .g19-modal")) return;
+    let group; try { group = [t].concat(v46.siblings(t)); } catch (e) { return; }
+    const src = group.find(x => x === t && running(x)) || group.filter(running).sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)))[0];
+    if (!src) return;
+    const a = asked();
+    const todo = group.filter(x => x !== src && notStarted(x) && !startGaps(x).length && a[x.id] !== src.startAt);
+    if (!todo.length) return;
+    const w = document.createElement("div"); w.className = "v46-modal v4820-modal";
+    w.innerHTML = `<div class="v46-dialog" role="dialog" aria-modal="true"><p class="v46-q" id="v4820LateQ">${esc(displayNo(src))} is already running (started ${esc(hhmmss(src.startAt))})</p>
+      ${todo.map(x => `<label class="v46-pick"><input type="checkbox" data-late="${x.id}" checked> Use the same start time (${esc(hhmmss(src.startAt))}) for ${esc(label(x))}</label>`).join("")}
+      <p class="help">Recorded as a linked start with ${esc(displayNo(src))}, not a manual time. Untick to press START on it yourself later.</p>
+      <div class="row" style="gap:10px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn ghost" id="v4820LateNo">Not now</button><button type="button" class="btn orange" id="v4820LateYes">Use ${esc(hhmmss(src.startAt))}</button></div></div>`;
+    document.body.appendChild(w);
+    const done = () => { markAsked(todo.map(x => x.id), src.startAt); w.remove(); };
+    w.querySelector("#v4820LateNo").onclick = () => { done(); };
+    w.querySelector("#v4820LateYes").onclick = () => {
+      const ids = [...w.querySelectorAll("[data-late]")].filter(c => c.checked).map(c => c.dataset.late);
+      todo.filter(x => ids.includes(x.id) && notStarted(x)).forEach(x => {
+        x.startAt = src.startAt; x.status = "running";
+        audit(x, "START (linked)", "same start time as " + displayNo(src) + " (" + hhmmss(src.startAt) + " AWST) · allocated to the same worker while it was running · linked start, not a manual entry");
+        if (src.startLoc) { x.startLoc = src.startLoc; audit(x, "Start location", "same as " + displayNo(src)); }
+      });
+      done(); save(); render();
+    };
+  }
+  window.v4820LateLink = lateLink;
+
+  /* (b) fixed START bar on the sample screen */
+  const bar = document.createElement("div"); bar.id = "qsBar"; bar.className = "qs-bar"; bar.hidden = true;
+  bar.innerHTML = '<button type="button" class="btn orange lg" id="qsBarStart">START</button>';
+  document.body.appendChild(bar);
+  function curT() { return view.page === "train" ? (db.trains || []).find(x => x.id === view.trainId) : null; }
+  function paintBar() {
+    const t = curT(), st = document.getElementById("btnStart");
+    let show = !!(t && st && !st.disabled && personType(t) && notStarted(t));
+    if (show) show = !startGaps(t).length;   /* the saved sample (autosave on input / leaving a field) */
+    if (show) { const r = st.getBoundingClientRect(); show = r.bottom < 0 || r.top > innerHeight - 140; }
+    if (show) {
+      const nav = document.querySelector("nav.bnav"); const nh = nav && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect().height : 0;
+      bar.style.bottom = (nh + 8) + "px";
+      const n = sibs(t).filter(x => !startGaps(x).length).length;
+      document.getElementById("qsBarStart").textContent = "START " + displayNo(t) + (n ? " (+" + n + " linked)" : "");
+    }
+    bar.hidden = !show;
+  }
+  document.getElementById("qsBarStart").onclick = () => { const b = document.getElementById("btnStart"); if (b) b.click(); setTimeout(paintBar, 50); };   /* same as START: asks "Also start" for linked samples */
+  addEventListener("scroll", paintBar, { passive: true }); addEventListener("resize", paintBar);
+  document.addEventListener("input", () => setTimeout(paintBar, 0)); document.addEventListener("change", () => setTimeout(paintBar, 0));
+
+  const _r = render;
+  render = function () { const r = _r.apply(this, arguments); try { paintBar(); } catch (e) {} if (view.page === "train") setTimeout(() => { try { lateLink(); } catch (e) { console.warn("v48.20 linked start", e); } }, 120); return r; };
+  window.render = render;
+  const st = document.createElement("style");
+  st.textContent = ""
+    + ".qs-bar{position:fixed;left:12px;right:12px;z-index:900;display:flex}.qs-bar[hidden]{display:none}.qs-bar .btn{flex:1;min-height:54px;font-size:20px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}"
+    + "";
+  document.head.appendChild(st);
+  window.v4820Quick = { paintBar };
+  try { if (view.page === "event" || view.page === "train") render(); } catch (e) {}
 })();
 </script>
 <script src="coc-send.js?v=48.20"></script>
