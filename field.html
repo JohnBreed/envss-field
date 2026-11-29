@@ -20,7 +20,7 @@ try { (function () { var q = new URLSearchParams(location.hash.replace(/^#/, "")
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2D3A6A">
-  <title>ENVSS Field v48.19</title>
+  <title>ENVSS Field v48.19.1</title>
 
   <link rel="icon" href="logo.svg">
   <style>
@@ -418,7 +418,7 @@ body.has-fab { padding-bottom: 104px; }
   <header class="app-header">
     <img src="vOSog.png" alt="Environmental Site Services" onerror="this.src='logo.svg'">
     <div class="titles">
-      <h1>ENVSS Field <span class="app-version" id="appVersion">v48.19</span></h1>
+      <h1>ENVSS Field <span class="app-version" id="appVersion">v48.19.1</span></h1>
 
       <p id="whoLabel">Capture</p>
     </div>
@@ -435,15 +435,15 @@ body.has-fab { padding-bottom: 104px; }
     </div>
   </div>
   <div id="app"></div>
-  <script src="config.js?v=48.19"></script>
-  <script src="coc-send-core.js?v=48.19"></script>
+  <script src="config.js?v=48.19.1"></script>
+  <script src="coc-send-core.js?v=48.19.1"></script>
 
   <script src="noise.js"></script>
   <script src="vent.js"></script>   <!-- v48.19 vent (28 Nov 2026 AWST): vent survey measurements on Podio Vent Survey events; see vent.js -->
   <script>
 /* Core script inlined from app.js @ 138a583 (previously loaded via jsDelivr pin). Only change: APP_VERSION 30 -> 31. */
 const KEY = "envss-field-next-v32"; /* live field.html uses "envss-field-v04"; see LEGACY_KEY */
-const APP_VERSION = "48.19"; /* 2026-11-27 (AWST): v48.19 = v48.18 + lock-down guards (laptop START/STOP warning + office approval, 14 h STOP warning, head/cowl already running, company suggestions, noise calibration warning (blocks from 1 Dec 2026) + drift warning, reason to change a stopped sample after a 5 min grace, late manual start comment (required from 4 Dec 2026), missing-location notice, rotameter pick-list, company "Did you mean", name / company capitalisation, sample deep links, sync counter fix for deleted samples). v48.18 = v48.17 + same-device save clash fix (stale-pull guard, own-save memory, list-union merge) + second tab read-only + quieter same-device merge audits; auto-update never reloads while a save is in flight. 2026-11-27 (AWST): v48.17 = v48.16 + photo Drive-status badge "Photo saved to device. Drive upload pending" (was "Waiting for Drive"; "In Drive" unchanged), wrapping under the thumbnail. 2026-11-27 (AWST): v48.16 = v48.15 + safe auto-update (new worker waits and is switched in with a reload only when nothing is being edited or uploaded; "Updated to v48.16" toast) and a minimum version from app_settings.min_field_app_version (below it, online: forced update, new work blocked until it applies; fails open). 2026-11-27 (AWST): v48.15 = v48.14 + plain "Checked Podio … · last Podio change …" status (sync check time from v_field_podio_sync). 2026-11-26 (AWST): v48.14 = v48.13 + auto-create hygiene field events from Podio HYG events (item 11, PR #16; was numbered 48.7 in the draft). 2026-11-26 (AWST): v48.13 = v48.12 + technician electronic sign-off from the signed-in Google account (only the person tested signs on the phone), a How to link on fit-test events (help/fit-test.html: video + step guide), one Drive copy per fit-test PDF/zip (was queued twice, second copy named _2), fit testing as a standalone event type (no linked hygiene event picker; old parentEventId values are ignored), Drive folder {job}_Field-App/Fit-Tests, and an offline on-device OCR fallback (Tesseract.js 5.1.1, cached in Cache Storage after one online load; Vision re-reads it when back online only if no field was edited). 2026-11-25 (AWST): v48.12 = v48.11 + a closer TSI PortaCount PDF layout (right-aligned labels, signature lines, no boxes) and a slim branded header (ENVSS logo, clickable https://envss.com.au and mailto:admin@envss.com.au). 2026-11-25 (AWST): v48.11 = v48.10 + TSI-layout OCR (multi-column, taskbar clip, validated exercises, silent US dates) and a TSI-style signed/unsigned PDF with no photo page. 2026-11-25 (AWST): v48.10 = v48.9 + Vision box-based fit-test OCR and IndexedDB photo/PDF storage (no data URLs in localStorage or envss_fit_reports). 2026-11-25 (AWST): v48.9 = v48.8 + respirator fit testing (type fit, {job}-FIT-{seq}, photo OCR, signatures, A4 PDF, Drive Fit Test folder). 2026-11-25 (AWST): v48.8 = v48.7 + start flow pre-fills end flow on airborne (hygiene + AFM) samples, and STOP asks “Was there a deviation from the initial flow rate?” (No = end flow equals start, or enter a different end flow; audit records the choice; existing tolerance warnings stay). This supersedes draft PR #15 guard (a) (end flow locked until STOP; warn if end equals start). 2026-11-25: v48.7 = v48.6 + Linked Sample A, B, … (link personal samples at prep with no name; confirm before a name / DOB / sex / company / occupation / SEG / respirator answer fills the rest of the group; person fields never fill started samples, respirator answers do after the confirm; never rejected / fault samples or another person). 2026-11-23: v48.6 = v48.5 + project list Layout A (grouped by when work is happening, one card per job, Site Works Attended by on hygiene events and Sample Submitted by on AFM samples). Drafts #14–#17 still titled v48.6/v48.7 will be renumbered later. v48.5 = v48.4 + AFM pull of every event at Podio Report not sent (and a read-only project stub when that job is missing from envss_projects). v48.4 = v48.3 + next / previous arrows. v48.3 = time capture lock, COC / Mark complete gate, not used / void. v48.2 = AFM field-app + read-only Podio pull. */
+const APP_VERSION = "48.19.1"; /* 2026-11-29 (AWST): v48.19.1 hotfix (John t857u) = v48.19 + storage fix ("Device storage is full": quick copy trims synced audit trails, full copy in IndexedDB, 70% early warning, old v04 copy moved to IndexedDB) + dose-badge calibration = level (94.0) + CAL OK tickbox + the 1 Dec 2026 start-of-day noise calibration block removed (reminder only).  2026-11-27 (AWST): v48.19 = v48.18 + lock-down guards (laptop START/STOP warning + office approval, 14 h STOP warning, head/cowl already running, company suggestions, noise calibration warning (blocks from 1 Dec 2026) + drift warning, reason to change a stopped sample after a 5 min grace, late manual start comment (required from 4 Dec 2026), missing-location notice, rotameter pick-list, company "Did you mean", name / company capitalisation, sample deep links, sync counter fix for deleted samples). v48.18 = v48.17 + same-device save clash fix (stale-pull guard, own-save memory, list-union merge) + second tab read-only + quieter same-device merge audits; auto-update never reloads while a save is in flight. 2026-11-27 (AWST): v48.17 = v48.16 + photo Drive-status badge "Photo saved to device. Drive upload pending" (was "Waiting for Drive"; "In Drive" unchanged), wrapping under the thumbnail. 2026-11-27 (AWST): v48.16 = v48.15 + safe auto-update (new worker waits and is switched in with a reload only when nothing is being edited or uploaded; "Updated to v48.16" toast) and a minimum version from app_settings.min_field_app_version (below it, online: forced update, new work blocked until it applies; fails open). 2026-11-27 (AWST): v48.15 = v48.14 + plain "Checked Podio … · last Podio change …" status (sync check time from v_field_podio_sync). 2026-11-26 (AWST): v48.14 = v48.13 + auto-create hygiene field events from Podio HYG events (item 11, PR #16; was numbered 48.7 in the draft). 2026-11-26 (AWST): v48.13 = v48.12 + technician electronic sign-off from the signed-in Google account (only the person tested signs on the phone), a How to link on fit-test events (help/fit-test.html: video + step guide), one Drive copy per fit-test PDF/zip (was queued twice, second copy named _2), fit testing as a standalone event type (no linked hygiene event picker; old parentEventId values are ignored), Drive folder {job}_Field-App/Fit-Tests, and an offline on-device OCR fallback (Tesseract.js 5.1.1, cached in Cache Storage after one online load; Vision re-reads it when back online only if no field was edited). 2026-11-25 (AWST): v48.12 = v48.11 + a closer TSI PortaCount PDF layout (right-aligned labels, signature lines, no boxes) and a slim branded header (ENVSS logo, clickable https://envss.com.au and mailto:admin@envss.com.au). 2026-11-25 (AWST): v48.11 = v48.10 + TSI-layout OCR (multi-column, taskbar clip, validated exercises, silent US dates) and a TSI-style signed/unsigned PDF with no photo page. 2026-11-25 (AWST): v48.10 = v48.9 + Vision box-based fit-test OCR and IndexedDB photo/PDF storage (no data URLs in localStorage or envss_fit_reports). 2026-11-25 (AWST): v48.9 = v48.8 + respirator fit testing (type fit, {job}-FIT-{seq}, photo OCR, signatures, A4 PDF, Drive Fit Test folder). 2026-11-25 (AWST): v48.8 = v48.7 + start flow pre-fills end flow on airborne (hygiene + AFM) samples, and STOP asks “Was there a deviation from the initial flow rate?” (No = end flow equals start, or enter a different end flow; audit records the choice; existing tolerance warnings stay). This supersedes draft PR #15 guard (a) (end flow locked until STOP; warn if end equals start). 2026-11-25: v48.7 = v48.6 + Linked Sample A, B, … (link personal samples at prep with no name; confirm before a name / DOB / sex / company / occupation / SEG / respirator answer fills the rest of the group; person fields never fill started samples, respirator answers do after the confirm; never rejected / fault samples or another person). 2026-11-23: v48.6 = v48.5 + project list Layout A (grouped by when work is happening, one card per job, Site Works Attended by on hygiene events and Sample Submitted by on AFM samples). Drafts #14–#17 still titled v48.6/v48.7 will be renumbered later. v48.5 = v48.4 + AFM pull of every event at Podio Report not sent (and a read-only project stub when that job is missing from envss_projects). v48.4 = v48.3 + next / previous arrows. v48.3 = time capture lock, COC / Mark complete gate, not used / void. v48.2 = AFM field-app + read-only Podio pull. */
 /* v48.19 (John, 28 Nov 2026 2:35 pm AWST): events come from Podio. Creating one by hand is switched off. Set to true to bring the
    entry points back (☰ > Add event not in Podio, Create event, the fit "New event" type) if Podio fails. Existing hand-made events
    still open, edit, sync and export. Tests can set window.ENVSS_ALLOW_MANUAL_EVENTS = true before load. */
@@ -778,7 +778,7 @@ function safeSetItem(key, value) {
   try { localStorage.setItem(key, value); return true; }
   catch (e) {
     const quota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
-    /* v48.20: the full device copy is also kept in IndexedDB (A14, much larger allowance) and restored on reload,
+    /* v48.19.1: the full device copy is also kept in IndexedDB (A14, much larger allowance) and restored on reload,
        so a full quick-store is not data loss while that copy is healthy (window._envssBackupOk is set by the v46 block). */
     storageWarning = quota
       ? (window._envssBackupOk !== false
@@ -854,7 +854,7 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d0 = baseLoad(JSON.parse(raw));
-      /* v48.20: records whose audit trail was trimmed in this quick copy (the full trail is in Supabase and the IndexedDB copy) */
+      /* v48.19.1: records whose audit trail was trimmed in this quick copy (the full trail is in Supabase and the IndexedDB copy) */
       (Array.isArray(d0._stripped) ? d0._stripped : []).forEach(k => auditStripped.add(String(k)));
       delete d0._stripped;
       return d0;
@@ -886,7 +886,7 @@ function slimFitReport(r) {
   }
   return o;
 }
-/* ===== v48.20 storage fix (John 29 Nov 2026, URGENT: Sarah's phone at Andy Well showed "Device storage is full").
+/* ===== v48.19.1 storage fix (John 29 Nov 2026, URGENT: Sarah's phone at Andy Well showed "Device storage is full").
    Cause: every device keeps the whole team's events + samples in ONE localStorage entry (about 5 MB limit per site in Chrome).
    On 29 Nov Supabase held 5.4 MB of events/samples, 4.7 MB of it audit trails (one event 573 KB, 2,623 audit lines).
    Fix: the quick copy (localStorage) keeps the full record only while it is waiting to sync. A record that is already in
@@ -940,7 +940,7 @@ function storageEarlyWarning() {
 }
 function persist() {
   if (window.envssReadOnly) return false;   /* v48.18: a second tab on this device never writes the device copy */
-  try { if (activityLoaded) scanDirty(); } catch (e) {}   /* v48.20: never trim a record that changed since the last commit */
+  try { if (activityLoaded) scanDirty(); } catch (e) {}   /* v48.19.1: never trim a record that changed since the last commit */
   const referenced = new Set((db.events || []).map(e => e.projectId));
   const projects = (db.projects || []).filter(p => keepProjectLocally(p, referenced));
   const keepIds = new Set(projects.map(p => p.id));
@@ -5556,7 +5556,7 @@ followUpComplete = function (t) {
     } catch (e) { console.warn("[ENVSS] photo queue", e); }
     finally { running = false; await count(); }
   }
-  async function prune(days) {   /* v48.20: storage pressure calls prune(2); only photos already uploaded are ever removed */
+  async function prune(days) {   /* v48.19.1: storage pressure calls prune(2); only photos already uploaded are ever removed */
     try {
       const keep = Number.isFinite(Number(days)) && Number(days) > 0 ? Math.min(Number(days), KEEP_DAYS) : KEEP_DAYS;
       const cut = Date.now() - keep * 864e5;
@@ -10150,10 +10150,10 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     const snap = { savedAt: db._savedAt || nowIso(), db: JSON.parse(JSON.stringify(db)), sync: JSON.parse(JSON.stringify(syncState)), appVersion: APP_VERSION };
     return idbPut("state", snap).then(() => { lastBackupAt = snap.savedAt; backupErr = ""; window._envssBackupOk = true; })
       .catch(e => { backupErr = String(e && e.message || e); window._envssBackupOk = false;
-        /* v48.20: if the IndexedDB copy also fails, the quick-store wording must say changes are at risk */
+        /* v48.19.1: if the IndexedDB copy also fails, the quick-store wording must say changes are at risk */
         if (storageWarning) { storageWarning = "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."; try { paintSyncBar(); } catch (e2) {} } });
   }
-  /* v48.20: tidy stale quick-store entries. The pre-v32 copy (envss-field-v04) is moved into IndexedDB first and only removed
+  /* v48.19.1: tidy stale quick-store entries. The pre-v32 copy (envss-field-v04) is moved into IndexedDB first and only removed
      from localStorage once that write succeeded; cached Podio event lists older than 14 days are dropped (re-read on refresh). */
   let tidyAt = 0;
   window.envssTidyCaches = async function () {
@@ -10199,7 +10199,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
       if (!b || !b.db) return "none";
       const mainAt = db._savedAt || "";
       const mainEmpty = !localStorage.getItem(KEY);
-      /* v48.20: the quick copy trims synced audit trails, so prefer the full IndexedDB copy when it is as new as the quick one */
+      /* v48.19.1: the quick copy trims synced audit trails, so prefer the full IndexedDB copy when it is as new as the quick one */
       const mainSlim = auditStripped.size > 0;
       if (mainEmpty || (b.savedAt && (b.savedAt > mainAt || (mainSlim && b.savedAt >= mainAt)))) {
         const keep = { projects: db.projects };
@@ -10294,7 +10294,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     const row = (await res.json())[0];
     if (!row || !row.payload) return;                                            // new row: nothing to protect
     const server = cleanRec(row.payload);
-    /* v48.20: this record came from a trimmed quick copy: join the full Supabase audit trail back on before anything is sent */
+    /* v48.19.1: this record came from a trimmed quick copy: join the full Supabase audit trail back on before anything is sent */
     const known = syncState.hash[p.coll][p.id];
     if (auditStripped.has(p.coll + ":" + p.id)) {
       rec.audit = unionAudit(rec.audit, server.audit); auditStripped.delete(p.coll + ":" + p.id);
@@ -13211,9 +13211,9 @@ function fixOpen(ts) {
 
   <!-- local review mockups only; not for publish -->
   <script src="work/projlist/review.js"></script>
-  <script src="fit-test.js?v=48.19"></script>
-  <script src="hpd-library.js?v=48.19"></script>
-  <script src="hpd.js?v=48.19"></script>
+  <script src="fit-test.js?v=48.19.1"></script>
+  <script src="hpd-library.js?v=48.19.1"></script>
+  <script src="hpd.js?v=48.19.1"></script>
 <script>
 /* ===== v48.16: safe auto-update + minimum version (John t651u/t652u, 27 Nov 2026 AWST) =====
    1. Checks for a new version when the app opens, when it comes back to the front (visibilitychange / focus, at most once a
@@ -13256,7 +13256,7 @@ function fixOpen(ts) {
         const nc = ev && ev.noiseCal; if (!nc) continue;
         for (const day of Object.keys(nc)) {
           if (!days.has(day)) continue;
-          for (const w of ["start", "end"]) { const c = nc[day] && nc[day][w]; if (c && (!!String(c.ref || "").trim()) !== (!!String(c.reading || "").trim())) return ev.code || ev.id; }
+          for (const w of ["start", "end"]) { const c = nc[day] && nc[day][w]; if (c && (!!String(c.ref || "").trim()) !== (!!String(c.reading || "").trim() || c.calOk === "yes")) return ev.code || ev.id; }   /* CAL OK tick completes a dose-badge entry */
         }
       }
     } catch (e) {}
@@ -13627,7 +13627,7 @@ function fixOpen(ts) {
    Data: new sample keys only (needsOfficeApproval, officeApproval) and audit entries. No schema change, no Supabase change. */
 (function () {
   if (typeof render !== "function") return;
-  const V = "48.19";
+  const V = "48.19.1";
   const STOP_LIMIT_H = 14;              /* hours START -> STOP before the warning */
   const STOP_LIMIT_MODE = "warn";       /* John 23 Nov 2026: "warn" (confirm and continue). Also supports "block" / "off". */
   const STOP_EDIT_GRACE_MIN = 5;        /* minutes after STOP when a stopped sample can still be changed without a reason */
@@ -13664,7 +13664,9 @@ function fixOpen(ts) {
   const nowMs = () => (typeof window.__g19Now === "number" ? window.__g19Now : Date.now());   /* __g19Now: test hook for the switch dates only */
   function perthDay(m) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: SWITCH_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(m)); } catch (e) { return new Date(m).toISOString().slice(0, 10); } }
   function from(day) { return perthDay(nowMs()) >= day; }
-  const calBlocks = () => from(NOISE_CAL_BLOCK_FROM), lateBlocks = () => from(LATE_COMMENT_BLOCK_FROM);
+  /* v48.19.1 (John t857u, 29 Nov 2026: "remove the 1st of December calibration check requirement. Let Sarah finish this job."):
+     a missing start-of-day noise calibration never blocks START. It stays a reminder (warning + confirm, audited). */
+  const calBlocks = () => false, lateBlocks = () => from(LATE_COMMENT_BLOCK_FROM);
 
   /* ---------- modal ---------- */
   function ask(id, title, body, yes, no, opts) {
@@ -13713,7 +13715,7 @@ function fixOpen(ts) {
 
   /* ================= 5. noise calibration ================= */
   function calState(t) { try { return window.ENVSS_NOISE && ENVSS_NOISE.calState ? ENVSS_NOISE.calState(t) : null; } catch (e) { return null; } }
-  function calOk(t) { const cs = calState(t); if (!cs) return true; const s = cs.c && cs.c.start; return !!(s && n9(s.ref) != null && n9(s.reading) != null); }
+  function calOk(t) { const cs = calState(t); if (!cs) return true; const s = cs.c && cs.c.start; return !!(s && n9(s.ref) != null && (n9(s.reading) != null || s.calOk === "yes")); }   /* dose badge = level + CAL OK */
   function calDayText(t) { return String(t.shiftDate || evOf(t).date || "today").slice(0, 10); }
   function calDrift(t) {
     const cs = calState(t); if (!cs) return [];
@@ -13736,7 +13738,7 @@ function fixOpen(ts) {
     if (!calOk(t) && !document.getElementById("g19CalGate")) {
       row.insertAdjacentHTML("afterend", calBlocks()
         ? `<p class="help g19-warn" id="g19CalGate" data-mode="block">START is locked until today's start-of-day field calibration (${e9(calDayText(t))}) is recorded: calibrator level and meter reading. <button type="button" class="linkish" id="g19CalGo">Go to Calibration</button></p>`
-        : `<p class="help g19-warn" id="g19CalGate" data-mode="warn">⚠ No start-of-day field calibration for ${e9(calDayText(t))}. From ${NOISE_CAL_BLOCK_LABEL}, a dose badge without a pre-start calibration won't be able to start. <button type="button" class="linkish" id="g19CalGo">Go to Calibration</button></p>`);
+        : `<p class="help g19-warn" id="g19CalGate" data-mode="warn">⚠ No start-of-day field calibration for ${e9(calDayText(t))}. Record it when you can (dose badge: level + CAL OK). <button type="button" class="linkish" id="g19CalGo">Go to Calibration</button></p>`);
       const go = document.getElementById("g19CalGo"); if (go) go.onclick = () => { const c = document.getElementById("nzCal"); if (c) { c.scrollIntoView({ behavior: "smooth", block: "center" }); const i = c.querySelector("input"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300); } };
     } else if (calOk(t) && calDrift(t).length && !document.getElementById("g19CalDrift")) {
       row.insertAdjacentHTML("afterend", `<p class="help g19-warn" id="g19CalDrift">⚠ ${e9(calDrift(t).join(". "))}. START will ask you to confirm.</p>`);
@@ -13781,8 +13783,8 @@ function fixOpen(ts) {
       const nocal = calBlocks() ? [] : list.filter(x => noise(x) && !calOk(x));
       if (nocal.length) checks.push(async () => {
         const ok = await ask("nocal", "No pre-start calibration", `<p class="help" id="g19NoCalQ">${e9(nocal.map(dno).join(", "))}: no start-of-day field calibration recorded for ${e9(calDayText(nocal[0]))}.</p>
-          <p class="help"><strong>From ${NOISE_CAL_BLOCK_LABEL}, a dose badge without a pre-start calibration won't be able to start.</strong> Record the calibrator level and meter reading now if you can.</p>`, "Start anyway", "Record calibration");
-        if (ok) nocal.forEach(x => note(x, "START with no start-of-day calibration — confirmed", "warning until " + NOISE_CAL_BLOCK_LABEL + " · " + dev(), { g19nocal: true }));
+          <p class="help">Record the calibration now if you can (dose badge: calibration level + CAL OK; sound level meter: level + reading). You can still start.</p>`, "Start anyway", "Record calibration");
+        if (ok) nocal.forEach(x => note(x, "START with no start-of-day calibration — confirmed", "reminder only (not required) · " + dev(), { g19nocal: true }));
         else setTimeout(() => { const go = document.getElementById("g19CalGo"); if (go) go.click(); }, 50);
         return ok;
       });
@@ -14411,7 +14413,7 @@ function fixOpen(ts) {
   window.v4819c = { stopNeeds, askNoiseResults };
 })();
 </script>
-<script src="coc-send.js?v=48.19"></script>
+<script src="coc-send.js?v=48.19.1"></script>
 
 </body>
 </html>

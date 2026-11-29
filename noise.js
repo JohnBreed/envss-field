@@ -29,7 +29,7 @@
      Spectrum Table prompt (REQ-012/015/033). Existing stored values are left intact. */
 (function (g) {
   "use strict";
-  const NOISE_VERSION = "48.19";
+  const NOISE_VERSION = "48.19.1";
   const C = () => g.envssCore || {};
   const esc = s => (C().esc || g.esc)(s);
 
@@ -176,6 +176,8 @@
   }
 
   /* ----- checks (A2, A6, A8, A15) ----- */
+  /* v48.19.1: one calibration entry is complete with a level and either a numeric meter reading (sound level meter) or CAL OK ticked (dose badge) */
+  function calEntryOk(x) { return !!(x && num(x.ref) != null && (num(x.reading) != null || x.calOk === "yes")); }
   function calState(t) {
     const c = (evOf(t).noiseCal || {})[dayOf(t)] || {};
     const dev = x => (x && num(x.reading) != null && num(x.ref) != null) ? +(num(x.reading) - num(x.ref)).toFixed(2) : null;
@@ -351,7 +353,18 @@
     const ev = evOf(t), day = dayOf(t), cs = calState(t), c = cs.c;
     const row = (which, label) => {
       const x = c[which] || {};
+      /* v48.19.1 (John t849u/t857u, Ben's 24 Nov photos): a B&K Type 4448 dose badge shows "CALIBRATE ? OK 94.0 dB" then "CAL OK 94.0 dB".
+       It shows the calibration level and CAL OK, never a separate measured reading. So for dose badges: calibrator level + a CAL OK tickbox;
+       the meter reading box is only for a sound level meter (or a unit that does show a reading, kept as an optional box). */
+    if (!isSlm(t)) {
       return `<div class="nz-cal-row"><strong>${label}</strong>
+        <div class="nz-grid3"><div><label>Calibration level on screen (dB)</label><input data-nz-cal="${which}.ref" value="${esc2(x.ref || "")}" inputmode="decimal" placeholder="94.0"></div>
+        <div><label class="check-row nz-calok"><input type="checkbox" data-nz-cal="${which}.calOk" ${x.calOk === "yes" ? "checked" : ""}> Dosimeter showed CAL OK</label></div>
+        <div><label>Time</label><input value="${x.at ? esc2(new Date(x.at).toLocaleTimeString("en-AU", { timeZone: "Australia/Perth", hour: "2-digit", minute: "2-digit" }) + " AWST") : ""}" readonly placeholder="set when saved"></div></div>
+        ${x.reading ? `<p class="help">Reading recorded earlier: ${esc2(x.reading)} dB</p>` : ""}
+        ${x.by ? `<p class="help">${esc2(x.by)}</p>` : ""}</div>`;
+    }
+    return `<div class="nz-cal-row"><strong>${label}</strong>
         <div class="nz-grid3"><div><label>Calibrator level (dB)</label><input data-nz-cal="${which}.ref" value="${esc2(x.ref || "")}" inputmode="decimal" placeholder="94.0 / 114.0"></div>
         <div><label>Meter reading (dB)</label><input data-nz-cal="${which}.reading" value="${esc2(x.reading || "")}" inputmode="decimal" placeholder="e.g. 93.9"></div>
         <div><label>Time</label><input value="${x.at ? esc2(new Date(x.at).toLocaleTimeString("en-AU", { timeZone: "Australia/Perth", hour: "2-digit", minute: "2-digit" }) + " AWST") : ""}" readonly placeholder="set when saved"></div></div>
@@ -457,9 +470,12 @@
     } else if (el.dataset.nzCal) {
       const [which, key] = el.dataset.nzCal.split(".");
       const ev = evOf(t); const c = calDay(ev, dayOf(t)); c[which] = c[which] || {};
-      c[which][key] = el.value.trim();
+      const isBox = el.type === "checkbox";
+      if (isBox && e.type !== "change") return;
+      c[which][key] = isBox ? (el.checked ? "yes" : "") : el.value.trim();
+      if (isBox && el.checked && !String(c[which].ref || "").trim()) c[which].ref = "94.0";   /* the 4448 calibrates at 94.0 dB */
       if (e.type === "change") { c[which].at = c[which].at || new Date().toISOString(); c[which].by = C().who(); c[which].login = login(); c[which].device = device(); c[which].gps = gpsText(gps);
-        note(t, (which === "start" ? "Start" : "End") + "-of-day calibration (" + dayOf(t) + ")", (key === "ref" ? "calibrator level " : "meter reading ") + el.value.trim() + " dB"); }
+        note(t, (which === "start" ? "Start" : "End") + "-of-day calibration (" + dayOf(t) + ")", isBox ? (el.checked ? "dosimeter showed CAL OK at " + c[which].ref + " dB" : "CAL OK tick removed") : (key === "ref" ? "calibrator level " : "meter reading ") + el.value.trim() + " dB"); }
     } else if (el.dataset.nzHpd) {
       const [i, key] = el.dataset.nzHpd.split("."); n.hpdAtt[+i] = n.hpdAtt[+i] || {}; n.hpdAtt[+i][key] = el.value;
     } else return;
@@ -883,6 +899,6 @@
   if (document.readyState === "complete") setTimeout(installLate, 0); else g.addEventListener("load", installLate);
 
   g.ENVSS_NOISE = { version: NOISE_VERSION, loaded: true, rejects, startGaps, equipHtml, hpdFields, installTrainLayer, stopGaps, needsHpdAtStop, setStopValues,
-    flags, parseScreen, calState, duplicates, extraItems, device,
+    flags, parseScreen, calState, calEntryOk, duplicates, extraItems, device,
     addMeasurement, isNoiseEvent, nextEnvssNo, usedValues, optionOf };
 })(window);

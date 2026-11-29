@@ -95,7 +95,7 @@ const flows = (page, id) => page.evaluate(i => {
 async function run(vp) {
   const shot = (page, n, full = false) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`), fullPage: full });
   const page = await boot(vp);
-  check(`[${vp}] app is v48.19 (suite still covers v48.8 end-flow behaviour)`, await page.evaluate(() => APP_VERSION === "48.19" && document.getElementById("appVersion").textContent === "v48.19" && document.title === "ENVSS Field v48.19" && !!window.v488));
+  check(`[${vp}] app is v48.19.1 (suite still covers v48.8 end-flow behaviour)`, await page.evaluate(() => APP_VERSION === "48.19.1" && document.getElementById("appVersion").textContent === "v48.19.1" && document.title === "ENVSS Field v48.19.1" && !!window.v488));
 
   /* 1. typing start flow pre-fills empty end flow */
   await open(page, "h1");
