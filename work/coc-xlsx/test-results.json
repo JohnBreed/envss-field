@@ -1,0 +1,167 @@
+{
+ "when": "2026-11-30T13:13:25.539Z",
+ "out": "/tmp/t22/cocx",
+ "fails": 0,
+ "results": [
+  {
+   "name": "sheetPr reordered",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "font children in schema order",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "font with unknown child left alone",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "editAs removed from oneCellAnchor only",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "print area absolute, print titles untouched",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after: tidy step ran",
+   "ok": true,
+   "info": "ok"
+  },
+  {
+   "name": "after: zip signature",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after: unzip -t",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after: content types",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after: no control characters in XML",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after: sheetPr order",
+   "ok": true,
+   "info": "<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>"
+  },
+  {
+   "name": "after: openpyxl load + logo read",
+   "ok": true,
+   "info": "images 1"
+  },
+  {
+   "name": "after: LibreOffice converts",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after: Open XML SDK validator (Office 2010 + 2019) clean",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "no-JSZip fallback: tidy skipped, file still made",
+   "ok": true,
+   "info": "skipped"
+  },
+  {
+   "name": "after-nojszip: zip signature",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after-nojszip: unzip -t",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after-nojszip: content types",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after-nojszip: no control characters in XML",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after-nojszip: sheetPr order",
+   "ok": true,
+   "info": "<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>"
+  },
+  {
+   "name": "after-nojszip: openpyxl load (logo dropped: editAs on oneCellAnchor)",
+   "ok": true,
+   "info": "images 0"
+  },
+  {
+   "name": "after-nojszip: LibreOffice converts",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "after-nojszip: Open XML SDK validator still flags font order / editAs (JSZip missing)",
+   "ok": true,
+   "info": "errors 18/18"
+  },
+  {
+   "name": "before: zip signature",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: unzip -t",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: content types",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: no control characters in XML",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: sheetPr out of order (bug reproduced)",
+   "ok": true,
+   "info": "<sheetPr><pageSetUpPr fitToPage=\"1\"/><outlinePr summaryBelow=\"1\" summaryRight=\"1\"/></sheetPr>"
+  },
+  {
+   "name": "before: openpyxl load (logo dropped: editAs on oneCellAnchor)",
+   "ok": true,
+   "info": "images 0"
+  },
+  {
+   "name": "before: LibreOffice converts",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: Open XML SDK validator flags the bug",
+   "ok": true,
+   "info": "errors 19/19"
+  },
+  {
+   "name": "before vs after: same cells, styles, merges, widths, heights, print setup (logo now readable)",
+   "ok": true,
+   "info": "images differs: 0 | 1 | DIFF 587 cells, 60 merges"
+  }
+ ]
+}

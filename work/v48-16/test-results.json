@@ -1,6 +1,6 @@
 [
  {
-  "name": "sw-field.js is v48.20 with cache envss-field-v48-20",
+  "name": "sw-field.js is v48.22 with cache envss-field-v48-22",
   "ok": true,
   "detail": ""
  },
@@ -35,9 +35,9 @@
   "detail": ""
  },
  {
-  "name": "[chromebook] old deploy: app is v48.20 and the v48.20 worker controls the page",
+  "name": "[chromebook] old deploy: app is v48.22 and the v48.22 worker controls the page",
   "ok": true,
-  "detail": "48.20 / 48.20"
+  "detail": "48.22 / 48.22"
  },
  {
   "name": "[chromebook] project data pulled (3 samples on 0019816-001)",
@@ -47,17 +47,17 @@
  {
   "name": "[chromebook] no new deploy: nothing pending; missing settings row = no minimum (fail open)",
   "ok": true,
-  "detail": "{\"pending\":false,\"remote\":\"48.20\",\"min\":null,\"minErr\":\"no row\"}"
+  "detail": "{\"pending\":false,\"remote\":\"48.22\",\"min\":null,\"minErr\":\"no row\"}"
  },
  {
-  "name": "[chromebook] new deploy found (48.21) while typing: update pending, NOT applied (reason: typing)",
+  "name": "[chromebook] new deploy found (48.23) while typing: update pending, NOT applied (reason: typing)",
   "ok": true,
-  "detail": "{\"pending\":true,\"remote\":\"48.21\",\"reasons\":[\"typing\",\"unsaved typing\",\"recent edit\",\"1 change to upload\"]}"
+  "detail": "{\"pending\":true,\"remote\":\"48.23\",\"reasons\":[\"typing\",\"unsaved typing\",\"recent edit\",\"1 change to upload\"]}"
  },
  {
-  "name": "[chromebook] the 48.21 worker installed in the background and is waiting; the old worker still controls the page",
+  "name": "[chromebook] the 48.23 worker installed in the background and is waiting; the old worker still controls the page",
   "ok": true,
-  "detail": "http://127.0.0.1:40133/sw-field.js / 48.20"
+  "detail": "http://127.0.0.1:36833/sw-field.js / 48.22"
  },
  {
   "name": "[chromebook] the typed text is still in the box (nothing reloaded)",
@@ -67,32 +67,32 @@
  {
   "name": "[chromebook] while the box holds unsaved typing the update stays held",
   "ok": true,
-  "detail": "[\"typing\",\"unsaved typing\",\"1 change to upload\"] LOG 07:44:39.598 NAV about:blank | 07:44:39.613 NAV http://127.0.0.1:40133/field.html | 07:44:40.331 NAV http://127.0.0.1:40133/field.html | 07:44:43.432 [ENVSS update] check open | 07:44:44.344 [ENVSS update] check test | 07:44:45.662 [ENVSS update] check test | 07:44:45.680 [ENVSS update] not safe (check): typing, unsaved typing, recent edit, 1 change to upload"
+  "detail": "[\"typing\",\"unsaved typing\",\"1 change to upload\"] LOG 13:16:02.027 NAV about:blank | 13:16:02.056 NAV http://127.0.0.1:36833/field.html | 13:16:02.947 NAV http://127.0.0.1:36833/field.html | 13:16:06.055 [ENVSS update] check open | 13:16:06.964 [ENVSS update] check test | 13:16:08.336 [ENVSS update] check test | 13:16:08.357 [ENVSS update] not safe (check): typing, unsaved typing, recent edit, 1 change to upload"
  },
  {
   "name": "[chromebook] after blur the edit is saved on the device and queued; upload failing -> update still held (change to upload)",
   "ok": true,
-  "detail": "{\"reasons\":[\"1 change to upload\"],\"pend\":1,\"ls\":true} LOG 07:44:39.598 NAV about:blank | 07:44:39.613 NAV http://127.0.0.1:40133/field.html | 07:44:40.331 NAV http://127.0.0.1:40133/field.html | 07:44:43.432 [ENVSS update] check open | 07:44:44.344 [ENVSS update] check test | 07:44:45.662 [ENVSS update] check test | 07:44:45.680 [ENVSS update] not safe (check): typing, unsaved typing, recent edit, 1 change to upload | 07:44:48.568 [ENVSS update] not safe (saved): recent edit, 2 changes to upload | 07:44:48.931 [ENVSS update] not safe (sync): recent edit, 1 change to upload"
+  "detail": "{\"reasons\":[\"1 change to upload\"],\"pend\":1,\"ls\":true} LOG 13:16:02.027 NAV about:blank | 13:16:02.056 NAV http://127.0.0.1:36833/field.html | 13:16:02.947 NAV http://127.0.0.1:36833/field.html | 13:16:06.055 [ENVSS update] check open | 13:16:06.964 [ENVSS update] check test | 13:16:08.336 [ENVSS update] check test | 13:16:08.357 [ENVSS update] not safe (check): typing, unsaved typing, recent edit, 1 change to upload | 13:16:11.244 [ENVSS update] not safe (saved): recent edit, 2 changes to upload | 13:16:11.610 [ENVSS update] not safe (sync): recent edit, 1 change to upload"
  },
  {
-  "name": "[chromebook] still v48.20 while the change is queued",
+  "name": "[chromebook] still v48.22 while the change is queued",
   "ok": true,
   "detail": ""
  },
  {
-  "name": "[chromebook] once the queue uploaded and the screen was idle, the app switched itself to v48.21",
+  "name": "[chromebook] once the queue uploaded and the screen was idle, the app switched itself to v48.23",
   "ok": true,
-  "detail": "48.21"
+  "detail": "48.23"
  },
  {
-  "name": "[chromebook] toast after the reload: 'Updated to v48.21'",
+  "name": "[chromebook] toast after the reload: 'Updated to v48.23'",
   "ok": true,
-  "detail": "{\"text\":\"Updated to v48.21\",\"show\":true}"
+  "detail": "{\"text\":\"Updated to v48.23\",\"show\":true}"
  },
  {
-  "name": "[chromebook] the new worker controls the page (48.21)",
+  "name": "[chromebook] the new worker controls the page (48.23)",
   "ok": true,
-  "detail": "48.21"
+  "detail": "48.23"
  },
  {
   "name": "[chromebook] queued edit survived: in Supabase (mock) and on the device after the update",
@@ -107,12 +107,12 @@
  {
   "name": "[chromebook] no localStorage key lost; IndexedDB databases unchanged",
   "ok": true,
-  "detail": "{\"before\":{\"ls\":[\"envss-dailylog-queue-v4819c\",\"envss-field-auth-v45\",\"envss-field-login-daily-00000000-0000-0000-0000-00000000test\",\"envss-field-next-v32\",\"envss-field-next-v32-sync\",\"envss-field-operator\"],\"idb\":[\"envss-field-drive\",\"envss-field-photos\",\"envss-field-v46\",\"envss-test-marker\"],\"caches\":[\"envss-field-v48-20\"]},\"after\":{\"ls\":[\"envss-dailylog-queue-v4819c\",\"envss-field-auth-v45\",\"envss-field-login-daily-00000000-0000-0000-0000-00000000test\",\"envss-field-next-v32\",\"envss-field-next-v32-sync\",\"envss-field-operator\",\"envss-podio-afm-v49\",\"envss-podio-hyg-all-v487\"],\"idb\":[\"envss-field-drive\",\"envss-field-photos\",\"envss-field-v46\",\"envss-test-marker\"],\"caches\":[\"envss-field-v48-21\"]}}"
+  "detail": "{\"before\":{\"ls\":[\"envss-dailylog-queue-v4819c\",\"envss-field-auth-v45\",\"envss-field-login-daily-00000000-0000-0000-0000-00000000test\",\"envss-field-next-v32\",\"envss-field-next-v32-sync\",\"envss-field-operator\"],\"idb\":[\"envss-field-drive\",\"envss-field-photos\",\"envss-field-v46\",\"envss-test-marker\"],\"caches\":[\"envss-field-v48-22\"]},\"after\":{\"ls\":[\"envss-dailylog-queue-v4819c\",\"envss-field-auth-v45\",\"envss-field-login-daily-00000000-0000-0000-0000-00000000test\",\"envss-field-next-v32\",\"envss-field-next-v32-sync\",\"envss-field-operator\",\"envss-podio-afm-v49\",\"envss-podio-hyg-all-v487\"],\"idb\":[\"envss-field-drive\",\"envss-field-photos\",\"envss-field-v46\",\"envss-test-marker\"],\"caches\":[\"envss-field-v48-23\"]}}"
  },
  {
-  "name": "[chromebook] caches: envss-field-v48-21 present, old envss-field-v48-20 dropped",
+  "name": "[chromebook] caches: envss-field-v48-23 present, old envss-field-v48-22 dropped",
   "ok": true,
-  "detail": "envss-field-v48-21"
+  "detail": "envss-field-v48-23"
  },
  {
   "name": "[chromebook] address bar cleaned (no ?u=) and update flag cleared",
@@ -122,7 +122,7 @@
  {
   "name": "[chromebook] after the update nothing is pending (no reload loop)",
   "ok": true,
-  "detail": "{\"pending\":false,\"remote\":\"48.21\"}"
+  "detail": "{\"pending\":false,\"remote\":\"48.23\"}"
  },
  {
   "name": "[chromebook] blocker: new-event form open",
@@ -150,19 +150,19 @@
   "detail": ""
  },
  {
-  "name": "[chromebook] min 48.21 but only 48.20 is published: nothing blocked (fail open, cannot update yet)",
+  "name": "[chromebook] min 48.23 but only 48.22 is published: nothing blocked (fail open, cannot update yet)",
   "ok": true,
-  "detail": "{\"forced\":false,\"min\":\"48.21\",\"remote\":\"48.20\",\"banner\":false}"
+  "detail": "{\"forced\":false,\"min\":\"48.23\",\"remote\":\"48.22\",\"banner\":false}"
  },
  {
-  "name": "[chromebook] below the minimum, online, 48.21 published: forced update path + banner (says why it is waiting)",
+  "name": "[chromebook] below the minimum, online, 48.23 published: forced update path + banner (says why it is waiting)",
   "ok": true,
-  "detail": "{\"forced\":true,\"min\":\"48.21\",\"remote\":\"48.21\",\"reasons\":[\"1 change to upload\"],\"banner\":\"Update needed. This app is v48.20; v48.21 or newer is required. It updates by itself as soon as your changes have uploaded and nothing is open for editing. Until then you can view jobs, STOP running samples and finish what you have entered, but you can't add new events or samples or press START. Waiting for: 1 change to upload.\"}"
+  "detail": "{\"forced\":true,\"min\":\"48.23\",\"remote\":\"48.23\",\"reasons\":[\"1 change to upload\"],\"banner\":\"Update needed. This app is v48.22; v48.23 or newer is required. It updates by itself as soon as your changes have uploaded and nothing is open for editing. Until then you can view jobs, STOP running samples and finish what you have entered, but you can't add new events or samples or press START. Waiting for: 1 change to upload.\"}"
  },
  {
   "name": "[chromebook] gate: adding a sample is blocked (.fab) with a toast; nothing added",
   "ok": true,
-  "detail": "{\"addSel\":\".fab\",\"nBefore\":3,\"nAfter\":3,\"tst\":\"Blocked until the app updates to v48.21. Your data is safe.\",\"pageAfterAdd\":\"event\",\"dialogs\":[]}"
+  "detail": "{\"addSel\":\".fab\",\"nBefore\":3,\"nAfter\":3,\"tst\":\"Blocked until the app updates to v48.23. Your data is safe.\",\"pageAfterAdd\":\"event\",\"dialogs\":[]}"
  },
  {
   "name": "[chromebook] gate: nothing opened by the blocked add (still on the event screen)",
@@ -177,7 +177,7 @@
  {
   "name": "[chromebook] gate: STOP on a running sample still works (already-captured work can be finished)",
   "ok": true,
-  "detail": "{\"s\":\"ended\",\"e\":\"2026-11-29T07:45:07.511Z\",\"dialogs\":[]}"
+  "detail": "{\"s\":\"ended\",\"e\":\"2026-11-30T13:16:30.518Z\",\"dialogs\":[]}"
  },
  {
   "name": "[chromebook] gate: viewing records still works",
@@ -190,9 +190,9 @@
   "detail": "{\"forced\":false,\"banner\":false}"
  },
  {
-  "name": "[chromebook] back online + queue uploaded -> forced update applied: v48.21, banner gone, toast",
+  "name": "[chromebook] back online + queue uploaded -> forced update applied: v48.23, banner gone, toast",
   "ok": true,
-  "detail": "{\"st\":{\"reasons\":[],\"pending\":false,\"log\":[\"07:45:10 updated from 48.20\"]},\"v\":\"48.21\",\"banner\":false,\"toast\":\"Updated to v48.21\"}"
+  "detail": "{\"st\":{\"reasons\":[],\"pending\":false,\"log\":[\"13:16:33 updated from 48.22\"]},\"v\":\"48.23\",\"banner\":false,\"toast\":\"Updated to v48.23\"}"
  },
  {
   "name": "[chromebook] the change queued under the gate reached Supabase (mock) and is on the device",
@@ -225,9 +225,9 @@
   "detail": "{\"forced\":false,\"min\":null,\"minErr\":\"not a version\"}"
  },
  {
-  "name": "[pixel7] old deploy: app is v48.20 and the v48.20 worker controls the page",
+  "name": "[pixel7] old deploy: app is v48.22 and the v48.22 worker controls the page",
   "ok": true,
-  "detail": "48.20 / 48.20"
+  "detail": "48.22 / 48.22"
  },
  {
   "name": "[pixel7] project data pulled (3 samples on 0019816-001)",
@@ -237,17 +237,17 @@
  {
   "name": "[pixel7] no new deploy: nothing pending; missing settings row = no minimum (fail open)",
   "ok": true,
-  "detail": "{\"pending\":false,\"remote\":\"48.20\",\"min\":null,\"minErr\":\"no row\"}"
+  "detail": "{\"pending\":false,\"remote\":\"48.22\",\"min\":null,\"minErr\":\"no row\"}"
  },
  {
-  "name": "[pixel7] new deploy found (48.21) while typing: update pending, NOT applied (reason: typing)",
+  "name": "[pixel7] new deploy found (48.23) while typing: update pending, NOT applied (reason: typing)",
   "ok": true,
-  "detail": "{\"pending\":true,\"remote\":\"48.21\",\"reasons\":[\"typing\",\"unsaved typing\",\"recent edit\",\"1 change to upload\"]}"
+  "detail": "{\"pending\":true,\"remote\":\"48.23\",\"reasons\":[\"typing\",\"unsaved typing\",\"recent edit\",\"1 change to upload\"]}"
  },
  {
-  "name": "[pixel7] the 48.21 worker installed in the background and is waiting; the old worker still controls the page",
+  "name": "[pixel7] the 48.23 worker installed in the background and is waiting; the old worker still controls the page",
   "ok": true,
-  "detail": "http://127.0.0.1:40133/sw-field.js / 48.20"
+  "detail": "http://127.0.0.1:36833/sw-field.js / 48.22"
  },
  {
   "name": "[pixel7] the typed text is still in the box (nothing reloaded)",
@@ -257,32 +257,32 @@
  {
   "name": "[pixel7] while the box holds unsaved typing the update stays held",
   "ok": true,
-  "detail": "[\"typing\",\"unsaved typing\",\"1 change to upload\"] LOG 07:45:25.876 NAV about:blank | 07:45:25.888 NAV http://127.0.0.1:40133/field.html | 07:45:26.587 NAV http://127.0.0.1:40133/field.html | 07:45:29.688 [ENVSS update] check open | 07:45:30.600 [ENVSS update] check test | 07:45:31.977 [ENVSS update] check test | 07:45:31.993 [ENVSS update] not safe (check): typing, unsaved typing, recent edit, 1 change to upload"
+  "detail": "[\"typing\",\"unsaved typing\",\"1 change to upload\"] LOG 13:16:49.468 NAV about:blank | 13:16:49.486 NAV http://127.0.0.1:36833/field.html | 13:16:50.351 NAV http://127.0.0.1:36833/field.html | 13:16:53.483 [ENVSS update] check open | 13:16:54.369 [ENVSS update] check test | 13:16:55.773 [ENVSS update] check test | 13:16:55.793 [ENVSS update] not safe (check): typing, unsaved typing, recent edit, 1 change to upload"
  },
  {
   "name": "[pixel7] after blur the edit is saved on the device and queued; upload failing -> update still held (change to upload)",
   "ok": true,
-  "detail": "{\"reasons\":[\"1 change to upload\"],\"pend\":1,\"ls\":true} LOG 07:45:25.876 NAV about:blank | 07:45:25.888 NAV http://127.0.0.1:40133/field.html | 07:45:26.587 NAV http://127.0.0.1:40133/field.html | 07:45:29.688 [ENVSS update] check open | 07:45:30.600 [ENVSS update] check test | 07:45:31.977 [ENVSS update] check test | 07:45:31.993 [ENVSS update] not safe (check): typing, unsaved typing, recent edit, 1 change to upload | 07:45:34.969 [ENVSS update] not safe (saved): recent edit, 2 changes to upload | 07:45:35.333 [ENVSS update] not safe (sync): recent edit, 1 change to upload"
+  "detail": "{\"reasons\":[\"1 change to upload\"],\"pend\":1,\"ls\":true} LOG 13:16:49.468 NAV about:blank | 13:16:49.486 NAV http://127.0.0.1:36833/field.html | 13:16:50.351 NAV http://127.0.0.1:36833/field.html | 13:16:53.483 [ENVSS update] check open | 13:16:54.369 [ENVSS update] check test | 13:16:55.773 [ENVSS update] check test | 13:16:55.793 [ENVSS update] not safe (check): typing, unsaved typing, recent edit, 1 change to upload | 13:16:58.751 [ENVSS update] not safe (saved): recent edit, 2 changes to upload | 13:16:59.117 [ENVSS update] not safe (sync): recent edit, 1 change to upload"
  },
  {
-  "name": "[pixel7] still v48.20 while the change is queued",
+  "name": "[pixel7] still v48.22 while the change is queued",
   "ok": true,
   "detail": ""
  },
  {
-  "name": "[pixel7] once the queue uploaded and the screen was idle, the app switched itself to v48.21",
+  "name": "[pixel7] once the queue uploaded and the screen was idle, the app switched itself to v48.23",
   "ok": true,
-  "detail": "48.21"
+  "detail": "48.23"
  },
  {
-  "name": "[pixel7] toast after the reload: 'Updated to v48.21'",
+  "name": "[pixel7] toast after the reload: 'Updated to v48.23'",
   "ok": true,
-  "detail": "{\"text\":\"Updated to v48.21\",\"show\":true}"
+  "detail": "{\"text\":\"Updated to v48.23\",\"show\":true}"
  },
  {
-  "name": "[pixel7] the new worker controls the page (48.21)",
+  "name": "[pixel7] the new worker controls the page (48.23)",
   "ok": true,
-  "detail": "48.21"
+  "detail": "48.23"
  },
  {
   "name": "[pixel7] queued edit survived: in Supabase (mock) and on the device after the update",
@@ -297,12 +297,12 @@
  {
   "name": "[pixel7] no localStorage key lost; IndexedDB databases unchanged",
   "ok": true,
-  "detail": "{\"before\":{\"ls\":[\"envss-dailylog-queue-v4819c\",\"envss-field-auth-v45\",\"envss-field-login-daily-00000000-0000-0000-0000-00000000test\",\"envss-field-next-v32\",\"envss-field-next-v32-sync\",\"envss-field-operator\"],\"idb\":[\"envss-field-drive\",\"envss-field-photos\",\"envss-field-v46\",\"envss-test-marker\"],\"caches\":[\"envss-field-v48-20\"]},\"after\":{\"ls\":[\"envss-dailylog-queue-v4819c\",\"envss-field-auth-v45\",\"envss-field-login-daily-00000000-0000-0000-0000-00000000test\",\"envss-field-next-v32\",\"envss-field-next-v32-sync\",\"envss-field-operator\",\"envss-podio-afm-v49\",\"envss-podio-hyg-all-v487\"],\"idb\":[\"envss-field-drive\",\"envss-field-photos\",\"envss-field-v46\",\"envss-test-marker\"],\"caches\":[\"envss-field-v48-21\"]}}"
+  "detail": "{\"before\":{\"ls\":[\"envss-dailylog-queue-v4819c\",\"envss-field-auth-v45\",\"envss-field-login-daily-00000000-0000-0000-0000-00000000test\",\"envss-field-next-v32\",\"envss-field-next-v32-sync\",\"envss-field-operator\"],\"idb\":[\"envss-field-drive\",\"envss-field-photos\",\"envss-field-v46\",\"envss-test-marker\"],\"caches\":[\"envss-field-v48-22\"]},\"after\":{\"ls\":[\"envss-dailylog-queue-v4819c\",\"envss-field-auth-v45\",\"envss-field-login-daily-00000000-0000-0000-0000-00000000test\",\"envss-field-next-v32\",\"envss-field-next-v32-sync\",\"envss-field-operator\",\"envss-podio-afm-v49\",\"envss-podio-hyg-all-v487\"],\"idb\":[\"envss-field-drive\",\"envss-field-photos\",\"envss-field-v46\",\"envss-test-marker\"],\"caches\":[\"envss-field-v48-23\"]}}"
  },
  {
-  "name": "[pixel7] caches: envss-field-v48-21 present, old envss-field-v48-20 dropped",
+  "name": "[pixel7] caches: envss-field-v48-23 present, old envss-field-v48-22 dropped",
   "ok": true,
-  "detail": "envss-field-v48-21"
+  "detail": "envss-field-v48-23"
  },
  {
   "name": "[pixel7] address bar cleaned (no ?u=) and update flag cleared",
@@ -312,7 +312,7 @@
  {
   "name": "[pixel7] after the update nothing is pending (no reload loop)",
   "ok": true,
-  "detail": "{\"pending\":false,\"remote\":\"48.21\"}"
+  "detail": "{\"pending\":false,\"remote\":\"48.23\"}"
  },
  {
   "name": "[pixel7] blocker: new-event form open",
@@ -340,19 +340,19 @@
   "detail": ""
  },
  {
-  "name": "[pixel7] min 48.21 but only 48.20 is published: nothing blocked (fail open, cannot update yet)",
+  "name": "[pixel7] min 48.23 but only 48.22 is published: nothing blocked (fail open, cannot update yet)",
   "ok": true,
-  "detail": "{\"forced\":false,\"min\":\"48.21\",\"remote\":\"48.20\",\"banner\":false}"
+  "detail": "{\"forced\":false,\"min\":\"48.23\",\"remote\":\"48.22\",\"banner\":false}"
  },
  {
-  "name": "[pixel7] below the minimum, online, 48.21 published: forced update path + banner (says why it is waiting)",
+  "name": "[pixel7] below the minimum, online, 48.23 published: forced update path + banner (says why it is waiting)",
   "ok": true,
-  "detail": "{\"forced\":true,\"min\":\"48.21\",\"remote\":\"48.21\",\"reasons\":[\"1 change to upload\"],\"banner\":\"Update needed. This app is v48.20; v48.21 or newer is required. It updates by itself as soon as your changes have uploaded and nothing is open for editing. Until then you can view jobs, STOP running samples and finish what you have entered, but you can't add new events or samples or press START. Waiting for: 1 change to upload.\"}"
+  "detail": "{\"forced\":true,\"min\":\"48.23\",\"remote\":\"48.23\",\"reasons\":[\"1 change to upload\"],\"banner\":\"Update needed. This app is v48.22; v48.23 or newer is required. It updates by itself as soon as your changes have uploaded and nothing is open for editing. Until then you can view jobs, STOP running samples and finish what you have entered, but you can't add new events or samples or press START. Waiting for: 1 change to upload.\"}"
  },
  {
   "name": "[pixel7] gate: adding a sample is blocked ([data-go=\"add\"]) with a toast; nothing added",
   "ok": true,
-  "detail": "{\"addSel\":\"[data-go=\\\"add\\\"]\",\"nBefore\":3,\"nAfter\":3,\"tst\":\"Blocked until the app updates to v48.21. Your data is safe.\",\"pageAfterAdd\":\"event\",\"dialogs\":[]}"
+  "detail": "{\"addSel\":\"[data-go=\\\"add\\\"]\",\"nBefore\":3,\"nAfter\":3,\"tst\":\"Blocked until the app updates to v48.23. Your data is safe.\",\"pageAfterAdd\":\"event\",\"dialogs\":[]}"
  },
  {
   "name": "[pixel7] gate: nothing opened by the blocked add (still on the event screen)",
@@ -367,7 +367,7 @@
  {
   "name": "[pixel7] gate: STOP on a running sample still works (already-captured work can be finished)",
   "ok": true,
-  "detail": "{\"s\":\"ended\",\"e\":\"2026-11-29T07:45:53.737Z\",\"dialogs\":[]}"
+  "detail": "{\"s\":\"ended\",\"e\":\"2026-11-30T13:17:17.769Z\",\"dialogs\":[]}"
  },
  {
   "name": "[pixel7] gate: viewing records still works",
@@ -380,9 +380,9 @@
   "detail": "{\"forced\":false,\"banner\":false}"
  },
  {
-  "name": "[pixel7] back online + queue uploaded -> forced update applied: v48.21, banner gone, toast",
+  "name": "[pixel7] back online + queue uploaded -> forced update applied: v48.23, banner gone, toast",
   "ok": true,
-  "detail": "{\"st\":{\"reasons\":[],\"pending\":false,\"log\":[\"07:45:56 updated from 48.20\"]},\"v\":\"48.21\",\"banner\":false,\"toast\":\"Updated to v48.21\"}"
+  "detail": "{\"st\":{\"reasons\":[],\"pending\":false,\"log\":[\"13:17:20 updated from 48.22\"]},\"v\":\"48.23\",\"banner\":false,\"toast\":\"Updated to v48.23\"}"
  },
  {
   "name": "[pixel7] the change queued under the gate reached Supabase (mock) and is on the device",
