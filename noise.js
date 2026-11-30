@@ -29,7 +29,7 @@
      Spectrum Table prompt (REQ-012/015/033). Existing stored values are left intact. */
 (function (g) {
   "use strict";
-  const NOISE_VERSION = "48.20";
+  const NOISE_VERSION = "48.21";
   const C = () => g.envssCore || {};
   const esc = s => (C().esc || g.esc)(s);
 
@@ -159,12 +159,18 @@
     const br = /Edg\/(\d+)/.test(ua) ? "Edge " + RegExp.$1 : /Chrome\/(\d+)/.test(ua) ? "Chrome " + RegExp.$1 : /Firefox\/(\d+)/.test(ua) ? "Firefox " + RegExp.$1 : /Safari\//.test(ua) ? "Safari" : "browser";
     return [os, model.trim(), br, window.innerWidth + "×" + window.innerHeight].filter(Boolean).join(" · ");
   }
-  function login() { const o = (C().operator && C().operator()) || {}; return o.email || o.name || C().who(); }
+  function login() {
+    try { if (C().sessionLogin) { const v = C().sessionLogin(); if (v) return v; } } catch (e) {}
+    try { if (typeof getSession === "function") { const s = getSession(); if (s && s.user && s.user.email) return String(s.user.email).toLowerCase(); } } catch (e2) {}
+    const o = (C().operator && C().operator()) || {};
+    return o.email || o.name || C().who();
+  }
   function gpsText(g) { return g ? g.lat.toFixed(5) + ", " + g.lng.toFixed(5) + " ±" + g.acc + " m" : "no GPS fix"; }
   const INSTALLED_AT = new Date().toISOString();
   function stamp(entry) {
     if (!entry || entry.device || !(String(entry.at || "") >= INSTALLED_AT)) return false;   // never back-stamp older history
     entry.login = login(); entry.device = device(); entry.gps = gps ? Object.assign({}, gps) : null;
+    try { entry.who = C().who(); } catch (e) {}   /* v48.21: keep who in step with the signed-in account, not a stale operator name */
     entry.detail = str(entry.detail) + (entry.detail ? " · " : "") + "GPS " + gpsText(gps) + " · " + entry.device;
     return true;
   }
@@ -473,7 +479,10 @@
       if (isBox && e.type !== "change") return;
       c[which][key] = isBox ? (el.checked ? "yes" : "") : el.value.trim();
       if (isBox && el.checked && !String(c[which].ref || "").trim()) c[which].ref = "94.0";   /* the 4448 calibrates at 94.0 dB */
-      if (e.type === "change") { c[which].at = c[which].at || new Date().toISOString(); c[which].by = C().who(); c[which].login = login(); c[which].device = device(); c[which].gps = gpsText(gps);
+      if (e.type === "change") {
+        const now = new Date().toISOString();
+        if (!c[which].at) { c[which].at = now; c[which].by = C().who(); c[which].login = login(); c[which].device = device(); c[which].gps = gpsText(gps); }
+        else { c[which].editedAt = now; c[which].editedBy = C().who(); c[which].editLogin = login(); c[which].editDevice = device(); c[which].editGps = gpsText(gps); }
         note(t, (which === "start" ? "Start" : "End") + "-of-day calibration (" + dayOf(t) + ")", isBox ? (el.checked ? "dosimeter showed CAL OK at " + c[which].ref + " dB" : "CAL OK tick removed") : (key === "ref" ? "calibrator level " : "meter reading ") + el.value.trim() + " dB"); }
     } else if (el.dataset.nzHpd) {
       const [i, key] = el.dataset.nzHpd.split("."); n.hpdAtt[+i] = n.hpdAtt[+i] || {}; n.hpdAtt[+i][key] = el.value;

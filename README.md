@@ -2,6 +2,20 @@
 
 Offline-first sample-train capture for Environmental Site Services.
 
+## v48.21 (30 Nov 2026 AWST)
+
+Not published yet (feature branch `feat/v48-21`). Six field-app fixes on v48.20:
+
+1. Also-stop writes stop-time and status audits on the paired sample immediately, copies the end location, and refreshes the audit snapshot so opening that sample later does not re-log the same changes.
+2. Audit `who` comes from the signed-in Google account, not a stale name in device storage.
+3. Noise meter-screen photos are saved to Drive as `_meter_` (new files only; existing `_filter_` names are left alone).
+4. "Use this rotameter for all airborne samples" skips passive badges (no pump, so no rotameter).
+5. A new sample's shift date defaults to today (Australia/Perth), with Today and Tomorrow buttons beside the date. Multi-day events still accept either day.
+6. Back-filling a noise calibration keeps the original by / login / device / GPS / time stamp. The later editor is recorded separately.
+
+Tests: `ROOT=/workspace/v4821-work node work/v48-21/fixes.test.mjs`.
+
+
 Live (after Pages is on): `https://johnbreed.github.io/envss-field/`
 
 ## Enable GitHub Pages
