@@ -92,7 +92,7 @@ async function run(vp) {
   const shot = (page, n) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`) });
   const laptop = vp === "chromebook";
   const page = await boot(vp);
-  check(`[${vp}] app is v48.20 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)`, await page.evaluate(() => APP_VERSION === "48.20" && document.getElementById("appVersion").textContent === "v48.20" && document.title === "ENVSS Field v48.20"
+  check(`[${vp}] app is v48.21 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)`, await page.evaluate(() => APP_VERSION === "48.21" && document.getElementById("appVersion").textContent === "v48.21" && document.title === "ENVSS Field v48.21"
     && v4819.STOP_LIMIT_H === 14 && v4819.STOP_LIMIT_MODE === "warn" && v4819.STOP_EDIT_GRACE_MIN === 5 && v4819.LATE_MANUAL_START_MIN === 15 && v4819.NOISE_DRIFT_DB === 0.5));
   check(`[${vp}] test operator is admin`, await page.evaluate(() => isAdmin()));
 

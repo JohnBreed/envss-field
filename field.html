@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- ENVSS Field v48.21 (30 Nov 2026 AWST): Also-stop writes stop-time/status audits immediately and copies end location (no delayed re-log on open); audit who follows the signed-in Google account; meter-screen Drive photos are named _meter_; rotameter apply-all skips passive badges; new samples default to today's shift date (AWST) with Today / Tomorrow buttons; noise cal backfill keeps the original GPS/device stamp. Built on v48.20. -->
 <!-- ENVSS Field v48.19 (27 Nov 2026 AWST): lock-down guards, see the v48.19 layer at the end. v48.18 (27 Nov 2026 AWST): same-device save clash fix (a pull can no longer undo or out-date this device's own save; merges keep every list entry from both sides; repeated same-device 'Merged with a newer copy' audits are not written again) + second tab on the same device is read-only with a banner and "Use this tab instead". Stacked after v48.17 (Drive badge wording, PR #29). Auto-update from v48.16 is unchanged and will not reload while a save is in flight. Rollback: tag rollback-v48.17 / v48.17. -->
 <!-- ENVSS Field v48.17 (27 Nov 2026 AWST): the photo Drive-status badge reads "Photo saved to device. Drive upload pending" (was "Waiting for Drive"); "In Drive" is unchanged. The longer text wraps under the thumbnail. Built on v48.16 safe auto-update + minimum version. Rollback: tag rollback-v48.16 / v48.16. -->
 <!-- ENVSS Field v48.16 (27 Nov 2026 AWST): the app updates itself. It checks on open, when it comes back to the front and every 15 min; the new version installs in the background and is switched in (reload) only when nothing is typed/open and everything has uploaded, then says "Updated to v48.16". Minimum version: app_settings.min_field_app_version (SQL work/settings_v48_16_01_app_settings.sql, not applied) forces the update and, until it applies, blocks new events/samples/START with a banner (viewing, STOP and syncing keep working; offline or no setting = nothing blocked). Rollback: tag rollback-v48.15 / v48.15. -->
@@ -20,7 +21,7 @@ try { (function () { var q = new URLSearchParams(location.hash.replace(/^#/, "")
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2D3A6A">
-  <title>ENVSS Field v48.20</title>
+  <title>ENVSS Field v48.21</title>
 
   <link rel="icon" href="logo.svg">
   <style>
@@ -418,7 +419,7 @@ body.has-fab { padding-bottom: 104px; }
   <header class="app-header">
     <img src="vOSog.png" alt="Environmental Site Services" onerror="this.src='logo.svg'">
     <div class="titles">
-      <h1>ENVSS Field <span class="app-version" id="appVersion">v48.20</span></h1>
+      <h1>ENVSS Field <span class="app-version" id="appVersion">v48.21</span></h1>
 
       <p id="whoLabel">Capture</p>
     </div>
@@ -435,15 +436,15 @@ body.has-fab { padding-bottom: 104px; }
     </div>
   </div>
   <div id="app"></div>
-  <script src="config.js?v=48.20"></script>
-  <script src="coc-send-core.js?v=48.20"></script>
+  <script src="config.js?v=48.21"></script>
+  <script src="coc-send-core.js?v=48.21"></script>
 
   <script src="noise.js"></script>
   <script src="vent.js"></script>   <!-- v48.19 vent (28 Nov 2026 AWST): vent survey measurements on Podio Vent Survey events; see vent.js -->
   <script>
 /* Core script inlined from app.js @ 138a583 (previously loaded via jsDelivr pin). Only change: APP_VERSION 30 -> 31. */
 const KEY = "envss-field-next-v32"; /* live field.html uses "envss-field-v04"; see LEGACY_KEY */
-const APP_VERSION = "48.20"; /* 2026-11-29 (AWST): v48.20 = v48.19 + "Import field CSV" hidden from the project ☰ menu (no menu when nothing is in it) + storage fix (quick copy trims synced audit trails, full copy in IndexedDB, 70% early warning, old v04 copy moved to IndexedDB) + Worker card at the top of personal samples (first name + occupation to START; last name and sex optional) + IRSST hidden on noise + dose-badge calibration = level + CAL OK tickbox.  2026-11-27 (AWST): v48.19 = v48.18 + lock-down guards (laptop START/STOP warning + office approval, 14 h STOP warning, head/cowl already running, company suggestions, noise calibration warning (blocks from 1 Dec 2026) + drift warning, reason to change a stopped sample after a 5 min grace, late manual start comment (required from 4 Dec 2026), missing-location notice, rotameter pick-list, company "Did you mean", name / company capitalisation, sample deep links, sync counter fix for deleted samples). v48.18 = v48.17 + same-device save clash fix (stale-pull guard, own-save memory, list-union merge) + second tab read-only + quieter same-device merge audits; auto-update never reloads while a save is in flight. 2026-11-27 (AWST): v48.17 = v48.16 + photo Drive-status badge "Photo saved to device. Drive upload pending" (was "Waiting for Drive"; "In Drive" unchanged), wrapping under the thumbnail. 2026-11-27 (AWST): v48.16 = v48.15 + safe auto-update (new worker waits and is switched in with a reload only when nothing is being edited or uploaded; "Updated to v48.16" toast) and a minimum version from app_settings.min_field_app_version (below it, online: forced update, new work blocked until it applies; fails open). 2026-11-27 (AWST): v48.15 = v48.14 + plain "Checked Podio … · last Podio change …" status (sync check time from v_field_podio_sync). 2026-11-26 (AWST): v48.14 = v48.13 + auto-create hygiene field events from Podio HYG events (item 11, PR #16; was numbered 48.7 in the draft). 2026-11-26 (AWST): v48.13 = v48.12 + technician electronic sign-off from the signed-in Google account (only the person tested signs on the phone), a How to link on fit-test events (help/fit-test.html: video + step guide), one Drive copy per fit-test PDF/zip (was queued twice, second copy named _2), fit testing as a standalone event type (no linked hygiene event picker; old parentEventId values are ignored), Drive folder {job}_Field-App/Fit-Tests, and an offline on-device OCR fallback (Tesseract.js 5.1.1, cached in Cache Storage after one online load; Vision re-reads it when back online only if no field was edited). 2026-11-25 (AWST): v48.12 = v48.11 + a closer TSI PortaCount PDF layout (right-aligned labels, signature lines, no boxes) and a slim branded header (ENVSS logo, clickable https://envss.com.au and mailto:admin@envss.com.au). 2026-11-25 (AWST): v48.11 = v48.10 + TSI-layout OCR (multi-column, taskbar clip, validated exercises, silent US dates) and a TSI-style signed/unsigned PDF with no photo page. 2026-11-25 (AWST): v48.10 = v48.9 + Vision box-based fit-test OCR and IndexedDB photo/PDF storage (no data URLs in localStorage or envss_fit_reports). 2026-11-25 (AWST): v48.9 = v48.8 + respirator fit testing (type fit, {job}-FIT-{seq}, photo OCR, signatures, A4 PDF, Drive Fit Test folder). 2026-11-25 (AWST): v48.8 = v48.7 + start flow pre-fills end flow on airborne (hygiene + AFM) samples, and STOP asks “Was there a deviation from the initial flow rate?” (No = end flow equals start, or enter a different end flow; audit records the choice; existing tolerance warnings stay). This supersedes draft PR #15 guard (a) (end flow locked until STOP; warn if end equals start). 2026-11-25: v48.7 = v48.6 + Linked Sample A, B, … (link personal samples at prep with no name; confirm before a name / DOB / sex / company / occupation / SEG / respirator answer fills the rest of the group; person fields never fill started samples, respirator answers do after the confirm; never rejected / fault samples or another person). 2026-11-23: v48.6 = v48.5 + project list Layout A (grouped by when work is happening, one card per job, Site Works Attended by on hygiene events and Sample Submitted by on AFM samples). Drafts #14–#17 still titled v48.6/v48.7 will be renumbered later. v48.5 = v48.4 + AFM pull of every event at Podio Report not sent (and a read-only project stub when that job is missing from envss_projects). v48.4 = v48.3 + next / previous arrows. v48.3 = time capture lock, COC / Mark complete gate, not used / void. v48.2 = AFM field-app + read-only Podio pull. */
+const APP_VERSION = "48.21"; /* 2026-11-30 (AWST): v48.21 = v48.20 + Also-stop field audits and end-location copy (snapshot refreshed so open later does not re-log), audit who from the signed-in Google account, meter-screen Drive photos named _meter_, rotameter apply-all skips passive badges, new-sample shift date defaults to today (AWST) with Today / Tomorrow buttons, noise cal backfill keeps the original stamp.  2026-11-29 (AWST): v48.20 = v48.19 + "Import field CSV" hidden from the project ☰ menu (no menu when nothing is in it) + storage fix (quick copy trims synced audit trails, full copy in IndexedDB, 70% early warning, old v04 copy moved to IndexedDB) + Worker card at the top of personal samples (first name + occupation to START; last name and sex optional) + IRSST hidden on noise + dose-badge calibration = level + CAL OK tickbox.  2026-11-27 (AWST): v48.19 = v48.18 + lock-down guards (laptop START/STOP warning + office approval, 14 h STOP warning, head/cowl already running, company suggestions, noise calibration warning (blocks from 1 Dec 2026) + drift warning, reason to change a stopped sample after a 5 min grace, late manual start comment (required from 4 Dec 2026), missing-location notice, rotameter pick-list, company "Did you mean", name / company capitalisation, sample deep links, sync counter fix for deleted samples). v48.18 = v48.17 + same-device save clash fix (stale-pull guard, own-save memory, list-union merge) + second tab read-only + quieter same-device merge audits; auto-update never reloads while a save is in flight. 2026-11-27 (AWST): v48.17 = v48.16 + photo Drive-status badge "Photo saved to device. Drive upload pending" (was "Waiting for Drive"; "In Drive" unchanged), wrapping under the thumbnail. 2026-11-27 (AWST): v48.16 = v48.15 + safe auto-update (new worker waits and is switched in with a reload only when nothing is being edited or uploaded; "Updated to v48.16" toast) and a minimum version from app_settings.min_field_app_version (below it, online: forced update, new work blocked until it applies; fails open). 2026-11-27 (AWST): v48.15 = v48.14 + plain "Checked Podio … · last Podio change …" status (sync check time from v_field_podio_sync). 2026-11-26 (AWST): v48.14 = v48.13 + auto-create hygiene field events from Podio HYG events (item 11, PR #16; was numbered 48.7 in the draft). 2026-11-26 (AWST): v48.13 = v48.12 + technician electronic sign-off from the signed-in Google account (only the person tested signs on the phone), a How to link on fit-test events (help/fit-test.html: video + step guide), one Drive copy per fit-test PDF/zip (was queued twice, second copy named _2), fit testing as a standalone event type (no linked hygiene event picker; old parentEventId values are ignored), Drive folder {job}_Field-App/Fit-Tests, and an offline on-device OCR fallback (Tesseract.js 5.1.1, cached in Cache Storage after one online load; Vision re-reads it when back online only if no field was edited). 2026-11-25 (AWST): v48.12 = v48.11 + a closer TSI PortaCount PDF layout (right-aligned labels, signature lines, no boxes) and a slim branded header (ENVSS logo, clickable https://envss.com.au and mailto:admin@envss.com.au). 2026-11-25 (AWST): v48.11 = v48.10 + TSI-layout OCR (multi-column, taskbar clip, validated exercises, silent US dates) and a TSI-style signed/unsigned PDF with no photo page. 2026-11-25 (AWST): v48.10 = v48.9 + Vision box-based fit-test OCR and IndexedDB photo/PDF storage (no data URLs in localStorage or envss_fit_reports). 2026-11-25 (AWST): v48.9 = v48.8 + respirator fit testing (type fit, {job}-FIT-{seq}, photo OCR, signatures, A4 PDF, Drive Fit Test folder). 2026-11-25 (AWST): v48.8 = v48.7 + start flow pre-fills end flow on airborne (hygiene + AFM) samples, and STOP asks “Was there a deviation from the initial flow rate?” (No = end flow equals start, or enter a different end flow; audit records the choice; existing tolerance warnings stay). This supersedes draft PR #15 guard (a) (end flow locked until STOP; warn if end equals start). 2026-11-25: v48.7 = v48.6 + Linked Sample A, B, … (link personal samples at prep with no name; confirm before a name / DOB / sex / company / occupation / SEG / respirator answer fills the rest of the group; person fields never fill started samples, respirator answers do after the confirm; never rejected / fault samples or another person). 2026-11-23: v48.6 = v48.5 + project list Layout A (grouped by when work is happening, one card per job, Site Works Attended by on hygiene events and Sample Submitted by on AFM samples). Drafts #14–#17 still titled v48.6/v48.7 will be renumbered later. v48.5 = v48.4 + AFM pull of every event at Podio Report not sent (and a read-only project stub when that job is missing from envss_projects). v48.4 = v48.3 + next / previous arrows. v48.3 = time capture lock, COC / Mark complete gate, not used / void. v48.2 = AFM field-app + read-only Podio pull. */
 /* v48.19 (John, 28 Nov 2026 2:35 pm AWST): events come from Podio. Creating one by hand is switched off. Set to true to bring the
    entry points back (☰ > Add event not in Podio, Create event, the fit "New event" type) if Podio fails. Existing hand-made events
    still open, edit, sync and export. Tests can set window.ENVSS_ALLOW_MANUAL_EVENTS = true before load. */
@@ -524,10 +525,50 @@ function setOperator(name, extra) {
   safeSetItem(WHO_KEY, JSON.stringify(rec));
   return rec;
 }
+function sessionLogin() {
+  try {
+    const s = getSession();
+    if (s && s.user && s.user.email) return String(s.user.email).toLowerCase();
+  } catch (e) {}
+  return "";
+}
+function auditDevice() {
+  const ua = navigator.userAgent || "";
+  const os = /CrOS/.test(ua) ? "ChromeOS" : /Android ([\d.]+)/.test(ua) ? "Android " + RegExp.$1 : /iPhone|iPad/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "device";
+  const model = (/Android [\d.]+; ([^;)]+)/.exec(ua) || [])[1] || "";
+  const br = /Edg\/(\d+)/.test(ua) ? "Edge " + RegExp.$1 : /Chrome\/(\d+)/.test(ua) ? "Chrome " + RegExp.$1 : /Firefox\/(\d+)/.test(ua) ? "Firefox " + RegExp.$1 : /Safari\//.test(ua) ? "Safari" : "browser";
+  return [os, model.trim(), br, window.innerWidth + "×" + window.innerHeight].filter(Boolean).join(" · ");
+}
 function whoText() {
+  /* v48.21: audit "who" comes from the signed-in Google account, not a stale envss-field-operator name. */
+  const dev = deviceLabel();
+  try {
+    const s = getSession();
+    const u = s && s.user;
+    if (u && allowedEmail(u.email)) {
+      const name = String(u.name || "").trim() || u.email;
+      return u.email ? (name + " <" + u.email + "> · " + dev) : (name + " · " + dev);
+    }
+  } catch (e) {}
   const o = getOperator();
-  if (!o) return deviceLabel();
-  return o.email ? `${o.name} <${o.email}> · ${o.device}` : `${o.name} · ${o.device}`;
+  if (!o) return dev;
+  return o.email ? (o.name + " <" + o.email + "> · " + (o.device || dev)) : (o.name + " · " + (o.device || dev));
+}
+function auditStamp(entry, gpsHint) {
+  if (!entry) return entry;
+  entry.who = whoText();
+  const login = sessionLogin();
+  if (login) entry.login = login;
+  entry.device = auditDevice();
+  const g = gpsHint || null;
+  if (g && g.lat != null) entry.gps = { lat: g.lat, lng: g.lng, acc: g.acc };
+  const gpsText = (entry.gps && entry.gps.lat != null)
+    ? ("GPS " + Number(entry.gps.lat).toFixed(5) + ", " + Number(entry.gps.lng).toFixed(5) + " ±" + Math.round(Number(entry.gps.acc) || 0) + " m")
+    : "";
+  if (gpsText && !/GPS /.test(String(entry.detail || ""))) {
+    entry.detail = (entry.detail ? entry.detail + " · " : "") + gpsText + " · " + entry.device;
+  }
+  return entry;
 }
 function allowedEmail(email) {
   const domain = (window.ENVSS_CONFIG && window.ENVSS_CONFIG.allowedDomain) || "envss.com.au";
@@ -1384,6 +1425,14 @@ let tickMin = null;
 
 function uid(p) { return p + Math.random().toString(36).slice(2, 9); }
 function nowIso() { return new Date().toISOString(); }
+function todayAwst() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+function addDaysAwst(ymd, n) {
+  const p = String(ymd || "").split("-").map(Number);
+  if (p.length < 3 || !p[0]) return todayAwst();
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+}
 function fmtTime(iso) {
   if (!iso) return "—";
   const d = new Date(iso);
@@ -1938,7 +1987,11 @@ function trainHtml() {
         ? "Noise trains can switch personal ↔ static only."
         : "Airborne and field blank can switch between personal, static and blank."}</p>
       <label>Shift date</label>
-      <input id="shiftDate" type="date" value="${esc(t.shiftDate || (ev && ev.date) || "")}">
+      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <input id="shiftDate" type="date" value="${esc(t.shiftDate || todayAwst())}">
+        <button type="button" class="chip ${t.shiftDate===todayAwst()?"on":""}" data-shift-day="today">Today</button>
+        <button type="button" class="chip ${t.shiftDate===addDaysAwst(todayAwst(),1)?"on":""}" data-shift-day="tomorrow">Tomorrow</button>
+      </div>
       <label>Shift</label>
       <div class="filters" id="shiftKind">
         ${[["day","Day"],["afternoon","Afternoon"],["night","Night"]].map(([v,l]) =>
@@ -2906,7 +2959,7 @@ function addTrain(eventId, trainKind) {
     rpd: { worn: "", model: "", shaven: "", fit: "" },
     hpd: { worn: "", model: "", style: "", classRating: "" },
     location: "", startAt: "", endAt: "", status: "prepped", comments: "",
-    shiftDate: (eventById(eventId)||{}).date || "", shiftKind: "day",
+    shiftDate: todayAwst(), shiftKind: "day",
     rejectReason: "", rejectCode: "", photo: "",
     audit: [{ at: nowIso(), action: "Created", detail: trainKind || "" }]
   };
@@ -3100,7 +3153,7 @@ paintSyncBar();
 window.envssCore = {
   db: () => db, save: (...a) => save(...a), saveQuiet: (...a) => saveQuiet(...a), commit: (...a) => commit(...a),
   audit: (...a) => audit(...a), get photos() { return window.envssPhotos; }, get sync() { return window.envssSync; },
-  operator: () => getOperator(), who: () => whoText(), captureLocation: () => captureLocation(), render: () => render(),
+  operator: () => getOperator(), who: () => whoText(), sessionLogin: () => sessionLogin(), auditStamp: (e, g) => auditStamp(e, g), captureLocation: () => captureLocation(), render: () => render(),
   esc: v => esc(v), yn: (...a) => yn(...a), view: () => view, trainsOf: id => trainsOf(id), eventById: id => eventById(id),
   isNoise: t => isNoise(t), isStatic: t => isStatic(t), isBlank: t => isBlank(t), appVersion: APP_VERSION
 };
@@ -3643,7 +3696,7 @@ function fibreTrainRecord(ev, no, kind) {
     person: { first: "", last: "", sex: "", dob: "", occupation: "", company: "", hours: "", daysOn: "", daysOff: "" },
     rpd: { worn: "", model: "", shaven: "", fit: "" }, hpd: { worn: "", model: "", style: "", classRating: "" },
     location: "", startAt: "", endAt: "", status: "prepped", comments: "",
-    shiftDate: ev.date || "", shiftKind: "day", rejectReason: "", rejectCode: "", photo: "",
+    shiftDate: todayAwst(), shiftKind: "day", rejectReason: "", rejectCode: "", photo: "",
     audit: [{ at: nowIso(), action: "Created", detail: blank ? "field blank (sample 0)" : kind, who: whoText() }]
   };
 }
@@ -4899,6 +4952,7 @@ if (typeof render === "function") render();
   }
   const snaps = new Map();
   function snap(r) { if (r && r.id) snaps.set(r.id, flat(r)); }
+  window.envssAuditSnap = snap;
   function show(k, v) {
     if (v === "") return "(empty)";
     if ((k === "startAt" || k === "endAt") && /^\d{4}-/.test(v)) return awst(v);
@@ -5277,7 +5331,7 @@ followUpComplete = function (t) {
   const KEY = { rotameter: "rotameter", fieldCal: "fieldCalibrator" };
   const SEED = { rotameter: ROTAMETERS, fieldCal: ACOUSTIC_CALS };
   const NOUN = { rotameter: "rotameter", fieldCal: "calibrator" };
-  function wants(t, id) { if (!t || isBlank(t) || isFibreTrain(t)) return false; return id === "fieldCal" ? isNoise(t) : !isNoise(t); }
+  function wants(t, id) { if (!t || isBlank(t) || isFibreTrain(t)) return false; if (id !== "fieldCal" && typeof isPassive === "function" && isPassive(t)) return false; return id === "fieldCal" ? isNoise(t) : !isNoise(t); }
   function lastInEvent(t, key) {
     const hit = (db.trains || []).filter(x => x !== t && x.eventId === t.eventId && x[key])
       .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0];
@@ -5372,7 +5426,7 @@ followUpComplete = function (t) {
         ${P.diff.length ? `<label class="v44-opt"><input type="radio" name="v44mode" value="over"> Overwrite all, including the ${P.diff.length} with a different value</label>` : ""}
         ${P.voided.length ? `<label class="v44-opt"><input type="checkbox" id="v44inclV"> Include rejected / voided samples (${P.voided.length})</label>` : ""}
       </div>
-      <p class="help">Field blanks and AFM samples are not changed. New samples in this event will also start with ${esc(val)}.</p>
+      <p class="help">Field blanks, AFM samples and passive badges are not changed. New samples in this event will also start with ${esc(val)}.</p>
       <div class="v44-btns"><button type="button" class="btn ghost" id="v44AllCancel">Cancel</button><button type="button" class="btn" id="v44AllOk">Apply</button></div>
     </div>`;
     document.body.appendChild(d);
@@ -9294,6 +9348,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     if (field === "hpd") return "hpd";   /* v48.19 */
     if (field === "equipPhoto") return "equip";
     if (field === "dailyLog") return "log";
+    if (field === "noiseScreen" || field === "noiseSpectrum") return "meter";
     return "filter";
   }
   function onPhotoUploaded(rec) {
@@ -9906,7 +9961,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
 
   window.envssDrive = {
     enqueueExport, onPhotoUploaded, run: runDrive, items: () => items.slice(), remote: () => Object.assign({}, remote),
-    statusHtml, matchJobFolders: envssMatchJobFolders_, photoFileName: envssPhotoFileName_, versionedName: envssVersionedName_
+    statusHtml, matchJobFolders: envssMatchJobFolders_, photoFileName: envssPhotoFileName_, photoTypeOf: photoTypeOf, versionedName: envssVersionedName_
   };
   window.envssPodio = { refresh: () => refreshPodio(), refreshJob: refreshPodio, rows: podioRowsFor, start: startFromPodio, state: () => Object.assign({}, podioState),
     pullQuiet: async () => { const n = podioState.note, er = podioState.err; let ok = false; try { ok = await pullMirror(); return ok; } finally { if (!ok) { podioState.note = n; podioState.err = er; } } },   /* v48.15: a good background read refreshes "Checked Podio …"; a failed one leaves the bar as it was */   /* background read: top-bar note unchanged */ mirrorAt: () => mirrorAt, map: PodioMap, repaint: () => { try { paintPodio(); } catch (e) {} } };   /* v48.7 */
@@ -13215,9 +13270,9 @@ function fixOpen(ts) {
 
   <!-- local review mockups only; not for publish -->
   <script src="work/projlist/review.js"></script>
-  <script src="fit-test.js?v=48.20"></script>
-  <script src="hpd-library.js?v=48.20"></script>
-  <script src="hpd.js?v=48.20"></script>
+  <script src="fit-test.js?v=48.21"></script>
+  <script src="hpd-library.js?v=48.21"></script>
+  <script src="hpd.js?v=48.21"></script>
 <script>
 /* ===== v48.16: safe auto-update + minimum version (John t651u/t652u, 27 Nov 2026 AWST) =====
    1. Checks for a new version when the app opens, when it comes back to the front (visibilitychange / focus, at most once a
@@ -14609,8 +14664,46 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
       if (Date.now() > until) return clearInterval(iv);
       if (!t.endAt || t.status === "running" || document.querySelector(".g19-modal, .cg-modal, #v488Modal, .v483-modal")) return;
       clearInterval(iv);
-      chosen.filter(running).forEach(x => { x.endAt = t.endAt; x.status = "ended"; audit(x, "STOP pressed", "stopped with " + displayNo(t) + " (same worker, Also stop) · shared end time " + hhmmss(t.endAt) + " AWST");
-        if (t.endLoc) { x.endLoc = t.endLoc; audit(x, "Stop location", "same as " + displayNo(t)); } });
+      function locGps(loc) { return loc && loc.lat != null ? { lat: loc.lat, lng: loc.lng, acc: loc.acc } : null; }
+      function alsoAudit(x, action, detail, field, from, to, gps) {
+        x.audit = x.audit || [];
+        const e = { at: nowIso(), who: whoText(), action, detail: detail || "", field: field || "", from: from == null ? "" : from, to: to == null ? "" : to };
+        if (typeof auditStamp === "function") auditStamp(e, gps);
+        x.audit.push(e);
+      }
+      function showEnd(v) { if (!v) return "(empty)"; try { return (typeof awst === "function" ? awst(v) : v); } catch (e) { return v; } }
+      function locText(loc) { return loc && loc.lat != null ? (Number(loc.lat).toFixed(5) + ", " + Number(loc.lng).toFixed(5)) : ""; }
+      function applyAlso(x) {
+        const fromEnd = x.endAt || "", fromStatus = x.status || "", hadLoc = !!x.endLoc;
+        x.endAt = t.endAt; x.status = "ended";
+        const gps = locGps(t.endLoc);
+        alsoAudit(x, "STOP pressed", "stopped with " + displayNo(t) + " (same worker, Also stop) · shared end time " + hhmmss(t.endAt) + " AWST", "", "", "", gps);
+        alsoAudit(x, "Changed Stop time", showEnd(fromEnd) + " → " + showEnd(x.endAt), "endAt", fromEnd, x.endAt, gps);
+        alsoAudit(x, "Changed Status", (fromStatus || "(empty)") + " → " + x.status, "status", fromStatus, x.status, gps);
+        if (t.endLoc && !hadLoc) {
+          x.endLoc = t.endLoc;
+          alsoAudit(x, "Stop location", "same as " + displayNo(t), "", "", "", gps);
+          alsoAudit(x, "Changed Stop location", "(empty) → " + locText(t.endLoc), "endLoc", "", locText(t.endLoc), gps);
+        }
+        if (typeof window.envssAuditSnap === "function") window.envssAuditSnap(x);
+      }
+      function copyEndLoc(x) {
+        if (!t.endLoc || x.endLoc) return false;
+        x.endLoc = t.endLoc;
+        const gps = locGps(t.endLoc);
+        alsoAudit(x, "Stop location", "same as " + displayNo(t), "", "", "", gps);
+        alsoAudit(x, "Changed Stop location", "(empty) → " + locText(t.endLoc), "endLoc", "", locText(t.endLoc), gps);
+        if (typeof window.envssAuditSnap === "function") window.envssAuditSnap(x);
+        return true;
+      }
+      chosen.filter(running).forEach(applyAlso);
+      if (!t.endLoc) {
+        const untilLoc = Date.now() + 5000;
+        const ivLoc = setInterval(() => {
+          if (t.endLoc) { let n = 0; chosen.forEach(x => { if (copyEndLoc(x)) n++; }); if (n) save(); clearInterval(ivLoc); }
+          else if (Date.now() > untilLoc) clearInterval(ivLoc);
+        }, 100);
+      }
       save();
       /* noise samples stopped with it: their readings are asked one by one (Later is fine); airborne end flow is listed below */
       const noiseTodo = chosen.filter(x => isNoise(x) && stillToEnter(x).length);
@@ -14777,7 +14870,27 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   try { if (view.page === "event" || view.page === "train") render(); } catch (e) {}
 })();
 </script>
-<script src="coc-send.js?v=48.20"></script>
+<script>
+/* ===== v48.21: Today / Tomorrow on the sample shift date (allowed on multi-day events; not limited to the event start date). ===== */
+(function () {
+  document.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest("[data-shift-day]");
+    if (!b) return;
+    e.preventDefault();
+    const which = b.getAttribute("data-shift-day");
+    const day = which === "tomorrow" ? addDaysAwst(todayAwst(), 1) : todayAwst();
+    const inp = document.getElementById("shiftDate");
+    if (inp) inp.value = day;
+    const t = (typeof view === "object" && view.page === "train") ? (db.trains || []).find(x => x.id === view.trainId) : null;
+    if (t) {
+      try { if (typeof collectTrain === "function") collectTrain(t); } catch (err) {}
+      t.shiftDate = day;
+      if (typeof save === "function") save();
+    }
+  });
+})();
+</script>
+<script src="coc-send.js?v=48.21"></script>
 
 </body>
 </html>

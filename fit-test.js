@@ -7,7 +7,7 @@
    PDF (signed or unsigned), Drive copy into {job}_Field-App/Fit-Tests, zip download. No Podio writes. */
 (function (root) {
   "use strict";
-  const VERSION = "48.20";   /* v48.20: version bump only.  v48.19 release: capture guards (v48.19c) + fit help. v48.19c: a report cannot be signed or made into a PDF until pass/fail, company, respirator model and protocol are filled in; the confirm form can no longer blank values the photo reader found (collectForm keeps the record value for any box the tech did not touch); OCR (first read and retake) lands on the live record and fills the fields; "Still to fill in" list; an empty report is not saved or counted. v48.19 fit help: event-screen button helpers, Enter manually help, list unsigned reports before complete, guided walkthrough, PortaCount daily check, checks panel. v48.18: version bump only */
+  const VERSION = "48.21";   /* v48.21: version bump only.  v48.20: version bump only.  v48.19 release: capture guards (v48.19c) + fit help. v48.19c: a report cannot be signed or made into a PDF until pass/fail, company, respirator model and protocol are filled in; the confirm form can no longer blank values the photo reader found (collectForm keeps the record value for any box the tech did not touch); OCR (first read and retake) lands on the live record and fills the fields; "Still to fill in" list; an empty report is not saved or counted. v48.19 fit help: event-screen button helpers, Enter manually help, list unsigned reports before complete, guided walkthrough, PortaCount daily check, checks panel. v48.18: version bump only */
 
   const PDF_SRC = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
   const ZIP_SRC = "https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js";
