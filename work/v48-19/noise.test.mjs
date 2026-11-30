@@ -100,7 +100,7 @@ async function run(vp) {
 
   /* ---- 2. first tap sets the method ---- */
   await page.evaluate(() => openPickType("eN")); await sleep(300);
-  await tap(page, '[data-nz-add="slm"]'); await sleep(500);
+  await page.evaluate(() => ENVSS_NOISE.addMeasurement("eN", "slm-legacy")); await sleep(500);   /* v48.23: the SLM button opens the new SLM workflow (work/v48-23); the v48.19 screen is still used by existing samples */
   let t = await NEWEST(page);
   check(L("tap SLM: noise_static with method slm, set from the first tap, no chip question"), t.trainKind === "noise_static" && t.noise && t.noise.method === "slm" && t.noise.v20 === true, JSON.stringify(t.noise));
   check(L("tap SLM: confirmation says measurement, not sample"), page.dialogs.some(d => /add a new measurement\?/i.test(d)) && !page.dialogs.some(d => /new sample/i.test(d)), JSON.stringify(page.dialogs));
@@ -193,7 +193,7 @@ async function run(vp) {
   await page.evaluate(() => document.getElementById("nzEquipPick").scrollIntoView({ block: "center", behavior: "instant" })); await sleep(150);
   await shot(page, "equipment-pick");
   /* second measurement picks from the same list without re-entering */
-  await page.evaluate(() => openPickType("eN")); await sleep(300); await tap(page, '[data-nz-add="slm"]'); await sleep(500);
+  await page.evaluate(() => openPickType("eN")); await sleep(300); await page.evaluate(() => ENVSS_NOISE.addMeasurement("eN", "slm-legacy")); await sleep(500);   /* v48.23: the SLM button opens the new SLM workflow (work/v48-23); the v48.19 screen is still used by existing samples */
   const t2 = await NEWEST(page);
   check(L("second SLM measurement: ENVSS number continues (10)"), t2.noise.envssNo === "10", t2.noise.envssNo);
   await page.select("#nz-eq-slm", idOf("slm")); await sleep(250);
@@ -300,7 +300,7 @@ async function run(vp) {
   check(L("after reload: measurement, equipment picks and octave '31.5' survive"), t.noise.scope === "task" && t.noise.octave["31.5"] === "61.2" && t.noise.equip.mic && ev.noiseEquip.length === 3 && t.noise.task === "Operating a rock drill", "");
   await open(page, slmId);
   check(L("after reload: Task fields and 31.5 Hz show again"), (await val(page, "#nz-task")) === "Operating a rock drill" && (await val(page, "#nz-octave_31_5")) === "61.2" && (await val(page, "#nz-eq-mic")) === t.noise.equip.mic, "");
-  check(L("noise.js reports version 48.22"), (await page.evaluate(() => ENVSS_NOISE.version)) === "48.22", "");
+  check(L("noise.js reports version 48.23"), (await page.evaluate(() => ENVSS_NOISE.version)) === "48.23", "");
   check(L("no page errors / noise.js warnings"), page.errs.length === before, JSON.stringify(page.errs));
   await page.ctx; await page.close();
 }

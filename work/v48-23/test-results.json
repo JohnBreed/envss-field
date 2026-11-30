@@ -1,0 +1,471 @@
+{
+  "when": "2026-11-30T16:03:51.379Z",
+  "passed": 116,
+  "total": 116,
+  "results": [
+    {
+      "ok": true,
+      "name": "APP_VERSION / title / header are 48.23"
+    },
+    {
+      "ok": true,
+      "name": "sw-field.js is v48.23 with cache envss-field-v48-23"
+    },
+    {
+      "ok": true,
+      "name": "noise.js reports 48.23; no ?v=48.22 left in field.html"
+    },
+    {
+      "ok": true,
+      "name": "spectrum photos are named _spectrum_, meter photos stay _meter_"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: running v48.23 (app + noise.js)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: new NSEOC event starts with 'Measurement by SLM' / 'Dose badge' (no Equipment used card yet)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: Dose badge: existing Equipment used card + 'Measuring by dose badge' line"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: SLM: setup card with the meter form; Equipment used card gone; no Add measurement yet"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: SLM setup does not ask the SLM type (always Type 1)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: SLM saved on the event (Type 1, model, serial, lab cal date, stamped) and the pre-cal check opens"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: pre-cal shows PASS and the deviation while typing"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: pre-cal saved per meter per day (calibrator, levels, PASS, who / login / device / GPS) and mirrored to the day's start for older reports"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: then 'Add SLM measurement' and 'Add another SLM' are offered"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: editing the pre-cal keeps the original stamp and records the editor separately"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: a second SLM with its own pre-cal (calibrator serial carried over)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: reading screen opens with only Area reading / Task reading"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: no shift / shift date / static location / START-STOP / 'Enter time without START' / pump help / fault / equipment damage / comments"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: Area: SLM used, date, start, stop, duration, LAeq, LCpeak, LCeq, LAmax, overload, record ID, source, photo, Save & next"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: SLM used defaults to the last one set up / used on this device"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: no spectrum prompt before any values: only the small 'Add spectrum (optional)' link"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: real B&K 2250 Broadband photo: LAeq 60.3, LCpeak 86.5, LCeq 65.1, 10-11-2026 13:10:31 → 13:10:36, 0:05, overload 0.0, record 261110 001"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: photo times give startAt / endAt (AWST) and the shift date follows the measured date"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: LAF(SPL) 61.8 is not taken as a result"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: photo stored as noiseScreen (Drive name _meter_) with an audit of what was read"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: LAeq ≥ 85 requires the affected-area extent + distance, no spectrum prompt yet"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: LCpeak ≥ 140 requires the Spectrum Table photo; both show as required items"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: what is still needed is shown above Save & next, and the button shows as blocked"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: with the extent and spectrum photo missing, Save & next and Done are blocked and list what is needed"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: once extent + distance are in, only the spectrum photo is still listed"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: spectrum required: band boxes are locked until the photo is taken; typed bands without a photo do not count"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: bands the photo reads disagree on are marked on screen"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: flagged bands keep the reading blocked until checked"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: 'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: spectrum read does not touch start / stop / record ID / LAeq"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: Save & next opens the next reading: same SLM, same Area, number one higher, empty values"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: once the extent, distance and spectrum photo are in, the reading saves (ended, savedAt, complete)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: 'Open the camera after Save & next' is on by default on the phone, off on the Chromebook"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: Task reading labels the text 'Task / noise source'"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: typed times work out the duration (1:30)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: the same SLM record ID twice is flagged as a possible duplicate photo"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: a complete reading (no to-follow items) shows as sample complete"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: blocked reading can be voided with a reason instead: kept (not deleted), audited, and Save & next carries on"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: the voided reading stays in the list, marked voided"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: the list header counts it as voided, not as needing values"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: Done on an untouched reading marks it not used (record kept, no delete)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: the next Add SLM measurement uses that empty reading again (no gap in the numbers)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: Save & next with 150+ readings on the event is quick (< 400 ms on this machine) and typing does not re-render the screen"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: event list is compact (one line per reading, newest first, 60 then 'Show all'), readings are not repeated as big sample cards"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: the list flags readings still needing a spectrum photo or extent"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: Show all lists every reading"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: all readings uploaded (mock envss_trains), queue empty"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: end-of-day check saved with drift shown"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: an older (v48.19) SLM sample still opens on its old screen with its values"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: a dose badge sample keeps START / STOP"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: an older event in use shows the choice plus its Equipment used card and sample cards"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: Void reading keeps it with a reason; a non-admin cannot delete it (no row removed)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: no page errors"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: running v48.23 (app + noise.js)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: new NSEOC event starts with 'Measurement by SLM' / 'Dose badge' (no Equipment used card yet)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: Dose badge: existing Equipment used card + 'Measuring by dose badge' line"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: SLM: setup card with the meter form; Equipment used card gone; no Add measurement yet"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: SLM setup does not ask the SLM type (always Type 1)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: SLM saved on the event (Type 1, model, serial, lab cal date, stamped) and the pre-cal check opens"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: pre-cal shows PASS and the deviation while typing"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: pre-cal saved per meter per day (calibrator, levels, PASS, who / login / device / GPS) and mirrored to the day's start for older reports"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: then 'Add SLM measurement' and 'Add another SLM' are offered"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: editing the pre-cal keeps the original stamp and records the editor separately"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: a second SLM with its own pre-cal (calibrator serial carried over)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: reading screen opens with only Area reading / Task reading"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: no shift / shift date / static location / START-STOP / 'Enter time without START' / pump help / fault / equipment damage / comments"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: Area: SLM used, date, start, stop, duration, LAeq, LCpeak, LCeq, LAmax, overload, record ID, source, photo, Save & next"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: SLM used defaults to the last one set up / used on this device"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: no spectrum prompt before any values: only the small 'Add spectrum (optional)' link"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: real B&K 2250 Broadband photo: LAeq 60.3, LCpeak 86.5, LCeq 65.1, 10-11-2026 13:10:31 → 13:10:36, 0:05, overload 0.0, record 261110 001"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: photo times give startAt / endAt (AWST) and the shift date follows the measured date"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: LAF(SPL) 61.8 is not taken as a result"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: photo stored as noiseScreen (Drive name _meter_) with an audit of what was read"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: LAeq ≥ 85 requires the affected-area extent + distance, no spectrum prompt yet"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: LCpeak ≥ 140 requires the Spectrum Table photo; both show as required items"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: what is still needed is shown above Save & next, and the button shows as blocked"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: with the extent and spectrum photo missing, Save & next and Done are blocked and list what is needed"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: once extent + distance are in, only the spectrum photo is still listed"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: spectrum required: band boxes are locked until the photo is taken; typed bands without a photo do not count"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: bands the photo reads disagree on are marked on screen"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: flagged bands keep the reading blocked until checked"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: 'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: spectrum read does not touch start / stop / record ID / LAeq"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: Save & next opens the next reading: same SLM, same Area, number one higher, empty values"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: once the extent, distance and spectrum photo are in, the reading saves (ended, savedAt, complete)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: 'Open the camera after Save & next' is on by default on the phone, off on the Chromebook"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: Task reading labels the text 'Task / noise source'"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: typed times work out the duration (1:30)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: the same SLM record ID twice is flagged as a possible duplicate photo"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: a complete reading (no to-follow items) shows as sample complete"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: blocked reading can be voided with a reason instead: kept (not deleted), audited, and Save & next carries on"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: the voided reading stays in the list, marked voided"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: the list header counts it as voided, not as needing values"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: Done on an untouched reading marks it not used (record kept, no delete)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: the next Add SLM measurement uses that empty reading again (no gap in the numbers)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: Save & next with 150+ readings on the event is quick (< 400 ms on this machine) and typing does not re-render the screen"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: event list is compact (one line per reading, newest first, 60 then 'Show all'), readings are not repeated as big sample cards"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: the list flags readings still needing a spectrum photo or extent"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: Show all lists every reading"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: all readings uploaded (mock envss_trains), queue empty"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: end-of-day check saved with drift shown"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: an older (v48.19) SLM sample still opens on its old screen with its values"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: a dose badge sample keeps START / STOP"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: an older event in use shows the choice plus its Equipment used card and sample cards"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: Void reading keeps it with a reason; a non-admin cannot delete it (no row removed)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: no page errors"
+    }
+  ]
+}
