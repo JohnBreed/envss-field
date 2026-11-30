@@ -10,7 +10,7 @@ const { serve, launch, VIEWPORTS, mockSupabase, sleep, SESSION } = await import(
 const { fixture } = await import("../v48-19/coc-fixture.mjs");
 const require = createRequire(import.meta.url);
 const F = require(path.resolve(__dir, "../../coc-xlsx-fix.js"));
-const OUT = process.env.OUT || fs.mkdtempSync(path.join(os.tmpdir(), "cocx-"));
+const OUT = process.env.OUT || fs.mkdtempSync(path.join(os.tmpdir(), "cocx-")); fs.mkdirSync(OUT, { recursive: true });
 const results = []; let fails = 0;
 const check = (name, ok, info) => { results.push({ name, ok: !!ok, info: info || "" }); if (!ok) fails++; console.log((ok ? "PASS " : "FAIL ") + name + (info ? " :: " + info : "")); };
 

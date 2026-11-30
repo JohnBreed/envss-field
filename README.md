@@ -2,9 +2,18 @@
 
 Offline-first sample-train capture for Environmental Site Services.
 
+## v48.22 (30 Nov 2026 AWST)
+
+The Form 302 COC .xlsx now opens in desktop Excel. MPL had reported "corrupted file" on 0019145 and 0019185.
+- ExcelJS 4.4 wrote `<sheetPr>` children in the wrong schema order. The template's default-only `outlinePr` is now dropped.
+- `coc-xlsx-fix.js` (with JSZip from the offline cache) then puts font and rPr children in schema order, removes `editAs` from `oneCellAnchor` and makes Print_Area absolute.
+- Cell content is unchanged. Details are in `work/coc-xlsx/NOTES.md`.
+
+Tests: `node work/coc-xlsx/coc-xlsx.test.mjs`.
+
 ## v48.21 (30 Nov 2026 AWST)
 
-Not published yet (feature branch `feat/v48-21`). Six field-app fixes on v48.20:
+Published 30 Nov 2026 (merge 1f8fa42). Six field-app fixes on v48.20:
 
 1. Also-stop writes stop-time and status audits on the paired sample immediately, copies the end location, and refreshes the audit snapshot so opening that sample later does not re-log the same changes.
 2. Audit `who` comes from the signed-in Google account, not a stale name in device storage.

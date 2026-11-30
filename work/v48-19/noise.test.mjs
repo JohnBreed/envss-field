@@ -300,7 +300,7 @@ async function run(vp) {
   check(L("after reload: measurement, equipment picks and octave '31.5' survive"), t.noise.scope === "task" && t.noise.octave["31.5"] === "61.2" && t.noise.equip.mic && ev.noiseEquip.length === 3 && t.noise.task === "Operating a rock drill", "");
   await open(page, slmId);
   check(L("after reload: Task fields and 31.5 Hz show again"), (await val(page, "#nz-task")) === "Operating a rock drill" && (await val(page, "#nz-octave_31_5")) === "61.2" && (await val(page, "#nz-eq-mic")) === t.noise.equip.mic, "");
-  check(L("noise.js reports version 48.21"), (await page.evaluate(() => ENVSS_NOISE.version)) === "48.21", "");
+  check(L("noise.js reports version 48.22"), (await page.evaluate(() => ENVSS_NOISE.version)) === "48.22", "");
   check(L("no page errors / noise.js warnings"), page.errs.length === before, JSON.stringify(page.errs));
   await page.ctx; await page.close();
 }

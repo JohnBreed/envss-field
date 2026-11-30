@@ -1,6 +1,6 @@
 {
- "when": "2026-11-30T13:02:48.856Z",
- "out": "/workspace/coc-corrupt/repro",
+ "when": "2026-11-30T13:13:25.539Z",
+ "out": "/tmp/t22/cocx",
  "fails": 0,
  "results": [
   {
@@ -114,7 +114,7 @@
    "info": ""
   },
   {
-   "name": "after-nojszip: Open XML SDK validator reports the bug (before)",
+   "name": "after-nojszip: Open XML SDK validator still flags font order / editAs (JSZip missing)",
    "ok": true,
    "info": "errors 18/18"
   },
@@ -154,7 +154,7 @@
    "info": ""
   },
   {
-   "name": "before: Open XML SDK validator reports the bug (before)",
+   "name": "before: Open XML SDK validator flags the bug",
    "ok": true,
    "info": "errors 19/19"
   },
