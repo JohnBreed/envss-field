@@ -2,6 +2,18 @@
 
 Offline-first sample-train capture for Environmental Site Services.
 
+## v48.23 (30 Nov 2026 AWST)
+
+Not published yet (feature branch `feat/v48-23-slm`). New sound level meter (SLM) workflow for noise (NSEOC) events:
+- Event level: choose "Measurement by SLM" or "Dose badge" (the dose badge flow is unchanged).
+- SLM setup per meter (Type 1 / 2, make / model, serial, lab calibration date), a daily pre-calibration check per meter (audit stamped; a backfill keeps the original stamp), "Add another SLM", and an end-of-day post-calibration check.
+- One "Add SLM measurement" button. A reading is Area or Task only: SLM used (last used on this device), date, start, stop, duration, LAeq, LCpeak, LCeq, optional LAmax / LA90 / LA10, overload %, SLM record ID, and "Noise description / source" ("Task / noise source" for Task). No shift, shift date, static location, START / STOP, fault, equipment damage or comments. shiftDate follows the measured date.
+- Photo of the B&K 2250 Broadband screen fills the values (Start Time DD-MM-YYYY gives the date; duration = stop - start, cross-checked with elapsed); saved as `_meter_`. Optional Spectrum Table photo fills LZeq 16 Hz to 16 kHz, saved as `_spectrum_`; bands the photo reads disagree on are marked "check against the screen".
+- Required items block Save & next and Done: LCpeak >= 140 dB(C) or LAeq > 110 dB(A) needs the Spectrum Table photo; LAeq >= 85 dB(A) needs the affected-area extent and distance. Or void the reading with a reason (kept in the list and the audit log, never deleted).
+- "Save & next" opens the next reading with the same SLM and Area / Task, the number one higher and the camera ready (phone). Compact one-line list. Older noise samples keep their screens.
+
+Tests: `node work/v48-23/slm.test.mjs` (set `NO_OCR=1` to skip the real-photo reads).
+
 ## v48.22 (30 Nov 2026 AWST)
 
 The Form 302 COC .xlsx now opens in desktop Excel. MPL had reported "corrupted file" on 0019145 and 0019185.

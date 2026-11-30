@@ -20,7 +20,7 @@
    Not done here: no Podio writes, no Drive sheet fill. Existing records are never rewritten. */
 (function (g) {
   "use strict";
-  const VENT_VERSION = "48.22";
+  const VENT_VERSION = "48.23";
   const C = () => g.envssCore || {};
   const esc = v => { const f = C().esc || g.esc; return f ? f(v == null ? "" : v) : String(v == null ? "" : v); };
   const str = v => (v == null ? "" : String(v));

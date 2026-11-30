@@ -7,7 +7,7 @@
    PDF (signed or unsigned), Drive copy into {job}_Field-App/Fit-Tests, zip download. No Podio writes. */
 (function (root) {
   "use strict";
-  const VERSION = "48.22";   /* v48.22: version bump only.  v48.21: version bump only.  v48.20: version bump only.  v48.19 release: capture guards (v48.19c) + fit help. v48.19c: a report cannot be signed or made into a PDF until pass/fail, company, respirator model and protocol are filled in; the confirm form can no longer blank values the photo reader found (collectForm keeps the record value for any box the tech did not touch); OCR (first read and retake) lands on the live record and fills the fields; "Still to fill in" list; an empty report is not saved or counted. v48.19 fit help: event-screen button helpers, Enter manually help, list unsigned reports before complete, guided walkthrough, PortaCount daily check, checks panel. v48.18: version bump only */
+  const VERSION = "48.23";   /* v48.23: deviceReadPasses exported for the noise SLM photo reader (fit-test reading unchanged).  v48.22: version bump only.  v48.21: version bump only.  v48.20: version bump only.  v48.19 release: capture guards (v48.19c) + fit help. v48.19c: a report cannot be signed or made into a PDF until pass/fail, company, respirator model and protocol are filled in; the confirm form can no longer blank values the photo reader found (collectForm keeps the record value for any box the tech did not touch); OCR (first read and retake) lands on the live record and fills the fields; "Still to fill in" list; an empty report is not saved or counted. v48.19 fit help: event-screen button helpers, Enter manually help, list unsigned reports before complete, guided walkthrough, PortaCount daily check, checks panel. v48.18: version bump only */
 
   const PDF_SRC = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
   const ZIP_SRC = "https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js";
@@ -2820,6 +2820,43 @@
     }
   }
 
+  /* v48.23: the same on-device reader for the noise SLM photo reader (noise.js). One worker, several passes
+     [{ edge, psm }] (a B&K LCD reads best downscaled to about 900 px, block mode 6); stops early when done(words) says so.
+     Returns [{ edge, psm, words, text }]. Fit-test reading (deviceRead) is unchanged. */
+  async function deviceReadPasses(file, passes, done) {
+    const T = await loadTesseract();
+    const wurl = await deviceWorkerUrl();
+    let worker = null, failed = null, gaveUp = false;
+    const crash = new Promise(function (_, rej) { failed = rej; });
+    crash.catch(function () {});
+    const out = [];
+    try {
+      const made = T.createWorker("eng", 1, {
+        workerPath: wurl, workerBlobURL: false, corePath: simdOk() ? TESS.coreSimd : TESS.core,
+        langPath: TESS.langDir, gzip: true, cacheMethod: "none",
+        errorHandler: function (e) { failed(e instanceof Error ? e : new Error(String(e && e.message || e || "reader error"))); }
+      });
+      made.then(function (w) { if (gaveUp) { try { w.terminate(); } catch (e) {} } }, function () {});
+      try { worker = await Promise.race([withTimeout(made, 90000, "the on-device reader did not start"), crash]); }
+      catch (e) { gaveUp = true; throw e; }
+      for (const ps of (passes || [])) {
+        const img = await downscaleBlob(file, ps.edge || TESS.edge, 0.9);
+        await Promise.race([withTimeout(worker.setParameters({ tessedit_pageseg_mode: String(ps.psm || "6") }), 30000, "reader setup timed out"), crash]);
+        const r = await Promise.race([withTimeout(worker.recognize(img, {}, { text: true, blocks: true }), 120000, "reading took too long"), crash]);
+        const words = [];
+        ((r.data && r.data.blocks) || []).forEach(function (b) { (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (wd) {
+          if (wd && wd.text && wd.bbox) words.push({ t: wd.text, x0: wd.bbox.x0, y0: wd.bbox.y0, x1: wd.bbox.x1, y1: wd.bbox.y1, c: Math.round(wd.confidence || 0) });
+        }); }); }); });
+        out.push({ edge: ps.edge, psm: ps.psm, words: words, text: (r.data && r.data.text) || "" });
+        if (done && done(out)) break;
+      }
+      return out;
+    } finally {
+      try { if (worker) await worker.terminate(); } catch (e) {}
+      URL.revokeObjectURL(wurl);
+    }
+  }
+
   /* The downscaled photo is kept (Cache Storage, this device only) until Vision has re-read it or someone edits a field. */
   const PENDING_CACHE = "envss-ocr-pending-v1";
   function pendingKey(id) { return new URL("__envss_ocr_pending/" + encodeURIComponent(id), (root.location && root.location.href) || "https://field.envss.com.au/").href; }
@@ -3848,6 +3885,7 @@
     api.FIT_HELP = FIT_HELP; api.helpLinksHtml = helpLinksHtml; api.fitChecks = fitChecks; api.gateReport = gateReport; api.dailyStatus = dailyStatus; api.portaList = portaList; api.dailyHostById = dailyHostById; api.loadPortaList = loadPortaList; api.instStatus = instStatus; api.PROTOCOLS = PROTOCOLS; api.snapOf = snapOf; api.sha256Hex = sha256Hex;
     api.runOcr = runOcr;
     api.deviceRead = deviceRead;
+    api.deviceReadPasses = deviceReadPasses;   /* v48.23: noise SLM photo reader */
     api.deviceOcrReady = deviceOcrReady;
     api.warmDeviceOcr = warmDeviceOcr;
     api.rereadPending = rereadPending;
