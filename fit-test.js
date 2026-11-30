@@ -2823,6 +2823,61 @@
   /* v48.23: the same on-device reader for the noise SLM photo reader (noise.js). One worker, several passes
      [{ edge, psm }] (a B&K LCD reads best downscaled to about 900 px, block mode 6); stops early when done(words) says so.
      Returns [{ edge, psm, words, text }]. Fit-test reading (deviceRead) is unchanged. */
+  /* v48.23: decoded photos are kept while a read runs, so per-row crops do not decode a 12 MP photo again */
+  const decoded = new WeakMap();
+  function decodeImage(file) {
+    if (decoded.has(file)) return decoded.get(file);
+    const p = new Promise(function (res, rej) {
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); res(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("photo could not be opened")); };
+      img.src = url;
+    });
+    decoded.set(file, p); return p;
+  }
+  /* crop (fractions of the photo), scale so the crop is about `height` px tall, grey, optional threshold ("otsu" or 0-255) */
+  async function prepCrop(file, ps) {
+    const img = await decodeImage(file);
+    const W = img.naturalWidth, H = img.naturalHeight, cr = ps.crop;
+    const sx = Math.max(0, Math.round(cr.x * W)), sy = Math.max(0, Math.round(cr.y * H));
+    const sw = Math.max(1, Math.min(W - sx, Math.round(cr.w * W))), sh = Math.max(1, Math.min(H - sy, Math.round(cr.h * H)));
+    /* soften first: shrink in halves to about `soft` px tall so the LCD dot grid averages out, then enlarge */
+    let src = img, bx = sx, by = sy, bw = sw, bh = sh;
+    if (ps.soft && sh > ps.soft) {
+      const tgt = ps.soft / sh;
+      let cw = sw, ch = sh, cur = null;
+      while (ch / 2 >= ps.soft) {
+        const c2 = document.createElement("canvas"); c2.width = Math.max(1, Math.round(cw / 2)); c2.height = Math.max(1, Math.round(ch / 2));
+        const x2 = c2.getContext("2d"); x2.imageSmoothingEnabled = true; x2.imageSmoothingQuality = "high";
+        if (cur) x2.drawImage(cur, 0, 0, c2.width, c2.height); else x2.drawImage(img, sx, sy, sw, sh, 0, 0, c2.width, c2.height);
+        cur = c2; cw = c2.width; ch = c2.height;
+      }
+      const c3 = document.createElement("canvas"); c3.width = Math.max(1, Math.round(sw * tgt)); c3.height = Math.max(1, Math.round(sh * tgt));
+      const x3 = c3.getContext("2d"); x3.imageSmoothingEnabled = true; x3.imageSmoothingQuality = "high";
+      if (cur) x3.drawImage(cur, 0, 0, c3.width, c3.height); else x3.drawImage(img, sx, sy, sw, sh, 0, 0, c3.width, c3.height);
+      src = c3; bx = 0; by = 0; bw = c3.width; bh = c3.height;
+    }
+    const pad = Math.round((ps.height || 64) * 0.25);
+    const k = (ps.height || 64) / sh, iw = Math.max(1, Math.round(sw * k)), ih = Math.max(1, Math.round(sh * k)), tw = iw + 2 * pad, th = ih + 2 * pad;
+    const c = document.createElement("canvas"); c.width = tw; c.height = th;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    x.drawImage(src, bx, by, bw, bh, pad, pad, iw, ih);
+    /* pad with the crop's own edge colour (median of the border) so the threshold sees a plain background */
+    { const e = x.getImageData(pad, pad, iw, ih).data, br = []; for (let i = 0; i < iw; i++) { br.push(e[i * 4 + 1]); br.push(e[((ih - 1) * iw + i) * 4 + 1]); } br.sort((p, q) => p - q); const m = br[Math.floor(br.length / 2)];
+      x.fillStyle = "rgb(" + m + "," + m + "," + m + ")"; x.fillRect(0, 0, tw, pad); x.fillRect(0, th - pad, tw, pad); x.fillRect(0, 0, pad, th); x.fillRect(tw - pad, 0, pad, th); }
+    const d = x.getImageData(0, 0, tw, th), px = d.data, n = tw * th, g = new Uint8Array(n), hist = new Array(256).fill(0);
+    for (let i = 0; i < n; i++) { const v = Math.round(0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]); g[i] = v; hist[v]++; }
+    let thr = null;
+    if (ps.bin === "otsu") {
+      let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+      let sB = 0, wB = 0, best = -1; thr = 128;
+      for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, between = wB * wF * (mB - mF) * (mB - mF); if (between > best) { best = between; thr = i; } }
+      thr += ps.shift || 0;
+    } else if (typeof ps.bin === "number") thr = ps.bin;
+    for (let i = 0; i < n; i++) { let v = thr == null ? g[i] : (g[i] > thr ? 255 : 0); if (ps.invert) v = 255 - v; px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; px[i * 4 + 3] = 255; }
+    x.putImageData(d, 0, 0);
+    return { blob: await new Promise(function (r) { c.toBlob(function (b) { r(b); }, "image/png"); }), w: tw, h: th };
+  }
   async function deviceReadPasses(file, passes, done) {
     const T = await loadTesseract();
     const wurl = await deviceWorkerUrl();
@@ -2839,15 +2894,24 @@
       made.then(function (w) { if (gaveUp) { try { w.terminate(); } catch (e) {} } }, function () {});
       try { worker = await Promise.race([withTimeout(made, 90000, "the on-device reader did not start"), crash]); }
       catch (e) { gaveUp = true; throw e; }
-      for (const ps of (passes || [])) {
-        const img = await downscaleBlob(file, ps.edge || TESS.edge, 0.9);
-        await Promise.race([withTimeout(worker.setParameters({ tessedit_pageseg_mode: String(ps.psm || "6") }), 30000, "reader setup timed out"), crash]);
+      /* passes: a list, or a function (results so far) -> next pass or null (v48.23: per-row crops chosen after the page reads) */
+      const list = typeof passes === "function" ? null : (passes || []);
+      for (let i = 0; ; i++) {
+        const ps = list ? list[i] : await passes(out);
+        if (!ps) break;
+        let img, iw = 0, ih = 0;
+        if (ps.crop) { const pc = await prepCrop(ps.src || file, ps); img = pc.blob; iw = pc.w; ih = pc.h; }
+        else {
+          img = await downscaleBlob(ps.src || file, ps.edge || TESS.edge, 0.9);
+          try { const im = await decodeImage(ps.src || file), k = Math.min(1, (ps.edge || TESS.edge) / Math.max(im.naturalWidth, im.naturalHeight)); iw = Math.round(im.naturalWidth * k); ih = Math.round(im.naturalHeight * k); } catch (e) { /* size unknown: no crops */ }
+        }
+        await Promise.race([withTimeout(worker.setParameters({ tessedit_pageseg_mode: String(ps.psm || "6"), tessedit_char_whitelist: ps.whitelist || "" }), 30000, "reader setup timed out"), crash]);
         const r = await Promise.race([withTimeout(worker.recognize(img, {}, { text: true, blocks: true }), 120000, "reading took too long"), crash]);
         const words = [];
         ((r.data && r.data.blocks) || []).forEach(function (b) { (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { (l.words || []).forEach(function (wd) {
           if (wd && wd.text && wd.bbox) words.push({ t: wd.text, x0: wd.bbox.x0, y0: wd.bbox.y0, x1: wd.bbox.x1, y1: wd.bbox.y1, c: Math.round(wd.confidence || 0) });
         }); }); }); });
-        out.push({ edge: ps.edge, psm: ps.psm, words: words, text: (r.data && r.data.text) || "" });
+        out.push({ edge: ps.edge, psm: ps.psm, crop: ps.crop || null, tag: ps.tag || "", w: iw, h: ih, words: words, text: (r.data && r.data.text) || "" });
         if (done && done(out)) break;
       }
       return out;
@@ -3885,7 +3949,8 @@
     api.FIT_HELP = FIT_HELP; api.helpLinksHtml = helpLinksHtml; api.fitChecks = fitChecks; api.gateReport = gateReport; api.dailyStatus = dailyStatus; api.portaList = portaList; api.dailyHostById = dailyHostById; api.loadPortaList = loadPortaList; api.instStatus = instStatus; api.PROTOCOLS = PROTOCOLS; api.snapOf = snapOf; api.sha256Hex = sha256Hex;
     api.runOcr = runOcr;
     api.deviceRead = deviceRead;
-    api.deviceReadPasses = deviceReadPasses;   /* v48.23: noise SLM photo reader */
+    api.deviceReadPasses = deviceReadPasses;
+  api.prepCrop = prepCrop;   /* v48.23: noise SLM photo reader */
     api.deviceOcrReady = deviceOcrReady;
     api.warmDeviceOcr = warmDeviceOcr;
     api.rereadPending = rereadPending;

@@ -1,7 +1,7 @@
 {
-  "when": "2026-11-30T15:40:51.558Z",
-  "passed": 104,
-  "total": 104,
+  "when": "2026-11-30T16:03:51.379Z",
+  "passed": 116,
+  "total": 116,
   "results": [
     {
       "ok": true,
@@ -25,6 +25,10 @@
     },
     {
       "ok": true,
+      "name": "pixel7: spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority"
+    },
+    {
+      "ok": true,
       "name": "pixel7: new NSEOC event starts with 'Measurement by SLM' / 'Dose badge' (no Equipment used card yet)"
     },
     {
@@ -34,6 +38,10 @@
     {
       "ok": true,
       "name": "pixel7: SLM: setup card with the meter form; Equipment used card gone; no Add measurement yet"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: SLM setup does not ask the SLM type (always Type 1)"
     },
     {
       "ok": true,
@@ -117,11 +125,27 @@
     },
     {
       "ok": true,
-      "name": "pixel7: real Spectrum Table photo fills all 11 LZeq bands; any band read wrong is flagged 'check against the screen'"
+      "name": "pixel7: spectrum required: band boxes are locked until the photo is taken; typed bands without a photo do not count"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'"
     },
     {
       "ok": true,
       "name": "pixel7: bands the photo reads disagree on are marked on screen"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: flagged bands keep the reading blocked until checked"
+    },
+    {
+      "ok": true,
+      "name": "pixel7: 'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied"
     },
     {
       "ok": true,
@@ -225,6 +249,10 @@
     },
     {
       "ok": true,
+      "name": "chromebook: spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority"
+    },
+    {
+      "ok": true,
       "name": "chromebook: new NSEOC event starts with 'Measurement by SLM' / 'Dose badge' (no Equipment used card yet)"
     },
     {
@@ -234,6 +262,10 @@
     {
       "ok": true,
       "name": "chromebook: SLM: setup card with the meter form; Equipment used card gone; no Add measurement yet"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: SLM setup does not ask the SLM type (always Type 1)"
     },
     {
       "ok": true,
@@ -317,11 +349,27 @@
     },
     {
       "ok": true,
-      "name": "chromebook: real Spectrum Table photo fills all 11 LZeq bands; any band read wrong is flagged 'check against the screen'"
+      "name": "chromebook: spectrum required: band boxes are locked until the photo is taken; typed bands without a photo do not count"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'"
     },
     {
       "ok": true,
       "name": "chromebook: bands the photo reads disagree on are marked on screen"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: flagged bands keep the reading blocked until checked"
+    },
+    {
+      "ok": true,
+      "name": "chromebook: 'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied"
     },
     {
       "ok": true,

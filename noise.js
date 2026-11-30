@@ -938,7 +938,7 @@
 
   /* ======================= v48.23 SLM workflow (John t918u, 30 Nov 2026 AWST) =======================
      Event level on a noise event: first "Measurement by SLM" or "Dose badge" (ev.noiseMode). Dose badge keeps the existing flow.
-     SLM: each sound level meter is entered once for the event (Type 1 / 2, make / model, serial, lab calibration date; stored in
+     SLM: each sound level meter is entered once for the event (make / model, serial, lab calibration date; always Type 1, stored without asking; stored in
      ev.noiseEquip as type "slm", so older code and reports still see it), then a daily pre-calibration check per meter
      (ev.noiseCal[day].meters[slmId].pre / .post, stamped with who / login / device / GPS; a later edit keeps the original stamp
      and adds edited*), then one "Add SLM measurement" button. A reading is a noise_static sample (t.noise.slm23 = true) with only
@@ -970,10 +970,11 @@
     const e = { at: new Date().toISOString(), who: C().who(), action, field: field || "", from: from == null ? "" : String(from), to: to == null ? "" : String(to), detail: detail || "" };
     stamp(e); ev.audit.push(e);
   }
+  const SLM_CLASS = "1";
   const meters = ev => eqItems(ev).filter(x => x.type === "slm");
   const meterById = (ev, id) => meters(ev).find(x => x.id === id) || null;
   const meterText = m => [m.slmClass ? "Type " + m.slmClass : "", m.model, m.serial ? "SN " + m.serial : ""].filter(Boolean).join(" · ") || "(no details)";
-  const meterReady = m => !!(m && m.slmClass && str(m.model).trim() && str(m.serial).trim() && m.labCal);
+  const meterReady = m => !!(m && str(m.model).trim() && str(m.serial).trim() && m.labCal);
   function mcal(ev, day, id, write) {
     if (!write) { const d = ((ev.noiseCal || {})[day] || {}); return ((d.meters || {})[id]) || {}; }
     const c = calDay(ev, day); c.meters = c.meters || {}; c.meters[id] = c.meters[id] || {}; return c.meters[id];
@@ -994,7 +995,19 @@
      LAeq >= 85 dB(A) -> affected-area extent + distance required. John (30 Nov, 10:57 pm): these BLOCK Save & next / Done until done,
      or until the reading is voided with a reason (status not_used = the app's existing void, kept in the list and audit, never deleted). */
   const needSpec = t => { const la = num(sv(t, "LAeq")), pk = num(sv(t, "LCpeak")); return (pk != null && pk >= 140) || (la != null && la > 110); };
-  const hasSpec = t => !!t.noise.spectrumPhoto;
+  /* John 30 Nov 11:45 pm: the Spectrum Table photo comes first. Typed bands only count as a fallback once the photo is attached
+     (the reader failed, missed a band or flagged one). Without a photo, typed bands never satisfy the requirement. */
+  function specGap(t) {
+    const n = t.noise || {};
+    if (!n.spectrumPhoto) return "Spectrum Table photo";
+    const miss = SLM_BANDS.filter(b => !str((n.octave || {})[b]).trim());
+    if (miss.length && ocrOf(t, "spectrum").state === "reading") return "spectrum photo still being read";
+    if (miss.length) return "spectrum " + miss.map(bandLabel).join(", ") + " (type from the screen)";
+    const u = SLM_BANDS.filter(b => (n.octUnsure || {})[b]);
+    if (u.length) return "check flagged spectrum " + u.map(bandLabel).join(", ");
+    return "";
+  }
+  const hasSpec = t => !specGap(t);
   const anySpec = t => !!(t.noise.spectrumPhoto || SLM_BANDS.some(b => str(t.noise.octave[b]).trim()));
   const needExtent = t => { const la = num(sv(t, "LAeq")); return la != null && la >= 85; };
   const hasExtent = t => !!(str(t.noise.extent).trim() && str(t.noise.extentDistance).trim());
@@ -1036,7 +1049,7 @@
     if (d != null && el != null && Math.abs(d - el) > 2) f.push({ k: "elapsed", sev: "warn", text: "Stop minus start is " + mmss(d) + " but the screen showed " + n.elapsed + " elapsed. Check the times (a paused measurement can do this)." });
     if (pk != null && ce != null && pk < ce) f.push({ k: "peak", sev: "bad", text: "LCpeak (" + pk + ") is below LCeq (" + ce + "). Re-check the reading." });
     if (num(n.overload) != null && num(n.overload) > 0) f.push({ k: "over", sev: "warn", text: "Overload " + n.overload + " %. The meter was overloaded during this reading." });
-    if (needSpec(t) && !hasSpec(t)) f.push({ k: "spec", sev: "bad", text: "Required: Spectrum Table photo (" + [pk != null && pk >= 140 ? "LCpeak ≥ 140 dB(C)" : "", la != null && la > 110 ? "LAeq > 110 dB(A)" : ""].filter(Boolean).join(", ") + ")." });
+    if (needSpec(t) && !hasSpec(t)) f.push({ k: "spec", sev: "bad", text: "Required: " + specGap(t) + " (" + [pk != null && pk >= 140 ? "LCpeak ≥ 140 dB(C)" : "", la != null && la > 110 ? "LAeq > 110 dB(A)" : ""].filter(Boolean).join(", ") + ")." });
     if (needExtent(t) && !hasExtent(t)) f.push({ k: "a85", sev: "bad", text: "Required: " + (n.scope === "task" ? "task LAeq at or above 85 dB(A), record the extent and distance." : "LAeq at or above 85 dB(A), record the affected-area extent and distance.") });
     const m = meterById(ev, n.slmId);
     if (!n.slmId) f.push({ k: "meter", sev: "bad", text: "Pick the SLM used." });
@@ -1108,6 +1121,91 @@
     }
     const T = await loadTess(); const r = await T.recognize(await smoothDownscale(file, 900), "eng"); return [str(r && r.data && r.data.text)];
   }
+  /* ---- Spectrum Table: per-row crops (v48.23, John 30 Nov 11:45 pm) ----
+     After the page reads, any band the reads disagree on (or that only one read found) is cropped from the full-size photo
+     around its LZeq value, enlarged, thresholded and read again as a digits-only line. Crop reads are higher resolution, so when
+     they agree they decide the value; the band is still flagged when any read disagreed. */
+  const CROP_MAX_BANDS = 4;
+  /* soft: the crop is first shrunk to about 16 px tall so the LCD dot grid averages out (read at full size, the grid turns 9 into 0) */
+  const CROP_VARIANTS = [{ bin: "otsu", soft: 16, height: 64, tag: "otsu" }, { bin: null, soft: 16, height: 64, tag: "grey" }, { bin: "otsu", soft: 20, height: 64, tag: "otsu20" }];
+  function rowsOf(page) {
+    const ws = (page.words || []).filter(w => w && String(w.t || "").trim()).map(w => Object.assign({}, w, { yc: (w.y0 + w.y1) / 2, h: Math.max(1, w.y1 - w.y0) }));
+    if (!ws.length) return [];
+    const hs = ws.map(w => w.h).sort((a, b) => a - b), mh = hs[Math.floor(hs.length / 2)];
+    ws.sort((a, b) => a.yc - b.yc);
+    const rows = [];
+    ws.forEach(w => { const r = rows.find(r => Math.abs(r.yc - w.yc) <= Math.max(mh, Math.min(w.h, r.h)) * 0.55); if (r) { r.w.push(w); r.yc = (r.yc * (r.w.length - 1) + w.yc) / r.w.length; r.h = Math.max(r.h, w.h); } else rows.push({ yc: w.yc, h: w.h, w: [w] }); });
+    rows.forEach(r => r.w.sort((a, b) => a.x0 - b.x0));
+    return rows;
+  }
+  /* where each band's LZeq value sits on one page read (fractions of the photo) */
+  function bandBoxes(page) {
+    const W = page.w, H = page.h, out = {}; if (!W || !H) return out;
+    const rows = rowsOf(page), vx = [];
+    rows.forEach(r => {
+      const b = parseSlmSpectrum(r.w.map(w => w.t).join(" ")).bands, key = Object.keys(b)[0];
+      const vals = r.w.filter(w => /\d{1,3}[.,]\d/.test(w.t) && !/[Hh][zZ2e]/.test(w.t));
+      const v = vals[vals.length - 1];
+      if (v) vx.push([v.x0, v.x1]);
+      const lab = r.w.find(w => /\d/.test(w.t) && !/\d[.,]\d$/.test(w.t)) || r.w[0];
+      if (key) out[key] = { ly0: lab.y0, ly1: lab.y1, v: v ? { x0: v.x0, x1: v.x1, y0: v.y0, y1: v.y1 } : null };
+    });
+    if (!vx.length) return {};
+    const med = a => a.slice().sort((p, q) => p - q)[Math.floor(a.length / 2)];
+    const cx0 = med(vx.map(x => x[0])), cx1 = med(vx.map(x => x[1]));
+    const vh = med(Object.values(out).filter(o => o.v).map(o => o.v.y1 - o.v.y0)) || 10;
+    Object.keys(out).forEach(k => {
+      const o = out[k], v = o.v && (o.v.y1 - o.v.y0) <= vh * 1.4 ? o.v : null;
+      /* centre on the value when its box is a normal height, else on the row; the height is the typical value height (a merged box spans two rows) */
+      const yc = v ? (v.y0 + v.y1) / 2 : (o.ly0 + o.ly1) / 2;
+      const x0 = Math.max(0, Math.min(v ? v.x0 : cx0, cx0) - vh * 0.4), x1 = Math.min(W, Math.max(v ? v.x1 : cx1, cx1) + vh * 0.25);
+      out[k] = { x: x0 / W, y: Math.max(0, yc - vh * 0.85) / H, w: (x1 - x0) / W, h: Math.min(H, vh * 1.7) / H };
+    });
+    return out;
+  }
+  function cropValue(text) {
+    const t = String(text || "").replace(/\s+/g, "").replace(/,/g, ".");
+    let m = /(\d{2,3})\.(\d)/.exec(t); if (m) return m[1] + "." + m[2];
+    m = /^(\d{2,3})(\d)$/.exec(t); if (m) return m[1] + "." + m[2];   /* the dot lost */
+    return "";
+  }
+  function bandVotes(texts) { const v = {}; texts.forEach(x => { const b = parseSlmSpectrum(x).bands; Object.keys(b).forEach(k => (v[k] = v[k] || []).push(b[k])); }); return v; }
+  function cropPlan(pages, texts, file) {
+    const v = bandVotes(texts);
+    const want = SLM_BANDS.filter(k => !v[k] || v[k].length < 2 || new Set(v[k]).size > 1)
+      .sort((a, b) => (v[b] && new Set(v[b]).size > 1 ? 1 : 0) - (v[a] && new Set(v[a]).size > 1 ? 1 : 0)).slice(0, CROP_MAX_BANDS);
+    const boxes = pages.map(bandBoxes), plan = [];
+    want.forEach(k => {
+      const bx = boxes.map(b => b[k]).filter(Boolean); if (!bx.length) return;
+      const med = a => a.slice().sort((p, q) => p - q)[Math.floor(a.length / 2)];
+      const crop = { x: med(bx.map(b => b.x)), y: med(bx.map(b => b.y)), w: med(bx.map(b => b.w)), h: med(bx.map(b => b.h)) };
+      CROP_VARIANTS.forEach(cv => plan.push({ src: file, crop, band: k, psm: "7", whitelist: "0123456789.", bin: cv.bin, soft: cv.soft, height: cv.height, tag: k + ":" + cv.tag }));
+    });
+    return plan;
+  }
+  async function deviceSpectrum(file) {
+    const F = g.envssFit;
+    if (!F || !F.deviceReadPasses) return { texts: await deviceTexts(file, specEnough), crops: {} };
+    const pre = await smoothDownscale(file, 1000);
+    const pages = [], crops = {}; let queue = null, cur = null, tCrop = 0, nCrop = 0; const t0 = performance.now();
+    await F.deviceReadPasses(pre, out => {
+      const last = out[out.length - 1];
+      if (last && !last.crop) pages.push(last);
+      if (last && last.crop && cur) { const val = cropValue(last.text || last.words.map(w => w.t).join("")); if (val) (crops[cur.band] = crops[cur.band] || []).push(val); }
+      if (queue == null) {
+        const texts = pages.map(p => linesFromWords(p.words) || p.text);
+        if (pages.length < PASSES.length && !specEnough(texts)) return Object.assign({}, PASSES[pages.length]);
+        queue = cropPlan(pages, texts, file); tCrop = performance.now();
+      }
+      if (last && last.crop) nCrop++;
+      cur = queue.shift() || null;
+      /* stop a band early once two crop reads agree */
+      while (cur && crops[cur.band] && crops[cur.band].length >= 2 && crops[cur.band][0] === crops[cur.band][1]) cur = queue.shift() || null;
+      return cur;
+    });
+    const t1 = performance.now();
+    return { texts: pages.map(p => linesFromWords(p.words) || p.text), crops, timing: { pagesMs: Math.round((tCrop || t1) - t0), cropsMs: tCrop ? Math.round(t1 - tCrop) : 0, cropReads: nCrop } };
+  }
   function mergeScreen(list) {
     const out = {};
     const keys = ["LAeq", "LCpeak", "LCeq", "LAmax", "LA90", "LA10", "overload", "recordId", "elapsed", "start", "stop"];
@@ -1121,12 +1219,17 @@
   }
   const screenEnough = outs => { const m = mergeScreen(outs.map(parseSlmScreen)); return !!(m.LAeq && m.LCpeak && m.LCeq && m.start && m.stop); };
   /* spectrum: majority vote per band across the reads; any disagreement is kept so the band is shown as "check this" */
-  function mergeSpectrum(texts) {
+  function mergeSpectrum(texts, crops) {
     const votes = {}; texts.forEach(x => { const b = parseSlmSpectrum(x).bands; Object.keys(b).forEach(k => (votes[k] = votes[k] || []).push(b[k])); });
-    const bands = {}, unsure = {};
-    Object.keys(votes).forEach(k => {
-      const c = new Map(); votes[k].forEach(v => c.set(v, (c.get(v) || 0) + 1));
-      let best = null, bc = 0; c.forEach((n, v) => { if (n > bc) { best = v; bc = n; } });
+    const bands = {}, unsure = {}; crops = crops || {};
+    new Set(Object.keys(votes).concat(Object.keys(crops))).forEach(k => {
+      const all = (votes[k] || []).concat(crops[k] || []), c = new Map(); all.forEach(v => c.set(v, (c.get(v) || 0) + 1));
+      const cr = crops[k] || [], cc = new Map(); cr.forEach(v => cc.set(v, (cc.get(v) || 0) + 1));
+      let best = null, bc = 0;
+      /* crop reads (larger, cleaner) decide when at least two of them agree and none of them disagree */
+      if (cc.size === 1 && cr.length >= 2) best = cr[0];
+      else c.forEach((n, v) => { if (n > bc) { best = v; bc = n; } });
+      if (best == null) return;
       bands[k] = best; if (c.size > 1) unsure[k] = [...c.keys()];
     });
     return { bands, unsure };
@@ -1158,17 +1261,28 @@
     note(t, "Spectrum LZeq read from the photo (" + how + ")", filled.length ? filled.join(", ") : "nothing readable");
     return nRead;
   }
+  /* read one photo: Vision when online, then the on-device reader. Spectrum: majority vote + disagreement flags. */
+  async function slmReadFile(file, spec) {
+    let texts = [], how = "";
+    const v = await visionText(file);
+    if (v && v.text) { texts.push(v.text); how = v.how; }
+    /* Vision on its own is trusted for the spectrum when it found all 11 bands (it reads the whole photo at full size) */
+    const ok = spec ? (texts.length > 0 && parseSlmSpectrum(texts[0]).n >= SLM_BANDS.length) : screenEnough(texts);
+    let crops = {}, timing = null;
+    if (!ok) { try {
+      if (spec) { const r = await deviceSpectrum(file); texts = texts.concat(r.texts); crops = r.crops; timing = r.timing; }
+      else texts = texts.concat(await deviceTexts(file, screenEnough));
+      how = how ? how + " + on-device" : "on-device";
+    } catch (e) { if (!texts.length) throw e; } }
+    return { texts, how, crops, timing, spectrum: spec ? mergeSpectrum(texts, crops) : null };
+  }
   async function slmRead(t, which, file) {
     setOcr(t, which, { state: "reading" }); slmPaintPhoto(t);
     const spec = which === "spectrum";
     try {
-      let texts = [], how = "";
-      const v = await visionText(file);
-      if (v && v.text) { texts.push(v.text); how = v.how; }
-      const ok = spec ? specEnough(texts) : screenEnough(texts);
-      if (!ok) { try { const more = await deviceTexts(file, spec ? specEnough : screenEnough); texts = texts.concat(more); how = how ? how + " + on-device" : "on-device"; } catch (e) { if (!texts.length) throw e; } }
+      const { texts, how, spectrum } = await slmReadFile(file, spec);
       let n;
-      if (spec) { const m = mergeSpectrum(texts); n = fillSpectrum(t, m.bands, how, m.unsure); }
+      if (spec) n = fillSpectrum(t, spectrum.bands, how, spectrum.unsure);
       else n = fillScreen(t, mergeScreen(texts.map(parseSlmScreen)), how);
       setOcr(t, which, { state: n ? "done" : "none", n, texts: texts.map(x => x.slice(0, 2000)) });   /* raw text kept for this session only (support / tests) */
     } catch (e) {
@@ -1187,7 +1301,7 @@
     if (which === "spectrum") { n.spectrumPhoto = ref; note(t, "Spectrum photo added", r.cropped ? "cropped to frame" : "whole photo"); }
     else { n.photo = ref; n.photoCropped = r.cropped; n.entry = "photo"; note(t, "Meter screen photo added", r.cropped ? "cropped to frame" : "whole photo"); }
     C().saveQuiet();
-    if (curTrain() === t) slmPaintPhoto(t);
+    if (curTrain() === t) { if (which === "spectrum") slmPaintFollow(t); else slmPaintPhoto(t); slmPaintChecks(t); }
     slmRead(t, which, r.file);   /* background: Save & next never waits for it */
   }
 
@@ -1202,7 +1316,6 @@
   function meterFormHtml(ev) {
     const d = slmUi.draft, editing = slmUi.form && slmUi.form !== "new";
     return `<div class="nz-sform" id="nzSlmForm"><strong>${editing ? "Edit sound level meter" : meters(ev).length ? "Add another SLM" : "Sound level meter"}</strong>
-      <label>SLM type</label><div class="filters">${[["1", "Type 1"], ["2", "Type 2"]].map(([v, l]) => `<button type="button" class="chip ${d.slmClass === v ? "on" : ""}" data-slm-cls="${v}">${l}</button>`).join("")}</div>
       <label>Make / model</label><div class="combo nz-combo"><input data-slmf="model" data-nz-sug="eqmodel" data-nz-eqtype="slm" autocomplete="off" placeholder="e.g. Brüel &amp; Kjær 2250" value="${esc2(d.model || "")}"><div class="suggest"></div></div>
       <div class="nz-grid2"><div><label>Serial number</label><input data-slmf="serial" autocomplete="off" placeholder="e.g. 3005012" value="${esc2(d.serial || "")}"></div>
       <div><label>Lab calibration date</label><input type="date" data-slmf="labCal" value="${esc2(d.labCal || "")}" max="${todayA()}"></div></div>
@@ -1372,10 +1485,12 @@
       <p class="help">Needed before Save &amp; next (or void the reading with a reason).</p></div>`;
     if (!open) return h + `<p class="help"><button type="button" class="linkish" data-slm-spec>+ Add spectrum (optional)</button></p>`;
     return h + `<div class="${want ? "nz-prompt" : "nz-specopt"}" id="nzS-specbox"><strong>${want ? "Spectrum Table photo needed" : "Spectrum (optional)"}</strong>${want && !hasSpec(t) ? ' <span class="nz-req">required</span>' : ""}
-      <p class="help">${want ? (pk != null && pk >= 140 ? "LCpeak ≥ 140 dB(C). " : "") + (la != null && la > 110 ? "LAeq > 110 dB(A). " : "") + "Photograph the meter's Spectrum Table. " : ""}The photo fills the LZeq octave bands; you can type them too.${want ? " The photo is needed before Save &amp; next (or void the reading with a reason)." : " Optional: never needed to save."}</p>
+      <p class="help">${want ? (pk != null && pk >= 140 ? "LCpeak ≥ 140 dB(C). " : "") + (la != null && la > 110 ? "LAeq > 110 dB(A). " : "") + "Photograph the meter's Spectrum Table. " : ""}The photo fills the LZeq octave bands. If a band does not read, type it from the screen.${want ? " The photo is needed before Save &amp; next (or void the reading with a reason)." : " Optional: never needed to save."}</p>
       <div id="nzS-specphoto">${slmPhotoHtml(t, "spectrum")}</div>
-      ${Object.keys(n.octUnsure || {}).length ? `<p class="nz-warn" id="nzS-specunsure">Check against the screen: ${Object.keys(n.octUnsure).map(b => bandLabel(b) + " (photo read " + n.octUnsure[b].map(esc2).join(" or ") + ")").join(", ")}.</p>` : ""}
-      <div class="nz-grid4">${SLM_BANDS.map(b => `<div${(n.octUnsure || {})[b] ? ' class="nz-unsure"' : ""}><label>${bandLabel(b)}${(n.octUnsure || {})[b] ? " ⚠" : ""}</label><input id="nzS-band-${b.replace(".", "_")}" data-slm="band.${b}" inputmode="decimal" value="${esc2(n.octave[b] || "")}"></div>`).join("")}</div></div>`;
+      ${Object.keys(n.octUnsure || {}).length ? `<p class="nz-warn" id="nzS-specunsure">Check against the screen: ${SLM_BANDS.filter(b => n.octUnsure[b]).map(b => bandLabel(b) + " (photo read " + n.octUnsure[b].map(esc2).join(" or ") + ")").join(", ")}.</p>` : ""}
+      <div class="nz-grid4">${SLM_BANDS.map(b => `<div${(n.octUnsure || {})[b] ? ' class="nz-unsure"' : ""}><label>${bandLabel(b)}${(n.octUnsure || {})[b] ? " ⚠" : ""}</label><input id="nzS-band-${b.replace(".", "_")}" data-slm="band.${b}" inputmode="decimal" value="${esc2(n.octave[b] || "")}"${n.spectrumPhoto ? "" : ' disabled placeholder="photo first"'}></div>`).join("")}</div>
+      ${n.spectrumPhoto ? "" : `<p class="help">Take the photo first. If it does not read, type the bands from the screen.</p>`}
+      ${Object.keys(n.octUnsure || {}).length ? `<button type="button" class="btn ghost" data-slm-specok>Flagged values match the screen</button>` : ""}</div>`;
   }
   function slmPaintFollow(t) {
     const b = document.getElementById("nzS-follow"); if (!b || curTrain() !== t) return;
@@ -1411,7 +1526,7 @@
   }
   /* targeted updates (no full screen render while typing) */
   function slmNeedHtml(t) {
-    const need = t.status === "not_used" ? [] : toFollow(t).map(x => x === "spectrum" ? "Spectrum Table photo" : "affected-area extent + distance");
+    const need = t.status === "not_used" ? [] : toFollow(t).map(x => x === "spectrum" ? specGap(t) : "affected-area extent + distance");
     return need.length ? `<div class="nz-need"><strong>Still needed before Save &amp; next:</strong> ${need.join(", ")}. <span class="help">Or tap <em>Void reading</em> below and give a reason.</span></div>` : "";
   }
   function slmPaintChecks(t) {
@@ -1460,7 +1575,7 @@
     if (p === "values.LAeq") { const b = el.closest(".nz-val") && el.closest(".nz-val").querySelector(".nz-req"); if (b) b.style.display = v ? "none" : ""; }
     if (e.type === "change") {
       slmDerive(t); C().saveQuiet(); slmPaintChecks(t);
-      const sig = [needSpec(t), needExtent(t), hasSpec(t), hasExtent(t)].join();
+      const sig = [needSpec(t), needExtent(t), specGap(t), hasExtent(t)].join();
       if (p.startsWith("values.") || p === "extent" || p === "extentDistance" || p.startsWith("band.")) { const b = document.getElementById("nzS-follow"); if (b && b.dataset.sig !== sig) { slmPaintFollow(t); b.dataset.sig = sig; } }
     }
     return true;
@@ -1471,7 +1586,7 @@
   }
   /* what still stops this reading from being finished (Save & next / Done) */
   function slmBlockers(t) {
-    return toFollow(t).map(x => x === "spectrum" ? "Spectrum Table photo (LCpeak ≥ 140 dB(C) or LAeq > 110 dB(A))" : "Affected-area extent and distance (LAeq ≥ 85 dB(A))");
+    return toFollow(t).map(x => x === "spectrum" ? specGap(t).replace(/^./, c => c.toUpperCase()) + " (LCpeak ≥ 140 dB(C) or LAeq > 110 dB(A))" : "Affected-area extent and distance (LAeq ≥ 85 dB(A))");
   }
   function slmBlocked(t) {
     const need = slmBlockers(t); if (!need.length || t.status === "not_used") return false;
@@ -1483,7 +1598,7 @@
   }
   function slmOpenCamera() { const i = document.querySelector('#nzS [data-slm-take="screen"]'); if (i) { try { i.click(); } catch (e) {} } }
   function slmClick(e) {
-    const b = e.target.closest && e.target.closest("[data-slm-mode],[data-slm-mode-change],[data-slm-cls],[data-slm-meter-save],[data-slm-formcancel],[data-slm-medit],[data-slm-addmeter],[data-slm-cal],[data-slm-ref],[data-slm-calsave],[data-slm-calcancel],[data-slm-new],[data-slm-open],[data-slm-all],[data-slm-other],[data-slm-scope],[data-slm-next],[data-slm-done],[data-slm-back],[data-slm-reread],[data-slm-camopt],[data-slm-spec],[data-slm-void],[data-slm-unvoid]");
+    const b = e.target.closest && e.target.closest("[data-slm-mode],[data-slm-mode-change],[data-slm-meter-save],[data-slm-formcancel],[data-slm-medit],[data-slm-addmeter],[data-slm-cal],[data-slm-ref],[data-slm-calsave],[data-slm-calcancel],[data-slm-new],[data-slm-open],[data-slm-all],[data-slm-other],[data-slm-scope],[data-slm-next],[data-slm-done],[data-slm-back],[data-slm-reread],[data-slm-camopt],[data-slm-spec],[data-slm-specok],[data-slm-void],[data-slm-unvoid]");
     if (!b) return false;
     const c = C(), v = c.view();
     if (b.hasAttribute("data-slm-camopt")) { lsSet("envss-slm-camera-next", !!b.checked); return true; }
@@ -1491,14 +1606,14 @@
       const ev = c.eventById(v.eventId); if (!ev) return true;
       if (b.dataset.slmMode) { const was = ev.noiseMode || ""; ev.noiseMode = b.dataset.slmMode; evNote(ev, "Noise measured by", ev.noiseMode === "slm" ? "Measurement by SLM" : "Dose badge", "noiseMode", was, ev.noiseMode); slmUi.form = null; c.saveQuiet(); c.render(); return true; }
       if (b.hasAttribute("data-slm-mode-change")) { if (!confirm("Change how noise is measured on this event? Nothing already recorded is removed.")) return true; const was = ev.noiseMode; ev.noiseMode = ""; evNote(ev, "Noise measured by", "changed (choose again)", "noiseMode", was, ""); c.saveQuiet(); c.render(); return true; }
-      if (b.dataset.slmCls) { slmUi.draft.slmClass = b.dataset.slmCls; slmRepaintEvent(); return true; }
       if (b.hasAttribute("data-slm-addmeter")) { slmUi.form = "new"; slmUi.draft = {}; slmUi.cal = null; slmRepaintEvent(); return true; }
       if (b.dataset.slmMedit) { const m = meterById(ev, b.dataset.slmMedit); if (!m) return true; slmUi.form = m.id; slmUi.draft = { slmClass: m.slmClass || "", model: m.model || "", serial: m.serial || "", labCal: m.labCal || "" }; slmUi.cal = null; slmRepaintEvent(); return true; }
       if (b.hasAttribute("data-slm-formcancel")) { slmUi.form = null; slmUi.draft = {}; slmRepaintEvent(); return true; }
       if (b.hasAttribute("data-slm-meter-save")) {
         document.querySelectorAll("#nzSlmForm [data-slmf]").forEach(x => { slmUi.draft[x.dataset.slmf] = x.value; });
         const d = slmUi.draft, model = str(d.model).trim(), serial = str(d.serial).trim();
-        const miss = [!d.slmClass && "SLM type", !model && "make / model", !serial && "serial number", !d.labCal && "lab calibration date"].filter(Boolean);
+        d.slmClass = SLM_CLASS;   /* John 30 Nov 11:46 pm: always Type 1, stored but not asked */
+        const miss = [!model && "make / model", !serial && "serial number", !d.labCal && "lab calibration date"].filter(Boolean);
         if (miss.length) { alert("Enter the " + miss.join(", ") + "."); return true; }
         if (d.labCal > todayA()) { alert("The lab calibration date is in the future."); return true; }
         ev.noiseEquip = Array.isArray(ev.noiseEquip) ? ev.noiseEquip : [];
@@ -1558,6 +1673,11 @@
     if (b.hasAttribute("data-slm-spec")) { slmUi.specOpen = t.id; slmPaintFollow(t); return true; }
     if (b.dataset.slmReread) { photoBlob(b.dataset.slmReread).then(bl => { if (!bl) { alert("The photo is not on this device yet."); return; } slmRead(t, b.dataset.slmReread, new File([bl], "noise-" + b.dataset.slmReread + ".jpg", { type: "image/jpeg" })); }); return true; }
     if (b.hasAttribute("data-slm-back")) { slmLeave(t, "back"); c.saveQuiet(); g.openEvent(t.eventId); return true; }
+    if (b.hasAttribute("data-slm-specok")) {
+      const u = Object.keys(n.octUnsure || {}); if (!u.length) return true;
+      note(t, "Flagged spectrum bands checked against the screen", u.map(x => bandLabel(x) + " " + str(n.octave[x])).join(", "));
+      n.octUnsure = {}; C().saveQuiet(); slmPaintFollow(t); slmPaintChecks(t); return true;
+    }
     if (b.hasAttribute("data-slm-done")) { if (!slmEmpty(t) && slmBlocked(t)) return true; slmLeave(t, "done"); c.saveQuiet(); g.openEvent(t.eventId); return true; }
     if (b.hasAttribute("data-slm-next")) {
       const reading = ocrOf(t, "screen").state === "reading";
@@ -1710,7 +1830,7 @@
       + ".nz-shead{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px}"
       + ".nz-srow{display:grid;grid-template-columns:3em 3.4em 1fr 3.6em 3.4em;gap:6px;align-items:center;width:100%;text-align:left;padding:9px 6px;border:0;border-bottom:1px solid rgba(127,127,127,.2);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}"
       + ".nz-srow .s{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.nz-srow .v{font-weight:700;text-align:right}.nz-srow .tm{text-align:right;opacity:.8}.nz-srow-h{cursor:default;font-size:12px;opacity:.7;font-weight:700}"
-      + ".nz-srow.nz-inc{border-left:4px solid #FFB020}.nz-srow .nz-tf{grid-column:2 / -1;font-size:12px;color:#C77700;font-weight:700}.nz-unsure input{border-color:#E8A33D;background:#FFF6E5}.nz-need{margin:10px 0;padding:10px 12px;border:2px solid #FF7A7A;border-radius:10px;background:rgba(255,122,122,.08);font-size:15px}.nz-need strong{color:#FF7A7A}.nz-blocked{opacity:.55}.nz-flash{outline:4px solid #FF7A7A;outline-offset:2px}.nz-specopt{margin-top:10px;padding:10px;border-radius:10px;border:1px dashed rgba(127,127,127,.5)}.nz-srow.nz-void{opacity:.5;text-decoration:line-through}"
+      + ".nz-srow.nz-inc{border-left:4px solid #FFB020}.nz-srow .nz-tf{grid-column:2 / -1;font-size:12px;color:#C77700;font-weight:700}.nz-unsure input{border:2px solid #E8A33D;background:rgba(232,163,61,.16)}.nz-need{margin:10px 0;padding:10px 12px;border:2px solid #FF7A7A;border-radius:10px;background:rgba(255,122,122,.08);font-size:15px}.nz-need strong{color:#FF7A7A}.nz-blocked{opacity:.55}.nz-flash{outline:4px solid #FF7A7A;outline-offset:2px}.nz-specopt{margin-top:10px;padding:10px;border-radius:10px;border:1px dashed rgba(127,127,127,.5)}.nz-srow.nz-void{opacity:.5;text-decoration:line-through}"
       + ".nz-slm .nz-scope .chip{flex:1;min-height:48px;font-size:16px}.nz-slm .nz-scope{display:flex;gap:8px}.nz-slm select{width:100%}"
       + ".nz-take.nz-big{display:flex;align-items:center;justify-content:center;margin:10px 0}.nz-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 8px}.nz-smore,.nz-spec,.nz-saudit{margin-top:12px}.nz-smore summary,.nz-spec summary,.nz-saudit summary{cursor:pointer;font-weight:700}"
       + ".nz-sbar{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px 0;background:var(--bg,#fff);z-index:5;margin-top:8px}.nz-camopt{margin-top:10px;font-size:13px}"
@@ -1724,5 +1844,5 @@
   g.ENVSS_NOISE = { version: NOISE_VERSION, loaded: true, rejects, startGaps, equipHtml, hpdFields, installTrainLayer, stopGaps, needsHpdAtStop, setStopValues,
     flags, parseScreen, calState, calEntryOk, duplicates, extraItems, device,
     addMeasurement, isNoiseEvent, nextEnvssNo, usedValues, optionOf,
-    slm: { ocrState: (id, w) => (slmOcr.get(id) || {})[w] || null, isSlm23, parseSlmScreen, parseSlmSpectrum, linesFromWords, mergeScreen, slmFlags, slmNew, slmAdd, slmComplete, meters, mcal, SLM_BANDS, fillScreen, fillSpectrum } };
+    slm: { ocrState: (id, w) => (slmOcr.get(id) || {})[w] || null, isSlm23, parseSlmScreen, parseSlmSpectrum, linesFromWords, mergeScreen, slmFlags, slmReadFile, bandBoxes, cropPlan, cropValue, mergeSpectrum, slmNew, slmAdd, slmComplete, meters, mcal, SLM_BANDS, fillScreen, fillSpectrum } };
 })(window);

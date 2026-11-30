@@ -95,6 +95,9 @@ for (const vp of ["pixel7", "chromebook"]) {
   const L = s => vp + ": " + s;
 
   check(L("running v48.23 (app + noise.js)"), await page.evaluate(() => APP_VERSION === "48.23" && ENVSS_NOISE.version === "48.23"));
+  const mg = await page.evaluate(() => { const S = ENVSS_NOISE.slm, T = ["31.5 Hz 50.0 dB", "31.5 Hz 50.0 dB", "31.5 Hz 59.0 dB"];
+    return { crop: S.mergeSpectrum(T, { "31.5": ["59.0", "59.0"] }), split: S.mergeSpectrum(T, { "31.5": ["59.0", "99.0"] }), none: S.mergeSpectrum(T), cv: [S.cropValue("59.0"), S.cropValue("590"), S.cropValue("5 9 . 0"), S.cropValue("9")] }; });
+  check(L("spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority"), mg.crop.bands["31.5"] === "59.0" && !!mg.crop.unsure["31.5"] && mg.split.bands["31.5"] === "50.0" && mg.none.bands["31.5"] === "50.0" && !!mg.none.unsure["31.5"] && mg.cv.join() === "59.0,59.0,59.0,", JSON.stringify(mg));
 
   /* 1. event: the two options first */
   await page.evaluate(() => openEvent("e1")); await sleep(400); await dismiss(page, 600);
@@ -112,7 +115,7 @@ for (const vp of ["pixel7", "chromebook"]) {
   /* 2. SLM setup */
   const s0 = await page.evaluate(() => ({ card: !!document.getElementById("nzSlm"), form: !!document.getElementById("nzSlmForm"), equip: !!document.getElementById("nzEquip"), add: !!document.querySelector("[data-slm-new]"), audit: (eventById("e1").audit || []).map(a => a.action + ":" + a.to).join("|") }));
   check(L("SLM: setup card with the meter form; Equipment used card gone; no Add measurement yet"), s0.card && s0.form && !s0.equip && !s0.add && /Noise measured by:slm/.test(s0.audit), JSON.stringify(s0));
-  await click(page, '[data-slm-cls="1"]'); await sleep(150);
+  check(L("SLM setup does not ask the SLM type (always Type 1)"), await page.evaluate(() => !document.querySelector("[data-slm-cls]") && !/SLM type/i.test(document.getElementById("nzSlmForm").innerText)));
   await type(page, '[data-slmf="model"]', "Brüel & Kjær 2250");
   await type(page, '[data-slmf="serial"]', "3005012");
   await type(page, '[data-slmf="labCal"]', "2026-03-12");
@@ -141,7 +144,6 @@ for (const vp of ["pixel7", "chromebook"]) {
 
   /* second meter (two techs) */
   await click(page, "[data-slm-addmeter]"); await sleep(200);
-  await click(page, '[data-slm-cls="2"]'); await sleep(100);
   await type(page, '[data-slmf="model"]', "Svantek SV 971");
   await type(page, '[data-slmf="serial"]', "77881");
   await type(page, '[data-slmf="labCal"]', "2025-08-01");
@@ -213,6 +215,15 @@ for (const vp of ["pixel7", "chromebook"]) {
   await type(page, "#nzS-extentTxt", "x"); await type(page, "#nzS-extentDistance", "1");
   check(L("once extent + distance are in, only the spectrum photo is still listed"), await page.evaluate(() => { const t = document.getElementById("nzS-need").innerText; return /Spectrum Table photo/.test(t) && !/extent/.test(t); }));
   await type(page, "#nzS-extentTxt", "Whole fan room"); await type(page, "#nzS-extentDistance", "4");
+  /* the photo comes first: no typing bands without it, and typed bands alone never satisfy the requirement */
+  const pf = await page.evaluate(() => {
+    const t = db.trains.find(x => x.id === view.trainId), dis = !!(document.getElementById("nzS-band-1000") || {}).disabled;
+    ENVSS_NOISE.slm.SLM_BANDS.forEach(b => { t.noise.octave[b] = "50.0"; });
+    const f = ENVSS_NOISE.slm.slmFlags(t).filter(x => x.k === "spec").map(x => x.text);
+    t.noise.octave = {};
+    return { dis, f };
+  });
+  check(L("spectrum required: band boxes are locked until the photo is taken; typed bands without a photo do not count"), pf.dis && pf.f.length === 1 && /Spectrum Table photo/.test(pf.f[0]), JSON.stringify(pf));
   if (!process.env.NO_OCR) {
     await upload(page, '#nzS [data-slm-take="spectrum"]', path.join(FIX, "bk2250-spectrum-table.jpg"));
     const st = await waitOcr(page, "spectrum", 240000);
@@ -224,12 +235,32 @@ for (const vp of ["pixel7", "chromebook"]) {
     console.log("      spectrum photo: " + ok + "/11 bands read correctly · " + st);
     const uns = t.noise.octUnsure || {}, wrong = Object.keys(EXP).filter(k => t.noise.octave[k] !== EXP[k]);
     console.log("      spectrum bands flagged to check: " + JSON.stringify(uns) + " · wrong: " + JSON.stringify(wrong));
-    check(L("real Spectrum Table photo fills all 11 LZeq bands; any band read wrong is flagged 'check against the screen'"), Object.keys(EXP).every(k => t.noise.octave[k]) && ok >= 10 && wrong.every(k => uns[k]), JSON.stringify(t.noise.octave));
+    check(L("real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)"), ok === 11, JSON.stringify(t.noise.octave));
+    check(L("the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'"), !!uns["31.5"] && wrong.every(k => uns[k]), JSON.stringify(uns));
     const ub = await page.evaluate(() => ({ warn: !!document.getElementById("nzS-specunsure"), marked: document.querySelectorAll("#nzS .nz-unsure").length }));
     check(L("bands the photo reads disagree on are marked on screen"), Object.keys(uns).length === 0 || (ub.warn && ub.marked === Object.keys(uns).length), JSON.stringify(ub));
+    if (Object.keys(uns).length) {
+      const n1 = await page.evaluate(() => document.getElementById("nzS-need").innerText);
+      check(L("flagged bands keep the reading blocked until checked"), /check flagged spectrum/.test(n1), n1);
+      await page.evaluate(() => document.getElementById("nzS-specunsure").scrollIntoView({ block: "center" })); await sleep(150);
+      await page.screenshot({ path: `${OUT}/${vp}-07a-spectrum-flagged.png` });
+      await click(page, "[data-slm-specok]"); await sleep(200);
+      const n2 = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return { need: document.getElementById("nzS-need").innerText, aud: (t.audit || []).some(a => /Flagged spectrum bands checked/.test(a.action)), u: Object.keys(t.noise.octUnsure || {}).length }; });
+      check(L("'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied"), !/spectrum/i.test(n2.need) && n2.aud && n2.u === 0, JSON.stringify(n2));
+    }
     check(L("spectrum read does not touch start / stop / record ID / LAeq"), t.noise.startTime === "13:10:31" && t.noise.recordId === "261110 001" && t.noise.values.LAeq.v === "92.4", JSON.stringify(t.noise));
   } else {
-    await upload(page, '#nzS [data-slm-take="spectrum"]', path.join(FIX, "bk2250-spectrum-table.jpg")); await type(page, "#nzS-band-1000", "54.7");
+    /* reader off (as if it failed): the photo is attached, then the typed bands satisfy the requirement */
+    await page.evaluate(() => { window.__drp = envssFit.deviceReadPasses; envssFit.deviceReadPasses = async () => { throw new Error("test: reader off"); }; });
+    await upload(page, '#nzS [data-slm-take="spectrum"]', path.join(FIX, "bk2250-spectrum-table.jpg"));
+    await waitOcr(page, "spectrum", 60000);
+    const fb = await page.evaluate(() => ({ dis: !!document.getElementById("nzS-band-1000").disabled, need: document.getElementById("nzS-need").innerText }));
+    check(L("reader failed: photo kept, band boxes open, still blocked until the bands are typed"), !fb.dis && /spectrum 16 Hz/.test(fb.need) && /type from the screen/.test(fb.need), JSON.stringify(fb));
+    const EXPT = { "16": "56.2", "31.5": "59.0", "63": "54.6", "125": "57.9", "250": "56.6", "500": "60.8", "1000": "54.7", "2000": "47.4", "4000": "45.8", "8000": "36.8", "16000": "25.5" };
+    for (const [b, v] of Object.entries(EXPT)) await type(page, "#nzS-band-" + b.replace(".", "_"), v);
+    const fb2 = await page.evaluate(() => (document.getElementById("nzS-need").innerText || ""));
+    check(L("typed bands after a failed read satisfy the spectrum requirement (photo still attached)"), !/spectrum/i.test(fb2), fb2);
+    await page.evaluate(() => { envssFit.deviceReadPasses = window.__drp; });
   }
   await shot(page, vp, "07-spectrum");
 
