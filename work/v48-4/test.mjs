@@ -87,11 +87,11 @@ const geo = await page.evaluate(() => {
   return { L: [L.left, L.right, L.width, L.height], R: [R.left, R.right, R.width, R.height], overlapL: hit(L), overlapR: hit(R), startStop: st ? [st.left, st.right] : null };
 });
 check("side arrows are big (>=64x120) and cover no input or button (incl. START / STOP)", geo.L[2] >= 64 && geo.L[3] >= 120 && geo.R[2] >= 64 && !geo.overlapL && !geo.overlapR, JSON.stringify(geo));
-/* pending edit: type into comments without a change / blur, then go next */
-await page.click("#comments"); await page.keyboard.type("note typed then arrow");
+/* pending edit: type into a box without a change / blur, then go next (v48.24: Comments is locked until STOP on this running sample, so Location is used) */
+await page.click("#location"); await page.keyboard.type("note typed then arrow");
 await page.click("#v484Next"); await sleep(300); s = await st(page);
-const h2 = await page.evaluate(() => db.trains.find(x => x.id === "h2").comments);
-const stored = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("envss-field-next-v32") || "{}"); return ((d.trains || []).find(x => x.id === "h2") || {}).comments; });
+const h2 = await page.evaluate(() => db.trains.find(x => x.id === "h2").location);
+const stored = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("envss-field-next-v32") || "{}"); return ((d.trains || []).find(x => x.id === "h2") || {}).location; });
 check("pending edit saved before moving (same as ← Event): in memory and in local storage", s.train === "h3" && h2 === "note typed then arrow" && stored === "note typed then arrow", JSON.stringify({ train: s.train, h2, stored }));
 const queued = await page.evaluate(() => { try { return JSON.stringify(localStorage.getItem("envss-field-queue-v32") || "").includes("note typed then arrow"); } catch (e) { return null; } });
 check("edit queued / synced like the back button (mock Supabase saw it or it is queued)", queued || page.t.log.some(l => /envss_trains/.test(l) && /^(POST|PATCH)/.test(l)) || (page.t.store.envss_trains && [...page.t.store.envss_trains.values()].some(r => JSON.stringify(r).includes("note typed then arrow"))), String(queued));
