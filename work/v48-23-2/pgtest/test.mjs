@@ -1,0 +1,35 @@
+import { PGlite } from "@electric-sql/pglite";
+import fs from "fs";
+const db = new PGlite();
+const ok = (n, c, d) => console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : " — " + JSON.stringify(d)));
+await db.exec(`create role anon; create role authenticated;
+ create table public.envss_trains (id text primary key, event_id text, payload jsonb, updated_at timestamptz, updated_by text);
+ create table public.envss_events (id text primary key, project_id text, payload jsonb, updated_at timestamptz, updated_by text);
+ create table public.envss_deletions (id text primary key, event_id text, payload jsonb, updated_at timestamptz, updated_by text);
+ create table public.envss_fit_reports (id text primary key, event_id text, project_id text, payload jsonb, updated_at timestamptz, updated_by text);
+ insert into envss_trains values ('t1','e1','{"a":1}','2026-11-30T01:00:00Z','x'),('t2','e1','{"a":2}','2026-11-30T02:00:00Z','x');`);
+const sql = fs.readFileSync("../../../../v48-23-1-night/05_server_stamp.sql", "utf8");
+await db.exec(sql);
+const cols = await db.query(`select table_name from information_schema.columns where table_schema='public' and column_name='server_updated_at' order by 1`);
+ok("column added on the 4 existing tables (hires skipped)", cols.rows.length === 4, cols.rows);
+const r0 = await db.query(`select id, updated_at, server_updated_at from envss_trains order by id`);
+ok("existing rows keep updated_at and get the fixed old stamp 2000-01-01", r0.rows.every(r => r.server_updated_at && r.server_updated_at.getUTCFullYear() === 2000) && String(r0.rows[0].updated_at.toISOString()) === "2026-11-30T01:00:00.000Z", r0.rows);
+await new Promise(r => setTimeout(r, 30));
+/* PostgREST upsert shape, with an OLD client updated_at (offline phone) */
+await db.exec(`insert into envss_trains (id,event_id,payload,updated_at,updated_by) values ('t1','e1','{"a":9}','2026-11-29T00:00:00Z','phone')
+  on conflict (id) do update set payload=excluded.payload, updated_at=excluded.updated_at, updated_by=excluded.updated_by`);
+const r1 = await db.query(`select id, updated_at, server_updated_at from envss_trains order by id`);
+ok("upsert with an old client time: updated_at kept as sent, server stamp moves forward", r1.rows[0].updated_at.toISOString() === "2026-11-29T00:00:00.000Z" && r1.rows[0].server_updated_at > r1.rows[1].server_updated_at, r1.rows);
+await db.exec(`update envss_trains set server_updated_at='2000-01-01' where id='t2'`);
+const r2 = await db.query(`select server_updated_at from envss_trains where id='t2'`);
+ok("a client cannot set server_updated_at (trigger overrides)", r2.rows[0].server_updated_at.getUTCFullYear() > 2020, r2.rows);
+const ix = await db.query(`select indexname from pg_indexes where indexname like '%server_updated_at_idx' order by 1`);
+ok("index on each table", ix.rows.length === 4, ix.rows);
+await db.exec(sql);
+ok("re-running the migration is harmless", true);
+const ch = await db.query(`select count(*)::int n from envss_trains where server_updated_at > now() - interval '1 hour'`);
+ok("changed-since query works", ch.rows[0].n === 2, ch.rows);
+await db.exec(fs.readFileSync("../../../../v48-23-1-night/05_server_stamp_rollback.sql", "utf8"));
+const tg = await db.query(`select count(*)::int n from pg_trigger where tgname like '%_server_stamp'`);
+const keep = await db.query(`select count(*)::int n from envss_trains`);
+ok("rollback drops the triggers, keeps every row", tg.rows[0].n === 0 && keep.rows[0].n === 2, [tg.rows, keep.rows]);

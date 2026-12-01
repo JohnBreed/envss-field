@@ -19,7 +19,7 @@
   "use strict";
   var root = window;
   if (root.__envssSyncLoad) return;
-  root.__envssSyncLoad = "48.23.1";
+  root.__envssSyncLoad = "48.23.2";
   var DELTA = { envss_events: 1, envss_trains: 1, envss_deletions: 1, envss_fit_reports: 1, envss_hires: 1 };
   var COLL = { envss_events: "events", envss_trains: "trains", envss_deletions: "deletions", envss_fit_reports: "fitReports", envss_hires: "hires" };
   var T = root.__envssSyncTuning || {};   /* tests only: shorter timers */
@@ -57,32 +57,87 @@
 
   /* 2. light polls */
   var _sbGet = root.sbGet;
-  root.sbGet = sbGet = async function (table) {
-    if (!DELTA[table] || arguments.length > 1) return _sbGet.apply(this, arguments);
-    var c = root.sbCfg && root.sbCfg();
-    var now = Date.now();
-    if (!c || !known[table] || !fullAt[table] || now - fullAt[table] > FULL_EVERY || root.__envssForceFull) {
-      var all = await _sbGet.call(this, table);
-      known[table] = {}; remember(table, all); fullAt[table] = Date.now(); stats.full++; stats.rows += (all || []).length;
-      return all;
+  /* v48.23.2: server change stamp. Once envss_* tables have server_updated_at (set by a database trigger, night run
+     1 Dec 2026), each poll asks only for rows the SERVER changed since the last one (minus a 15 s overlap), so a phone that
+     uploads late with an old edit time is still seen. The id + updated_at comparison still runs every 10 min as a safety
+     net. If the column is missing (migration not run, or rolled back) this falls back to the v48.23.1 behaviour and
+     checks again every 10 min, so the order of publishing and running the SQL does not matter. */
+  var mark = {}, markStr = {}, stamp = {}, noStampAt = {}, OVERLAP = 15e3;   /* REST writes commit in ms; 15 s covers clock-to-commit gaps */
+  stats.delta = 0; stats.stampMode = {};
+  function noteStamps(table, rows) {
+    var sm = stamp[table] || (stamp[table] = {});
+    (rows || []).forEach(function (r) {
+      if (!r || !r.server_updated_at) return;
+      if (!pendingId(table, r.id)) sm[r.id] = String(r.server_updated_at);
+      var ms = Date.parse(r.server_updated_at);
+      if (ms && (!mark[table] || ms > mark[table] || (ms === mark[table] && String(r.server_updated_at) > (markStr[table] || "")))) { mark[table] = ms; markStr[table] = String(r.server_updated_at); }
+    });
+  }
+  async function fullFetch(table, base, self) {
+    var tryStamp = !noStampAt[table] || Date.now() - noStampAt[table] > FULL_EVERY;
+    if (tryStamp) {
+      var res = await root.sbFetch(base + "?select=id,payload,updated_at,server_updated_at", { headers: root.sbHeaders() });
+      if (res.ok) { var rows = await res.json(); delete noStampAt[table]; stats.stampMode[table] = true; noteStamps(table, rows); if (mark[table] === undefined) mark[table] = 0; return rows; }
+      if (res.status !== 400) throw new Error(table + " " + res.status);
+      noStampAt[table] = Date.now(); stats.stampMode[table] = false; delete mark[table]; delete markStr[table];
     }
-    var base = c.supabaseUrl + "/rest/v1/" + table;
+    return _sbGet.call(self, table);
+  }
+  async function compareFetch(table, base) {
     var res = await root.sbFetch(base + "?select=id,updated_at", { headers: root.sbHeaders() });
     if (!res.ok) throw new Error(table + " " + res.status);
     var list = await res.json();
     var m = known[table];
     var want = (list || []).filter(function (r) { return r && r.id != null && (m[r.id] !== String(r.updated_at || "") || pendingId(table, r.id)); }).map(function (r) { return String(r.id); });
     stats.light++;
-    if (!want.length) return [];
     var out = [];
+    var cols = stats.stampMode[table] ? "id,payload,updated_at,server_updated_at" : "id,payload,updated_at";
     for (var i = 0; i < want.length; i += CHUNK) {
       var ids = want.slice(i, i + CHUNK).map(function (id) { return '"' + id.replace(/"/g, "") + '"'; }).join(",");
-      var r2 = await root.sbFetch(base + "?select=id,payload,updated_at&id=in." + encodeURIComponent("(" + ids + ")"), { headers: root.sbHeaders() });
+      var r2 = await root.sbFetch(base + "?select=" + cols + "&id=in." + encodeURIComponent("(" + ids + ")"), { headers: root.sbHeaders() });
       if (!r2.ok) throw new Error(table + " " + r2.status);
-      var rows = await r2.json();
-      out.push.apply(out, rows || []);
+      out.push.apply(out, (await r2.json()) || []);
     }
-    remember(table, out); stats.rows += out.length;
+    return out;
+  }
+  async function deltaFetch(table, base) {
+    /* overlap only while the newest change is recent (a write still committing); after that, strictly newer than the exact stamp */
+    var since = !mark[table] ? "1970-01-01T00:00:00Z" : (Date.now() - mark[table] > 2 * OVERLAP ? markStr[table] : new Date(mark[table] - OVERLAP).toISOString());
+    var res = await root.sbFetch(base + "?select=id,payload,updated_at,server_updated_at&server_updated_at=gt." + encodeURIComponent(since) + "&order=server_updated_at.asc", { headers: root.sbHeaders() });
+    if (res.status === 400) { noStampAt[table] = Date.now(); stats.stampMode[table] = false; delete mark[table]; delete markStr[table]; return null; }   /* column gone: back to v48.23.1 */
+    if (!res.ok) throw new Error(table + " " + res.status);
+    var rows = (await res.json()) || [];
+    var sm = stamp[table] || {};
+    stats.delta++;
+    return rows.filter(function (r) { return r && r.id != null && (sm[r.id] !== String(r.server_updated_at || "") || pendingId(table, r.id)); });
+  }
+  root.sbGet = sbGet = async function (table) {
+    if (!DELTA[table] || arguments.length > 1) return _sbGet.apply(this, arguments);
+    var c = root.sbCfg && root.sbCfg();
+    if (!c) return _sbGet.apply(this, arguments);
+    var base = c.supabaseUrl + "/rest/v1/" + table;
+    var now = Date.now();
+    var stampMode = mark[table] !== undefined;
+    var due = !fullAt[table] || now - fullAt[table] > FULL_EVERY;
+    if (!known[table] || root.__envssForceFull || (!stampMode && due)) {
+      var all = await fullFetch(table, base, this);
+      known[table] = {}; remember(table, all); fullAt[table] = Date.now(); stats.full++; stats.rows += (all || []).length;
+      return all;
+    }
+    var out = [];
+    if (stampMode) {
+      var d = await deltaFetch(table, base);
+      if (d === null) { var all2 = await fullFetch(table, base, this); known[table] = {}; remember(table, all2); fullAt[table] = Date.now(); stats.full++; return all2; }
+      out = d;
+      if (due) {   /* safety net */
+        var seen = {}; out.forEach(function (r) { seen[r.id] = 1; });
+        (await compareFetch(table, base)).forEach(function (r) { if (!seen[r.id]) out.push(r); });
+        fullAt[table] = Date.now();
+      }
+    } else {
+      out = await compareFetch(table, base);
+    }
+    remember(table, out); noteStamps(table, out); stats.rows += out.length;
     return out;
   };
 
