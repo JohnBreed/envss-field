@@ -58,7 +58,7 @@ function store(min) {
   return {
     envss_projects: new Map([row({ id: "p4816", number: "0019816", name: "v48.17 update test", source: "field", site: "Test site", status: "Active" })]),
     envss_events: new Map([row({ id: "eU", projectId: "p4816", code: "0019816-001", type: "hygiene", date: TODAY, stage: "planned", audit: [] })]),
-    envss_trains: new Map([row(H("u1", 1)), row(H("u2", 2, { status: "running", startAt: ago(2) })), row(H("u3", 3))]),
+    envss_trains: new Map([row(H("u1", 1, { location: "" })), row(H("u2", 2, { status: "running", startAt: ago(2) })), row(H("u3", 3, { location: "" }))]),   /* v48.24: typing tests use Location (Comments is locked until STOP) */
     envss_deletions: new Map(), envss_hires: new Map(), envss_fit_reports: new Map(),
     app_settings: new Map(min === undefined ? [] : [["min_field_app_version", { key: "min_field_app_version", value: min }]])
   };
@@ -108,14 +108,14 @@ async function run(vp) {
 
   /* edit in progress */
   await page.evaluate(() => openTrain("u1")); await sleep(400);
-  await page.click("#comments"); await page.type("#comments", "Typed during update test", { delay: 15 });
+  await page.click("#location"); await page.type("#location", "Typed during update test", { delay: 15 });
   deploy.root = NEW;   /* publish 48.25 */
   const s1 = await page.evaluate(() => envssUpdate.check("test").then(s => ({ pending: s.pending, remote: s.remote, reasons: envssUpdate.blockers() })));
   await sleep(2500);
   check(`[${vp}] new deploy found (48.25) while typing: update pending, NOT applied (reason: typing)`, s1.pending && s1.remote === "48.25" && s1.reasons.includes("typing") && (await ver(page)) === "48.24", JSON.stringify(s1));
   const w1 = await waitingVer(page);
   check(`[${vp}] the 48.25 worker installed in the background and is waiting; the old worker still controls the page`, !!w1 && (await swVer(page)) === "48.24", w1 + " / " + (await swVer(page)));
-  check(`[${vp}] the typed text is still in the box (nothing reloaded)`, (await page.$eval("#comments", el => el.value)) === "Typed during update test");
+  check(`[${vp}] the typed text is still in the box (nothing reloaded)`, (await page.$eval("#location", el => el.value)) === "Typed during update test");
   /* focus moved away without the autosave having a chance (e.g. a tap on a non-input area): still "unsaved typing" until change/blur ran */
   const r2 = await page.evaluate(() => envssUpdate.blockers());
   check(`[${vp}] while the box holds unsaved typing the update stays held`, r2.includes("typing") || r2.includes("unsaved typing"), JSON.stringify(r2) + " LOG " + page.ulog.slice(-10).join(" | "));
@@ -123,7 +123,7 @@ async function run(vp) {
 
   /* queued upload: uploads fail, edit saved on device */
   opts.failTables = ["envss_trains"];
-  await page.evaluate(() => document.getElementById("comments").blur()); await sleep(1500);
+  await page.evaluate(() => document.getElementById("location").blur()); await sleep(1500);
   const q = await page.evaluate(() => ({ reasons: envssUpdate.blockers(), pend: pendingCount(), ls: localStorage.getItem(KEY).includes("Typed during update test") }));
   check(`[${vp}] after blur the edit is saved on the device and queued; upload failing -> update still held (change to upload)`, q.ls && q.pend >= 1 && q.reasons.some(r => /to upload|uploading/.test(r)), JSON.stringify(q) + " LOG " + page.ulog.slice(-15).join(" | "));
   await page.evaluate(() => envssUpdate.tryApply("test")); await sleep(1500);
@@ -143,7 +143,7 @@ async function run(vp) {
   await shot(page, "04-updated-toast");
   check(`[${vp}] the new worker controls the page (48.25)`, (await swVer(page)) === "48.25", await swVer(page));
   const remoteRow = S.envss_trains.get("u1"); const local = await train(page, "u1");
-  check(`[${vp}] queued edit survived: in Supabase (mock) and on the device after the update`, remoteRow && JSON.stringify(remoteRow).includes("Typed during update test") && local && local.comments === "Typed during update test");
+  check(`[${vp}] queued edit survived: in Supabase (mock) and on the device after the update`, remoteRow && JSON.stringify(remoteRow).includes("Typed during update test") && local && local.location === "Typed during update test");
   const after = await storageSnap(page);
   const marker = await page.evaluate(() => new Promise(res => { const r = indexedDB.open("envss-test-marker", 1); r.onsuccess = () => { const q = r.result.transaction("m").objectStore("m").get("keep"); q.onsuccess = () => res(q.result ? q.result.v : null); q.onerror = () => res(null); }; r.onerror = () => res(null); }));
   check(`[${vp}] an IndexedDB record written before the update is still there after it`, marker === "before update", String(marker));
@@ -180,7 +180,7 @@ async function run(vp) {
   deploy.root = NEW;
   o2.failTables = ["envss_trains"];   /* keeps the update from applying: a change cannot upload */
   await g.evaluate(() => { openTrain("u3"); }); await sleep(300);
-  await g.click("#comments"); await g.type("#comments", "Queued before gate", { delay: 10 }); await g.evaluate(() => document.getElementById("comments").blur()); await sleep(1200);
+  await g.click("#location"); await g.type("#location", "Queued before gate", { delay: 10 }); await g.evaluate(() => document.getElementById("location").blur()); await sleep(1200);
   await g.evaluate(() => { openProject("p4816"); }); await sleep(300);
   m0 = await g.evaluate(() => envssUpdate.check("test").then(s => ({ forced: s.forced, min: s.min, remote: s.remote, reasons: envssUpdate.blockers(), banner: (document.getElementById("v4816Banner") || {}).textContent || "" })));
   await sleep(800);
@@ -226,7 +226,7 @@ async function run(vp) {
   const fin = await g.evaluate(() => ({ st: (s => ({ reasons: envssUpdate.blockers(), pending: s.pending, log: s.log.slice(-12) }))(envssUpdate.state()), v: APP_VERSION, banner: !!document.getElementById("v4816Banner"), toast: (document.getElementById("v4816Toast") || {}).textContent || "" }));
   check(`[${vp}] back online + queue uploaded -> forced update applied: v48.25, banner gone, toast`, ok2 && !fin.banner && fin.toast === "Updated to v48.25", JSON.stringify(fin));
   const r3 = S2.envss_trains.get("u3");
-  check(`[${vp}] the change queued under the gate reached Supabase (mock) and is on the device`, r3 && JSON.stringify(r3).includes("Queued before gate") && ((await train(g, "u3")) || {}).comments === "Queued before gate");
+  check(`[${vp}] the change queued under the gate reached Supabase (mock) and is on the device`, r3 && JSON.stringify(r3).includes("Queued before gate") && ((await train(g, "u3")) || {}).location === "Queued before gate");
   const u2b = S2.envss_trains.get("u2");
   check(`[${vp}] the STOP made under the gate uploaded too`, u2b && u2b.payload && !!u2b.payload.endAt);
   await shot(g, "09-min-version-updated");
