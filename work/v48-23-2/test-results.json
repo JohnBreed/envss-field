@@ -1,0 +1,141 @@
+{
+ "at": "2026-12-01T05:23:08.224Z",
+ "results": [
+  {
+   "ok": true,
+   "name": "APP_VERSION / title / header are 48.23.2"
+  },
+  {
+   "ok": true,
+   "name": "sync-load.js is loaded last (after coc-send.js)"
+  },
+  {
+   "ok": true,
+   "name": "sw-field.js v48.23.2, new cache, sync-load.js precached"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: running v48.23.2 with sync-load.js"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: first pull is a full download: all 30 samples and the event arrive"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: column present: idle polls are 'changed since' requests only"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: idle polling moves far less data than one old-style poll per 8 s"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: a sample changed on another device arrives on the next poll"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: a sample uploaded late with an old updated_at still arrives"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no full download needed to get the changes"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: outage: no stacking (old code: about 5 trains downloads in 40 s, each hanging)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: outage: hung requests are cut at the time limit (open requests stay at one pull’s worth, not growing)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: outage: the save is queued on the device"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: outage: nothing reached the server yet"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reload while Supabase is still down: save still queued and still on screen data"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Supabase back: the queued save uploads and the queue empties"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Sync now pulls straight away even during back-off"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no page errors"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: running v48.23.2 with sync-load.js"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: first pull is a full download: all 30 samples and the event arrive"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: column missing (SQL not run): falls back to v48.23.1 light polls, no errors"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: idle polling moves far less data than one old-style poll per 8 s"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: SQL run mid-session: app switches to 'changed since' polls within 10 min (30 s in test) without a reload"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: a sample changed on another device arrives on the next poll"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: a sample uploaded late with an old updated_at still arrives"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no full download needed to get the changes"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: outage: no stacking (old code: about 5 trains downloads in 40 s, each hanging)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: outage: hung requests are cut at the time limit (open requests stay at one pull’s worth, not growing)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: outage: the save is queued on the device"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: outage: nothing reached the server yet"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reload while Supabase is still down: save still queued and still on screen data"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Supabase back: the queued save uploads and the queue empties"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Sync now pulls straight away even during back-off"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no page errors"
+  }
+ ]
+}
