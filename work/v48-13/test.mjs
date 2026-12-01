@@ -106,7 +106,7 @@ async function mockTesseract(page) {
 async function run(vp) {
   const shot = (page, n, full = false) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`), fullPage: full });
   const page = await boot(vp);
-  check(`[${vp}] app is v48.23`, await page.evaluate(() => APP_VERSION === "48.23" && document.title === "ENVSS Field v48.23" && envssFit.version === "48.23"), await page.evaluate(() => [APP_VERSION, document.title, envssFit.version].join(" ")));
+  check(`[${vp}] app is v48.24`, await page.evaluate(() => APP_VERSION === "48.24" && document.title === "ENVSS Field v48.24" && envssFit.version === "48.24"), await page.evaluate(() => [APP_VERSION, document.title, envssFit.version].join(" ")));
 
   await page.evaluate(() => openEvent("eFit")); await sleep(400);
   const ui = await page.evaluate(() => ({ picker: !!document.getElementById("fitParent"), linked: /linked hygiene|hygiene event/i.test(document.getElementById("fitEvent").innerText), /* the v48.4 ‹ previous / next › event arrows are project navigation, not a link */

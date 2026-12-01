@@ -1,0 +1,219 @@
+{
+ "at": "2026-12-01T03:02:35.935Z",
+ "pass": 53,
+ "fail": 0,
+ "results": [
+  {
+   "ok": true,
+   "name": "APP_VERSION / title / header are 48.24"
+  },
+  {
+   "ok": true,
+   "name": "sw-field.js is v48.24 with cache envss-field-v48-24"
+  },
+  {
+   "ok": true,
+   "name": "v40 diff flags after-sampling answers made before STOP"
+  },
+  {
+   "ok": true,
+   "name": "startedBy / stoppedBy are not diffed as user edits"
+  },
+  {
+   "ok": true,
+   "name": "no contact details added in the v48.24 block"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: running v48.24 with the v48.24 layer"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: running sample: Sample rejected / equipment damaged / comments / respirator worn are disabled"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: running sample: 'Answer after the sample is stopped' shown, and the prefilled answer is called out"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Start / stop record shows the START from the phone (older line: device from the who text)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: click on a locked chip is ignored; the prefilled 'equipment damaged = No' is kept"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: audit list flags the old prefilled answer and offers All / START · STOP / Answered before STOP"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: an after-sampling answer saved while running gets preStop: true and 'answered before STOP'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: running passive badge: questions locked"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: field blank: nothing locked, no note"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: SLM reading is never locked (v48.23 has no such questions)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: START line carries login, device, app version and phone / laptop"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: sample keeps startedBy (who / login / device / version / pressed)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Start / stop record says phone"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: linked start writes Changed Start time / Changed Status on the linked sample"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: linked start is in the event audit log (was missing for Noise 13 / 14 / 15 on 0019389-001)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: linked start stamped (device) and startedBy.how = linked"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: opening the linked sample later does not re-log the start under the opener's name"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: stopped sample: questions unlocked, with a 'check the answers entered before STOP' notice"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: answer after STOP is saved and not flagged"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: event audit line now includes 'Sample rejected? No'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: event audit log: START / STOP filter shows only start / stop lines"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: trimmed record: 'Load the full log' shows the full trail (display only, record unchanged)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: noise calibration event lines read 'Noise calibration <day> start: …'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no page errors"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: running v48.24 with the v48.24 layer"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: running sample: Sample rejected / equipment damaged / comments / respirator worn are disabled"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: running sample: 'Answer after the sample is stopped' shown, and the prefilled answer is called out"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Start / stop record shows the START from the phone (older line: device from the who text)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: click on a locked chip is ignored; the prefilled 'equipment damaged = No' is kept"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: audit list flags the old prefilled answer and offers All / START · STOP / Answered before STOP"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: an after-sampling answer saved while running gets preStop: true and 'answered before STOP'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: running passive badge: questions locked"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: field blank: nothing locked, no note"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: SLM reading is never locked (v48.23 has no such questions)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: START line carries login, device, app version and phone / laptop"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: sample keeps startedBy (who / login / device / version / pressed)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Start / stop record says laptop / desktop"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: linked start writes Changed Start time / Changed Status on the linked sample"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: linked start is in the event audit log (was missing for Noise 13 / 14 / 15 on 0019389-001)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: linked start stamped (device) and startedBy.how = linked"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: opening the linked sample later does not re-log the start under the opener's name"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: stopped sample: questions unlocked, with a 'check the answers entered before STOP' notice"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: answer after STOP is saved and not flagged"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: event audit line now includes 'Sample rejected? No'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: event audit log: START / STOP filter shows only start / stop lines"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: trimmed record: 'Load the full log' shows the full trail (display only, record unchanged)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: noise calibration event lines read 'Noise calibration <day> start: …'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no page errors"
+  }
+ ]
+}
