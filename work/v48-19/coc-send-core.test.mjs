@@ -79,4 +79,14 @@ const wOk = { contact: "Taylor Tester", projectMgr: "Taylor Tester", sampler: "T
 check("sampler check: contact, project mgr, sampler and relinquished-by all match the app's sampler: clean", !smp(wOk, ["Taylor Tester"]).some(c => /^sampler_/.test(c.id)));
 check("sampler check: a wrong or missing name on the form is an app block", smp(Object.assign({}, wOk, { printName: "" }), ["Taylor Tester"]).some(c => c.id === "sampler_printName" && c.level === "block" && c.fix === "app"));
 check("sampler check: nobody recorded as sampler is a warning for the tech", smp({}, []).some(c => c.id === "sampler_missing" && c.level === "warn"));
+/* passive badge ID + no-flow checks (fix/coc-badge-number) */
+check("labSampleId prefers mediaId when both are set", C.labSampleId({ mediaId: "3678", badgeId: "3859" }) === "3678");
+check("labSampleId falls back to badgeId when mediaId is empty", C.labSampleId({ mediaId: "", badgeId: "3859" }) === "3859");
+check("labSampleId is empty when both are empty", C.labSampleId({ mediaId: "", badgeId: "" }) === "");
+const pasNa = (m, x) => { x.rows[0].vol = "N/A"; m.samples[0].vol = "N/A"; };
+const pasOk = raw({ id: "3859", startFlow: "", endFlow: "", codes: ["DBK"], passive: true, location: "Plant" });
+check("passive badge with badge ID and no flow: no blocks", ids(base([pasOk], pasNa), "block").length === 0);
+check("passive badge without flow is not flow_missing", !ids(base([pasOk], pasNa), "block").includes("flow_missing"));
+check("passive badge with no ID is id_missing", ids(base([raw({ id: "", startFlow: "", endFlow: "", codes: ["DBK"], passive: true, location: "Plant" })], pasNa), "block").includes("id_missing"));
+check("passive volume left blank is an app block", ids(base([pasOk], (m, x) => { x.rows[0].vol = ""; m.samples[0].vol = ""; }), "block").includes("passive_vol_not_na"));
 const f = results.filter(r => !r.ok); console.log("\n" + (results.length - f.length) + " passed, " + f.length + " failed"); process.exit(f.length ? 1 : 0);

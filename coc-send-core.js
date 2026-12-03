@@ -62,6 +62,13 @@
     const vol = (mins != null && flow != null) ? mins * flow : null;
     return { mins, flow, vol, volR: vol == null ? null : round1(vol), oneFlow: (f1 == null) !== (f2 == null) };
   }
+  /* Lab / COC sample ID: mediaId (cassette / filter / tube / blank badge) first, then badgeId for passive badges. */
+  function labSampleId(t) {
+    if (!t) return "";
+    const media = String(t.mediaId || "").trim();
+    if (media) return media;
+    return String(t.badgeId || "").trim();
+  }
 
   /* ---------- collection (when / where the lab picks the samples up) ---------- */
   function validateCollection(c, now, conf) {
@@ -149,7 +156,7 @@
     raw.forEach(s => {
       const L = s.label, r = recompute(s), has = (a, b) => ({ sample: L, sampleId: s.key, value: a, expected: b });
       const id = String(s.id || "").trim();
-      if (!id) add("block", "tech", "id_missing", L + " has no cassette / sample ID.", has(""));
+      if (!id) add("block", "tech", "id_missing", L + " has no cassette / badge / sample ID.", has(""));
       else { (idSeen[id.toLowerCase()] = idSeen[id.toLowerCase()] || []).push(L); }
       (noSeen[s.no] = noSeen[s.no] || []).push(L);
       if (!s.dateSampled) add("block", "tech", "date_missing", L + " has no date sampled.", has(""));
@@ -160,16 +167,18 @@
         return;
       }
       if (s.rejected) {
-        if (r.vol == null) add("warn", "tech", "rejected_no_volume", L + " is rejected and has no volume. The lab is told it is rejected.", has(""));
+        if (!s.passive && r.vol == null) add("warn", "tech", "rejected_no_volume", L + " is rejected and has no volume. The lab is told it is rejected.", has(""));
       } else {
         if (!s.startAt || !s.endAt) add("block", "tech", "time_missing", L + " is missing its " + (!s.startAt && !s.endAt ? "start and stop times" : !s.startAt ? "start time" : "stop time") + ".", has(""));
         else if (!(r.mins > 0)) add("block", "tech", "time_order", L + " stops before (or when) it starts.", has(r.mins, "> 0 min"));
-        if (num(s.startFlow) == null && num(s.endFlow) == null) add("block", "tech", "flow_missing", L + " has no flow recorded, so the volume cannot be worked out.", has(""));
-        else if (r.oneFlow) add("warn", "tech", "one_flow", L + " has only one flow reading, so the volume uses that reading alone.", has(r.flow));
-        if (r.vol != null && r.mins > 0 && !(r.vol > 0)) add("block", "tech", "vol_zero", L + " works out to a volume of " + r.volR + " L.", has(r.volR, "> 0 L"));
+        if (!s.passive) {
+          if (num(s.startFlow) == null && num(s.endFlow) == null) add("block", "tech", "flow_missing", L + " has no flow recorded, so the volume cannot be worked out.", has(""));
+          else if (r.oneFlow) add("warn", "tech", "one_flow", L + " has only one flow reading, so the volume uses that reading alone.", has(r.flow));
+          if (r.vol != null && r.mins > 0 && !(r.vol > 0)) add("block", "tech", "vol_zero", L + " works out to a volume of " + r.volR + " L.", has(r.volR, "> 0 L"));
+          if (s.flowOk === false) add("warn", "tech", "flow_tolerance", L + " finished outside its flow tolerance. Confirm whether it should be rejected.", has(""));
+        }
         if (r.mins != null && r.mins > 16 * 60) add("warn", "tech", "run_long", L + " ran " + Math.round(r.mins / 6) / 10 + " h. Check the stop time.", has(r.mins));
         if (r.mins != null && r.mins > 0 && r.mins < 30) add("warn", "tech", "run_short", L + " ran only " + Math.round(r.mins) + " min. Check the times.", has(r.mins));
-        if (s.flowOk === false) add("warn", "tech", "flow_tolerance", L + " finished outside its flow tolerance. Confirm whether it should be rejected.", has(""));
       }
       if (s.dateSampled && inp.eventDateDmy && s.dateSampled !== inp.eventDateDmy && Math.abs(inp.dayDiff ? inp.dayDiff(s.dateSampled) : 0) > 1) add("warn", "tech", "sample_date_off", L + " is dated " + s.dateSampled + ", which is more than a day from the event date (" + inp.eventDateDmy + ").", has(s.dateSampled, inp.eventDateDmy));
       if (!s.location && !s.rejected) add("warn", "tech", "location_missing", L + " has no location recorded.", has(""));
@@ -198,6 +207,12 @@
         if (String(x.id).trim() !== String(s.id || "").trim() || String(m.id).trim() !== String(s.id || "").trim()) add("block", "app", "id_mismatch", L + ": the sample ID on the generated CoC (" + x.id + ") is not the one in the app (" + s.id + ").", ev(x.id, s.id));
         if (s.blank) {
           if (String(x.run) !== "N/A" || String(x.vol) !== "N/A" || m.run !== "N/A" || m.vol !== "N/A") add("block", "app", "blank_not_na", L + " is a field blank but its run time or volume is not N/A on the CoC.", ev(x.run + " / " + x.vol, "N/A / N/A"));
+        } else if (s.passive) {
+          if (String(x.vol) !== "N/A" || m.vol !== "N/A") add("block", "app", "passive_vol_not_na", L + " is a passive badge but its volume is not N/A on the CoC.", ev(x.vol, "N/A"));
+          if (r.mins != null && r.mins > 0) {
+            const gr = num(x.run);
+            if (gr == null || Math.abs(gr - Math.round(r.mins)) > 0.5 + 1e-9) add("block", "app", "run_mismatch", L + ": run time on the spreadsheet is " + x.run + " min; start to stop is " + Math.round(r.mins) + " min.", ev(x.run, Math.round(r.mins)));
+          }
         } else {
           if (r.volR != null && r.vol > 0) {
             const gv = num(x.vol), pv = num(m.vol);
@@ -519,7 +534,7 @@
     return { last, same, any: sends.length > 0, throttle };
   }
 
-  const api = { VERSION, DEFAULTS, cfg, pad2, num, round1, perthParts, perthDay, perthStamp, dmy, weekdayOf, dayLabel, hm12, timeLabel, phoneDigits, recompute, validateCollection, canonical, contentHash, privacyLint, runChecks, layoutSheet, drawPdf, drawCanvas, buildEmail, buildAlert, csvOf, sendState, TAT_LABEL, wrap, tw, PAGE };
+  const api = { VERSION, DEFAULTS, cfg, pad2, num, round1, perthParts, perthDay, perthStamp, dmy, weekdayOf, dayLabel, hm12, timeLabel, phoneDigits, recompute, labSampleId, validateCollection, canonical, contentHash, privacyLint, runChecks, layoutSheet, drawPdf, drawCanvas, buildEmail, buildAlert, csvOf, sendState, TAT_LABEL, wrap, tw, PAGE };
   root.ENVSS_COC = api;
   if (!root.ENVSS_COC_SEND_CONFIG) root.ENVSS_COC_SEND_CONFIG = cfg();
   if (typeof module !== "undefined" && module.exports) module.exports = api;
