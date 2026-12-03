@@ -2821,7 +2821,7 @@ function exportWorkbookCsvs(eventId) {
       ev.date || (t.startAt || "").slice(0,10), p.first || "", p.last || "", p.dob || "", p.sex || "",
       p.occupation || "", t.occupationCode || p.occupationCode || "", p.company || "",
       t.location || "", t.locationCode || "", t.seg || "", p.hours || "", p.daysOn || "", p.daysOff || "",
-      c ? c.code : "", t.irsstCat || "", t.pumpSerial || "", t.headId || "", t.mediaId || "",
+      c ? c.code : "", t.irsstCat || "", t.pumpSerial || "", t.headId || "", t.mediaId || t.badgeId || "",
       t.startFlow || "", t.endFlow || "", avgFlow(t) ?? "", t.startAt || "", t.endAt || "",
       mins ?? "", vol ?? "", (vol != null ? (vol/1000).toFixed(6) : ""),
       t.rpd?.worn || t.rpdAsked || "", t.rpd?.model || "", t.rpd?.shaven || "", t.rpd?.fit || "",
@@ -2852,7 +2852,7 @@ function exportWorkbookCsvs(eventId) {
     const d = t.startAt ? new Date(t.startAt) : null;
     const date = d ? `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}` : (ev.date || "");
     cocRows.push([
-      "YES", t.mediaId || "", "N/A", date, typeOfSample(t), c ? c.code : "",
+      "YES", t.mediaId || t.badgeId || "", "N/A", date, typeOfSample(t), c ? c.code : "",
       runtimeMinutes(t) ?? "", volumeLitres(t) ?? "", "",
       t.sampleNo || "", c ? c.code : "", whoText(),
       window.v483 ? ({ edited: "time edited", manual: "manual time", legacy_manual: "manual (pre-v48.3)", legacy_edited: "edited (pre-v48.3)" })[v483.timeFlag(t)] || "" : ""
@@ -3015,7 +3015,7 @@ function exportCsv(eventId) {
   trainsOf(eventId).forEach(t => {
     const who = isStatic(t) ? t.location : [t.person?.first, t.person?.last].filter(Boolean).join(" ");
     const c = contam(t.contaminantId);
-    rows.push([ev.code, t.sampleNo || t.pouch, t.trainKind || "", displayStatus(t), c?.code || "", c?.name || "", t.pumpSerial || "", t.dosimeterSerial || "", t.headId, t.mediaId, t.mode, who, t.person?.sex || "", t.person?.dob || "", t.person?.occupation || "", t.occupationCode || t.person?.occupationCode || "", t.person?.company || "", t.seg || "", t.locationCode || "", t.irsstCat || "", t.startAt, t.endAt, runtimeMinutes(t) ?? "", t.startFlow, t.endFlow, avgFlow(t) ?? "", volumeLitres(t) ?? "", t.rejectCode || "", t.rejectReason, t.rpd?.worn || "", t.hpd?.worn || "", t.comments, t.rotameter || "", t.fieldCalibrator || "", ...(window.v483 ? v483.exportCols(t) : ["", "", "", ""])]);
+    rows.push([ev.code, t.sampleNo || t.pouch, t.trainKind || "", displayStatus(t), c?.code || "", c?.name || "", t.pumpSerial || "", t.dosimeterSerial || "", t.headId, t.mediaId || t.badgeId || "", t.mode, who, t.person?.sex || "", t.person?.dob || "", t.person?.occupation || "", t.occupationCode || t.person?.occupationCode || "", t.person?.company || "", t.seg || "", t.locationCode || "", t.irsstCat || "", t.startAt, t.endAt, runtimeMinutes(t) ?? "", t.startFlow, t.endFlow, avgFlow(t) ?? "", volumeLitres(t) ?? "", t.rejectCode || "", t.rejectReason, t.rpd?.worn || "", t.hpd?.worn || "", t.comments, t.rotameter || "", t.fieldCalibrator || "", ...(window.v483 ? v483.exportCols(t) : ["", "", "", ""])]);
   });
   const csv = rows.map(r => r.map(x => `"${String(x??"").replace(/"/g,'""')}"`).join(",")).join("\n");
   download(new Blob([csv], { type: "text/csv" }), ev.code + "-ENVSS-Field.csv");
@@ -3479,7 +3479,7 @@ async function createCoc() {
     var r = 18 + n;
     var codes = (s.analyses || []).map(function (a) { return a.code; });
     var kind = s.rejected ? "rejected" : (s.trainKind === "blank" ? "blank" : "personal");
-    ws.getCell(r, 2).value = s.mediaId || "";
+    ws.getCell(r, 2).value = s.mediaId || s.badgeId || "";   /* passive badges keep their number in badgeId (sample 35 on 0019389-001) */
     ws.getCell(r, 3).value = "N/A";
     ws.getCell(r, 4).value = (s.shiftDate || "").split("-").reverse().join("/");
     ws.getCell(r, 5).value = kind === "blank" ? "Blank" : "Personal";
@@ -4479,7 +4479,7 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
     rows.forEach((s, n) => {
       const r = 18 + n, blank = isBlank(s), codes = codesOf(s);
       for (let c = 1; c <= LASTCOL; c++) put(r, c, null, dataStyle);
-      ws.getCell(r, 2).value = s.mediaId || "";
+      ws.getCell(r, 2).value = s.mediaId || s.badgeId || "";   /* passive badges keep their number in badgeId (sample 35 on 0019389-001) */
       ws.getCell(r, 3).value = "N/A";
       ws.getCell(r, 4).value = blank ? (cocDate(s.shiftDate) || cocDate(ev.date)) : (cocDate(s.startAt) || cocDate(s.shiftDate) || cocDate(ev.date));
       ws.getCell(r, 5).value = typeOfSample(s);

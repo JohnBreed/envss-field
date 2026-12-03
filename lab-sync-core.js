@@ -252,7 +252,7 @@
     const person = p.person || {};
     const analyses = (p.analyses || []).map(a => (a && a.code) || a).filter(Boolean);
     return {
-      trainId: p.id || "", eventId: p.eventId || "", fieldId: String(p.mediaId || "").trim(), sampleNo: p.sampleNo != null ? String(p.sampleNo) : "",
+      trainId: p.id || "", eventId: p.eventId || "", fieldId: String(p.mediaId || p.badgeId || "").trim(), sampleNo: p.sampleNo != null ? String(p.sampleNo) : "",
       mode: p.mode || "", status: p.status || "", shiftDate: p.shiftDate || "", startMs: ms(p.startAt), endMs: ms(p.endAt),
       startFlow: num(p.startFlow), endFlow: num(p.endFlow), pump: p.pumpSerial || "", head: p.headId || "", contaminant: p.contaminantId || "",
       analyses: analyses, occupation: person.occupation || "", location: p.location || "", locationCode: p.locationCode || "",

@@ -73,7 +73,7 @@
     try { rows = trainsOf(ev.id).filter(t => !isNoise(t) && !isVentT(t)).sort((a, b) => sampleNoOf(a) - sampleNoOf(b)); } finally { window._v483CocScope = false; }
     const raw = rows.map(s => {
       const blank = isBlank(s);
-      return { key: s.id, label: displayNo(s), no: sampleNoOf(s), id: String(s.mediaId || ""), blank, rejected: !!cocRejected(s), rejectCode: s.rejectCode || "", rejectReason: s.rejectReason || "", status: s.status || "",
+      return { key: s.id, label: displayNo(s), no: sampleNoOf(s), id: String(s.mediaId || s.badgeId || ""), blank, rejected: !!cocRejected(s), rejectCode: s.rejectCode || "", rejectReason: s.rejectReason || "", status: s.status || "",
         startAt: s.startAt || "", endAt: s.endAt || "", startFlow: s.startFlow == null ? "" : String(s.startFlow), endFlow: s.endFlow == null ? "" : String(s.endFlow),
         dateSampled: blank ? (cocDate(s.shiftDate) || cocDate(ev.date)) : (cocDate(s.startAt) || cocDate(s.shiftDate) || cocDate(ev.date)),
         type: typeOfSample(s), codes: codesOf(s), location: String(s.location || "").trim(), flowOk: blank ? true : tryR(() => flowCheck(s).ok, true), _s: s };
