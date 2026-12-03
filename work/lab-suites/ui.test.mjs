@@ -1,0 +1,62 @@
+/* feat/lab-suites: browser test (mock Supabase, no production writes). Run: ROOT=$PWD node work/lab-suites/ui.test.mjs  (puppeteer-core in /tmp/pw) */
+import fs from "fs";
+import { serve, launch, VIEWPORTS, mockSupabase, sleep, SESSION } from "../v48-19c/harness.mjs";
+const OUT = "/tmp/lab-suites-shots"; fs.mkdirSync(OUT, { recursive: true });
+const { server, base: url } = await serve(); const browser = await launch();
+let fails = 0; const check = (n, ok, d) => { if (!ok) fails++; console.log((ok ? "PASS" : "FAIL") + "  " + n + (d ? " — " + d : "")); };
+async function run(vp) {
+  const ctx = await browser.createBrowserContext(); const page = await ctx.newPage(); const errs = [];
+  await page.setViewport(VIEWPORTS[vp].viewport); await page.setUserAgent(VIEWPORTS[vp].ua);
+  page.on("pageerror", e => errs.push(e.message));
+  await page.setRequestInterception(true); mockSupabase(page, { envss_projects: new Map(), envss_events: new Map(), envss_trains: new Map() }, {});
+  await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(SESSION);
+  await page.reload({ waitUntil: "networkidle0" }); await sleep(2500);
+  await page.evaluate(() => {
+    db.projects.push({ id: "pT", number: "0019358", name: "Kerr test", client: "Test", source: "field" });
+    db.events.push({ id: "eT", projectId: "pT", code: "0019358-001", type: "hygiene", date: "2026-12-03", stage: "planned", audit: [] });
+    const mk = (id, n, x) => Object.assign({ id, eventId: "eT", sampleNo: n, pouch: String(n), status: "prepped", audit: [], person: { first: "A", last: "B" }, rpd: {}, hpd: {}, shiftDate: "2026-12-03", analyses: [] }, x);
+    db.trains.push(mk("t1", 1, { trainKind: "airborne_personal", mediaId: "TUBE1" }));
+    db.trains.push(mk("t2", 2, { trainKind: "airborne_passive", badgeId: "3859" }));
+    openTrain("t1");
+  });
+  await sleep(700);
+  check(vp + ": suites registered as contaminants", await page.evaluate(() => !!contam("LS-VOC3") && contam("LS-VOC3").name === "VOC Air Suite 3"));
+  await page.evaluate(() => document.getElementById("btnPickSuite").click()); await sleep(250);
+  check(vp + ": suite list shows 7 suites", await page.evaluate(() => document.querySelectorAll(".ls-suite-btn").length === 7));
+  await page.evaluate(() => [...document.querySelectorAll(".ls-suite-btn")].find(b => /Suite 3/.test(b.textContent)).click()); await sleep(250);
+  check(vp + ": analyte list for Suite 3 has 76 rows", await page.evaluate(() => document.querySelectorAll("#lsBody input[data-a]").length === 76));
+  check(vp + ": rows are phone-sized (>=44px)", await page.evaluate(() => document.querySelector(".ls-row").getBoundingClientRect().height >= 44));
+  await page.evaluate(() => { for (const id of ["108-38-3", "95-47-6", "100-41-4", "123-86-4", "95-63-6", "98-82-8"]) document.querySelector(`#lsBody input[data-a="${id}"]`).click(); }); await sleep(150);
+  await page.screenshot({ path: `${OUT}/${vp}-picker.png` });
+  await page.evaluate(() => document.getElementById("lsSave").click()); await sleep(500);
+  const st = await page.evaluate(() => { const t = db.trains.find(x => x.id === "t1"); return { cid: t.contaminantId, n: t.analyses.length, suites: t.labSuites.length, box: document.getElementById("analysisList").innerText }; });
+  check(vp + ": sample stores suite + 6 analytes", st.cid === "LS-VOC3" && st.n === 6 && st.suites === 1, JSON.stringify(st).slice(0, 160));
+  await page.evaluate(() => document.querySelector(".analysis-box").scrollIntoView()); await sleep(200);
+  await page.screenshot({ path: `${OUT}/${vp}-analysis-box.png` });
+  await page.evaluate(() => openTrain("t2")); await sleep(500);
+  await page.type("#addAnalysis", "cumene"); await sleep(250);
+  check(vp + ": typing an analyte offers its suites", await page.evaluate(() => /Cumene.*VOC Air Suite 2.*Suite 3.*Suite 4/s.test(document.getElementById("sug-analysis").innerText)));
+  await page.evaluate(() => document.querySelector("#sug-analysis button[data-suite]").onmousedown({ preventDefault() {} })); await sleep(250);
+  check(vp + ": opens Suite 3 (the suite already used on this event) pre-ticked from sample 1", await page.evaluate(() => document.querySelectorAll("#lsBody input:checked").length === 6 && /Pre-ticked from sample 1/.test(document.getElementById("lsNote").textContent) && /Suite 3/.test(document.getElementById("lsHead").textContent)));
+  await page.evaluate(() => [...document.querySelectorAll("#lsBody input:checked")].filter(c => c.dataset.a !== "98-82-8").forEach(c => c.click())); await sleep(100);
+  await page.evaluate(() => document.getElementById("lsSave").click()); await sleep(400);
+  const coc = await page.evaluate(async () => {
+    const t1 = db.trains.find(x => x.id === "t1"), t2 = db.trains.find(x => x.id === "t2"), ev = db.events.find(e => e.id === "eT");
+    ENVSS_SUITES.apply(t1, "LS-ALC", ["67-63-0", "71-36-3"]);
+    [t1, t2].forEach(t => { t.status = "ended"; t.startAt = new Date(Date.now() - 3600e3).toISOString(); t.endAt = new Date().toISOString(); t.startFlow = "0.1"; t.endFlow = "0.1"; });
+    const out = await buildCocV45c(ev, {});
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(out.buf); const ws = wb.worksheets[0];
+    const cell = (r, c) => { const v = ws.getCell(r, c).value; return v == null ? "" : String(v); };
+    const g = await cocSend.gen1(ev, "standard");
+    const csv = (() => { let s = ""; const _d = window.download; window.download = (b, n) => { s += n + ";"; }; try { exportWorkbookCsvs("eT"); } catch (e) { s += "ERR " + e.message; } window.download = _d; return s; })();
+    return { headers: out.analyteNames, row1: [cell(18, 2), cell(18, 6), cell(18, 7)], row2: [cell(19, 2), cell(19, 6), cell(19, 7)], coc1: g.raw.map(r => r.id + ":" + r.codes.join("/")), genError: g.genError, csv, kit: document.querySelector(".v4820-kit") ? document.querySelector(".v4820-kit").innerText : "" };
+  });
+  check(vp + ": CoC has one column per suite (not per analyte)", coc.headers.length === 2 && coc.headers[0] === "VOC Air Suite 3" && coc.headers[1] === "VOC Alcohols Full Suite", JSON.stringify(coc.headers));
+  check(vp + ": CoC ticks (sample 1 both suites, badge sample suite 3 only) and badge number prints", coc.row1[0] === "TUBE1" && coc.row1[1] === "X" && coc.row1[2] === "X" && coc.row2[0] === "3859" && coc.row2[1] === "X" && coc.row2[2] === "", JSON.stringify([coc.row1, coc.row2]));
+  check(vp + ": CoC send (coc-send.js) sees suite codes", JSON.stringify(coc.coc1) === '["TUBE1:LS-VOC3/LS-ALC","3859:LS-VOC3"]' && !coc.genError, JSON.stringify(coc.coc1) + " " + coc.genError);
+  check(vp + ": no script errors", errs.length === 0, errs.slice(0, 2).join(" | "));
+  await ctx.close();
+}
+await run("pixel7"); await run("chromebook");
+await browser.close(); server.close();
+console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);

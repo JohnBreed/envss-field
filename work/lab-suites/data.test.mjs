@@ -1,0 +1,27 @@
+/* feat/lab-suites: data + model tests (node only). Run: node work/lab-suites/data.test.mjs */
+import fs from "fs"; import assert from "assert";
+globalThis.window = globalThis;
+new Function(fs.readFileSync(new URL("../../lab-suites.js", import.meta.url), "utf8"))();
+const S = window.ENVSS_SUITES; let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log("PASS", m); };
+const counts = Object.fromEntries(S.suites().map(s => [s.code, s.analytes.length]));
+ok(JSON.stringify(counts) === JSON.stringify({ "LS-VOC1": 8, "LS-VOC2": 31, "LS-VOC3": 76, "LS-VOC4": 92, "LS-ALC": 10, "LS-ISO": 4, "LS-PAH": 15 }), "suite sizes " + JSON.stringify(counts));
+S.suites().forEach(s => { ok(new Set(s.analytes).size === s.analytes.length, s.code + " has no duplicate analytes"); s.analytes.forEach(id => { if (!S.analyte(id)) throw new Error("missing analyte " + id); }); });
+ok(S.suiteAnalytes("LS-VOC1").every(a => S.suiteAnalytes("LS-VOC2").some(b => b.id === a.id)), "suite 1 is inside suite 2");
+ok(S.suiteAnalytes("LS-VOC3").every(a => S.suiteAnalytes("LS-VOC4").some(b => b.id === a.id)), "suite 3 is inside suite 4");
+const t = { id: "x", analyses: [], eventId: "e" };
+S.apply(t, "LS-VOC3", ["95-63-6", "100-41-4", "108-38-3", "108-38-3", "nope"]);
+ok(t.analyses.length === 3 && t.analyses.every(a => a.suite === "LS-VOC3" && a.cas), "apply keeps picked analytes only, once each, in suite order: " + t.analyses.map(a => a.name).join(", "));
+ok(t.contaminantId === "LS-VOC3" && JSON.stringify(S.cocCodes(t)) === '["LS-VOC3"]', "COC gets one suite code");
+S.apply(t, "LS-VOC3", ["100-41-4"]); ok(t.analyses.length === 1 && t.labSuites[0].analytes.length === 1, "re-pick replaces the suite's analytes");
+t.analyses.push({ code: "INH", name: "Inhalable dust" });
+S.apply(t, "LS-ALC", ["67-63-0"]); ok(JSON.stringify(S.cocCodes(t)) === '["LS-VOC3","INH","LS-ALC"]', "suite + plain analysis + second suite on one sample: " + S.cocCodes(t));
+S.remove(t, "LS-VOC3"); ok(!t.analyses.some(a => a.suite === "LS-VOC3") && t.labSuites.length === 1 && t.contaminantId === "LS-ALC", "removing a suite removes its analytes");
+S.remove(t, "LS-ALC"); ok(t.labSuites.length === 0 && t.analyses.length === 1 && t.contaminantId === "INH", "back to plain sample");
+const old = { analyses: [{ code: "INH", name: "Inhalable dust" }, { code: "SIL", name: "Silica" }], contaminantId: "INH" };
+ok(JSON.stringify(S.cocCodes(old)) === '["INH","SIL"]' && S.labSuitesOf(old).length === 0, "existing samples (no labSuites) behave as before");
+ok(S.search("cumene").some(h => h.kind === "analyte" && h.suites.length === 3), "search by name finds analyte with its 3 suites");
+ok(S.search("71-36-3")[0].analyte.name.startsWith("Butanol"), "search by CAS");
+ok(S.welText(S.analyte("100-41-4")) === "WEL 20 ppm TWA", "WEL text " + S.welText(S.analyte("100-41-4")));
+ok(S.welText(S.analyte("822-06-0")).includes("0.07 mg/m³ STEL"), "isocyanate STEL in mg/m3: " + S.welText(S.analyte("822-06-0")));
+ok(S.welText(S.analyte("107-13-1")) === "NTGC: no WEL", "NTGC flagged");
+console.log("all", n, "passed");

@@ -443,6 +443,7 @@ body.has-fab { padding-bottom: 104px; }
   <script src="config.js?v=48.23.2"></script>
   <script src="coc-send-core.js?v=48.23.2"></script>
   <script src="coc-xlsx-fix.js?v=48.23.2"></script>
+  <script src="lab-suites.js?v=48.23.2"></script>   <!-- feat/lab-suites: lab suites as a contaminant, with a sub-menu of analytes -->
 
   <script src="noise.js"></script>
   <script src="vent.js"></script>   <!-- v48.19 vent (28 Nov 2026 AWST): vent survey measurements on Podio Vent Survey events; see vent.js -->
@@ -2799,6 +2800,10 @@ function csvEscape(v) {
 function downloadText(name, text) {
   download(new Blob([text], { type: "text/csv;charset=utf-8" }), name);
 }
+/* feat/lab-suites: spreadsheet "contaminant" cell = the analytes ticked inside the suite (the CoC keeps the suite) */
+function contamCell(t, c) {
+  return (window.ENVSS_SUITES && ENVSS_SUITES.labSuitesOf(t).length) ? ENVSS_SUITES.analyteNames(t).join(" + ") : (c ? c.code : "");
+}
 function typeOfSample(t) {
   if (isBlank(t)) return "Blank";
   if (isStatic(t)) return "Static";
@@ -2821,7 +2826,7 @@ function exportWorkbookCsvs(eventId) {
       ev.date || (t.startAt || "").slice(0,10), p.first || "", p.last || "", p.dob || "", p.sex || "",
       p.occupation || "", t.occupationCode || p.occupationCode || "", p.company || "",
       t.location || "", t.locationCode || "", t.seg || "", p.hours || "", p.daysOn || "", p.daysOff || "",
-      c ? c.code : "", t.irsstCat || "", t.pumpSerial || "", t.headId || "", t.mediaId || t.badgeId || "",
+      contamCell(t, c), t.irsstCat || "", t.pumpSerial || "", t.headId || "", t.mediaId || t.badgeId || "",
       t.startFlow || "", t.endFlow || "", avgFlow(t) ?? "", t.startAt || "", t.endAt || "",
       mins ?? "", vol ?? "", (vol != null ? (vol/1000).toFixed(6) : ""),
       t.rpd?.worn || t.rpdAsked || "", t.rpd?.model || "", t.rpd?.shaven || "", t.rpd?.fit || "",
@@ -3015,7 +3020,7 @@ function exportCsv(eventId) {
   trainsOf(eventId).forEach(t => {
     const who = isStatic(t) ? t.location : [t.person?.first, t.person?.last].filter(Boolean).join(" ");
     const c = contam(t.contaminantId);
-    rows.push([ev.code, t.sampleNo || t.pouch, t.trainKind || "", displayStatus(t), c?.code || "", c?.name || "", t.pumpSerial || "", t.dosimeterSerial || "", t.headId, t.mediaId || t.badgeId || "", t.mode, who, t.person?.sex || "", t.person?.dob || "", t.person?.occupation || "", t.occupationCode || t.person?.occupationCode || "", t.person?.company || "", t.seg || "", t.locationCode || "", t.irsstCat || "", t.startAt, t.endAt, runtimeMinutes(t) ?? "", t.startFlow, t.endFlow, avgFlow(t) ?? "", volumeLitres(t) ?? "", t.rejectCode || "", t.rejectReason, t.rpd?.worn || "", t.hpd?.worn || "", t.comments, t.rotameter || "", t.fieldCalibrator || "", ...(window.v483 ? v483.exportCols(t) : ["", "", "", ""])]);
+    rows.push([ev.code, t.sampleNo || t.pouch, t.trainKind || "", displayStatus(t), c?.code || "", (window.ENVSS_SUITES && ENVSS_SUITES.labSuitesOf(t).length ? ENVSS_SUITES.analyteNames(t).join(" + ") : c?.name) || "", t.pumpSerial || "", t.dosimeterSerial || "", t.headId, t.mediaId || t.badgeId || "", t.mode, who, t.person?.sex || "", t.person?.dob || "", t.person?.occupation || "", t.occupationCode || t.person?.occupationCode || "", t.person?.company || "", t.seg || "", t.locationCode || "", t.irsstCat || "", t.startAt, t.endAt, runtimeMinutes(t) ?? "", t.startFlow, t.endFlow, avgFlow(t) ?? "", volumeLitres(t) ?? "", t.rejectCode || "", t.rejectReason, t.rpd?.worn || "", t.hpd?.worn || "", t.comments, t.rotameter || "", t.fieldCalibrator || "", ...(window.v483 ? v483.exportCols(t) : ["", "", "", ""])]);
   });
   const csv = rows.map(r => r.map(x => `"${String(x??"").replace(/"/g,'""')}"`).join(",")).join("\n");
   download(new Blob([csv], { type: "text/csv" }), ev.code + "-ENVSS-Field.csv");
@@ -3185,6 +3190,7 @@ window.ENVSS_SRS_CATALOGS = {"version": "2026-10-01c", "occupations": [{"code": 
     });
     db.catalogs.contaminants = order.map(function (k) { return by[k]; });
     db.catalogs._srsVersion = p.version;
+    try { if (window.ENVSS_SUITES) { ENVSS_SUITES.useDb(function () { return db; }); ENVSS_SUITES.mergeCatalog(db); } } catch (e2) { console.warn("[ENVSS] lab suites merge skipped", e2); }
     /* v48: inhalable post-flow tolerance is ±10% of set flow. The inlined SRS row may still say 5%. */
     (db.catalogs.contaminants || []).forEach(function (c) {
       if (!c || String(c.code || c.id).toUpperCase() !== "INH") return;
@@ -3279,10 +3285,18 @@ function analysesOf(t) {
   return t.analyses;
 }
 function analysisBlock(t) {
-  var rows = analysesOf(t).map(function (a, i) {
+  var S = window.ENVSS_SUITES;
+  /* feat/lab-suites: a lab suite is one line (what the lab sees on the CoC) with its picked analytes underneath (what we report) */
+  var suiteRows = S ? S.labSuitesOf(t).map(function (l) {
+    var names = l.analytes.map(function (id) { var a = S.analyte(id); return a ? a.name : id; });
+    return "<div class=\"row ls-suite-row\"><span class=\"grow\"><b>" + esc(l.name) + "</b> <span class=\"muted\">lab suite · " + names.length + " analyte" + (names.length === 1 ? "" : "s") + " reported</span><span class=\"muted\" style=\"display:block\">" + esc(names.join(", ")) + "</span></span><button type=\"button\" class=\"btn ghost edit-suite\" data-code=\"" + esc(l.code) + "\">Edit</button><button type=\"button\" class=\"btn ghost drop-suite\" data-code=\"" + esc(l.code) + "\">Remove</button></div>";
+  }).join("") : "";
+  var rows = suiteRows + analysesOf(t).map(function (a, i) {
+    if (S && a && a.suite) return "";
     return "<div class=\"row\"><span class=\"grow\">" + esc(a.code) + (a.name ? " — " + esc(a.name) : "") + "</span><button type=\"button\" class=\"btn ghost drop-analysis\" data-i=\"" + i + "\">Remove</button></div>";
   }).join("");
-  return "<div class=\"analysis-box\"><label>Add analysis</label><input id=\"addAnalysis\" placeholder=\"Type a contaminant\" autocomplete=\"off\"><div id=\"sug-analysis\"></div><div id=\"analysisList\">" + (rows || "<p class=\"muted\">None yet. Each analysis becomes its own row in the sheet.</p>") + "</div></div>";
+  var suiteBtn = S ? "<button type=\"button\" class=\"btn ghost\" id=\"btnPickSuite\" style=\"margin-top:8px;width:100%\">Choose lab suite…</button>" : "";
+  return "<div class=\"analysis-box\"><label>Add analysis</label><input id=\"addAnalysis\" placeholder=\"" + (S ? "Type a contaminant or lab suite" : "Type a contaminant") + "\" autocomplete=\"off\"><div id=\"sug-analysis\"></div>" + suiteBtn + "<div id=\"analysisList\">" + (rows || "<p class=\"muted\">None yet. Each analysis becomes its own row in the sheet.</p>") + "</div></div>";
 }
 var _trainSimple = trainHtml;
 trainHtml = function () {
@@ -3317,20 +3331,43 @@ bind = function () {
     if (!sample || !code) return;
     analysesOf(sample);
     if (!sample.analyses.some(function (a) { return a.code === code; })) sample.analyses.push({ code: code, name: name || "" });
-    sample.contaminantId = sample.analyses[0].code;
+    if (window.ENVSS_SUITES) ENVSS_SUITES.syncContaminantId(sample); else sample.contaminantId = sample.analyses[0].code;
     save();
   }
+  function curSample() { return (db.trains || []).find(function (x) { return x.id === view.trainId; }); }
+  /* which suite to open for an analyte hit: one already on this sample, else one used on this event, else the smallest that holds it */
+  function suiteForAnalyte(sample, hit) {
+    var codes = hit.suites.map(function (s) { return s.code; });
+    var onThis = ENVSS_SUITES.labSuitesOf(sample).map(function (l) { return l.code; }).filter(function (c) { return codes.indexOf(c) >= 0; })[0];
+    if (onThis) return onThis;
+    var sib = (db.trains || []).filter(function (x) { return x && x.id !== sample.id && x.eventId === sample.eventId; }).map(function (x) { return ENVSS_SUITES.labSuitesOf(x).map(function (l) { return l.code; }); });
+    for (var i = 0; i < sib.length; i++) for (var j = 0; j < sib[i].length; j++) if (codes.indexOf(sib[i][j]) >= 0) return sib[i][j];
+    return codes[0];
+  }
+  var pickSuiteBtn = document.getElementById("btnPickSuite");
+  if (pickSuiteBtn && window.ENVSS_SUITES) pickSuiteBtn.onclick = function () { var s = curSample(); if (s) ENVSS_SUITES.openPicker(s, { onDone: save }); };
+  document.querySelectorAll(".edit-suite").forEach(function (btn) { btn.onclick = function () { var s = curSample(); if (s && window.ENVSS_SUITES) ENVSS_SUITES.openPicker(s, { suite: btn.getAttribute("data-code"), onDone: save }); }; });
+  document.querySelectorAll(".drop-suite").forEach(function (btn) { btn.onclick = function () { var s = curSample(); if (s && window.ENVSS_SUITES) { ENVSS_SUITES.remove(s, btn.getAttribute("data-code")); save(); } }; });
   if (add && sug) add.oninput = function () {
-    var q = add.value.toLowerCase();
-    var hits = ((db.catalogs && db.catalogs.contaminants) || []).filter(function (c) { return (c.code + " " + (c.name || "")).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
-    sug.innerHTML = hits.map(function (c) { return "<button type=\"button\" data-code=\"" + esc(c.code) + "\" data-name=\"" + esc(c.name || "") + "\">" + esc(c.code) + " — " + esc(c.name || "") + "</button>"; }).join("");
-    sug.querySelectorAll("button").forEach(function (btn) { btn.onmousedown = function (e) { e.preventDefault(); addOne(btn.getAttribute("data-code"), btn.getAttribute("data-name")); }; });
+    var q = add.value.toLowerCase(), S = window.ENVSS_SUITES, html = "", sample = curSample();
+    if (S && sample) S.search(add.value).slice(0, 8).forEach(function (h) {
+      if (h.kind === "suite") html += "<button type=\"button\" data-suite=\"" + esc(h.suite.code) + "\">" + esc(h.suite.name) + " <span class=\"muted\">· lab suite, " + h.suite.analytes.length + " analytes</span></button>";
+      else html += "<button type=\"button\" data-suite=\"" + esc(suiteForAnalyte(sample, h)) + "\" data-pre=\"" + esc(h.analyte.id) + "\">" + esc(h.analyte.name) + " <span class=\"muted\">· in " + esc(h.suites.map(function (s) { return s.name; }).join(", ")) + "</span></button>";
+    });
+    var hits = ((db.catalogs && db.catalogs.contaminants) || []).filter(function (c) { return !c.labSuite && (c.code + " " + (c.name || "")).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
+    html += hits.map(function (c) { return "<button type=\"button\" data-code=\"" + esc(c.code) + "\" data-name=\"" + esc(c.name || "") + "\">" + esc(c.code) + " — " + esc(c.name || "") + "</button>"; }).join("");
+    sug.innerHTML = html;
+    sug.querySelectorAll("button").forEach(function (btn) { btn.onmousedown = function (e) {
+      e.preventDefault();
+      if (btn.getAttribute("data-suite")) { var s2 = curSample(); if (s2 && window.ENVSS_SUITES) { add.value = ""; sug.innerHTML = ""; ENVSS_SUITES.openPicker(s2, { suite: btn.getAttribute("data-suite"), preselect: btn.getAttribute("data-pre") || null, onDone: save }); } return; }
+      addOne(btn.getAttribute("data-code"), btn.getAttribute("data-name"));
+    }; });
   };
   document.querySelectorAll(".drop-analysis").forEach(function (btn) {
     btn.onclick = function () {
       var t = (db.trains || []).find(function (x) { return x.id === view.trainId; });
       analysesOf(t).splice(Number(btn.getAttribute("data-i")), 1);
-      t.contaminantId = t.analyses[0] ? t.analyses[0].code : "";
+      if (window.ENVSS_SUITES) ENVSS_SUITES.syncContaminantId(t); else t.contaminantId = t.analyses[0] ? t.analyses[0].code : "";
       save();
     };
   });
@@ -4320,7 +4357,8 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
   const pad2 = n => String(n).padStart(2, "0");
   function nowStamp(d) { return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
   function codesOf(s) {
-    let codes = (s.analyses || []).map(a => String(a.code || "").toUpperCase()).filter(Boolean);
+    /* feat/lab-suites: one CoC column per lab suite (the lab sees the suite); plain analyses keep their own column */
+    let codes = window.ENVSS_SUITES ? ENVSS_SUITES.cocCodes(s) : (s.analyses || []).map(a => String(a.code || "").toUpperCase()).filter(Boolean);
     if (!codes.length) { const c = contam(s.contaminantId); if (c) codes = [String(c.code).toUpperCase()]; }
     return Array.from(new Set(codes));
   }
@@ -14592,7 +14630,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   /* v48.20 (John t882u/t883u/t884u): read-only kit summary, first line under the Worker heading ("needs to be the right kit"), from the existing prep fields, so the kit can be checked before START */
   function kitText(t) {
     const dash = v => { v = String(v == null ? "" : v).trim(); return v ? esc(v) : '<span class="v4820-unset">not set</span>'; };
-    const names = (t.analyses || []).map(a => a && (a.name || a.code)).filter(Boolean);
+    const names = window.ENVSS_SUITES && ENVSS_SUITES.labSuitesOf(t).length ? ENVSS_SUITES.kitNames(t) : (t.analyses || []).map(a => a && (a.name || a.code)).filter(Boolean);
     if (!names.length && t.contaminantId) { const c = contam(t.contaminantId); names.push(c ? c.name || c.code : t.contaminantId); }
     if (isNoise(t)) return "Dosimeter " + dash(t.dosimeterSerial) + " · Noise";
     if (isPassive(t)) return "Badge " + dash(t.badgeId) + " · " + dash(names.join(" + "));

@@ -60,7 +60,7 @@
   const isVentT = t => !!t && t.trainKind === "vent";   /* v48.19 release: vent survey measurements (vent.js) never go on a CoC */
   /* ---------- gather the event's samples (independent of the spreadsheet builder) ---------- */
   function codesOf(s) {
-    let codes = (s.analyses || []).map(a => String(a.code || "").toUpperCase()).filter(Boolean);
+    let codes = window.ENVSS_SUITES ? ENVSS_SUITES.cocCodes(s) : (s.analyses || []).map(a => String(a.code || "").toUpperCase()).filter(Boolean);   /* feat/lab-suites: suite code per suite */
     if (!codes.length) { const c = tryR(() => contam(s.contaminantId)); if (c) codes = [String(c.code).toUpperCase()]; }
     return Array.from(new Set(codes));
   }
