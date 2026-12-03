@@ -73,7 +73,7 @@
     try { rows = trainsOf(ev.id).filter(t => !isNoise(t) && !isVentT(t)).sort((a, b) => sampleNoOf(a) - sampleNoOf(b)); } finally { window._v483CocScope = false; }
     const raw = rows.map(s => {
       const blank = isBlank(s);
-      return { key: s.id, label: displayNo(s), no: sampleNoOf(s), id: String(s.mediaId || ""), blank, rejected: !!cocRejected(s), rejectCode: s.rejectCode || "", rejectReason: s.rejectReason || "", status: s.status || "",
+      return { key: s.id, label: displayNo(s), no: sampleNoOf(s), id: (typeof labSampleId === "function" ? labSampleId(s) : String(s.mediaId || s.badgeId || "").trim()), blank, passive: typeof isPassive === "function" && isPassive(s), rejected: !!cocRejected(s), rejectCode: s.rejectCode || "", rejectReason: s.rejectReason || "", status: s.status || "",
         startAt: s.startAt || "", endAt: s.endAt || "", startFlow: s.startFlow == null ? "" : String(s.startFlow), endFlow: s.endFlow == null ? "" : String(s.endFlow),
         dateSampled: blank ? (cocDate(s.shiftDate) || cocDate(ev.date)) : (cocDate(s.startAt) || cocDate(s.shiftDate) || cocDate(ev.date)),
         type: typeOfSample(s), codes: codesOf(s), location: String(s.location || "").trim(), flowOk: blank ? true : tryR(() => flowCheck(s).ok, true), _s: s };
@@ -138,10 +138,10 @@
       resultsTo: k.resultsTo, invoiceTo: k.invoiceTo, preparedAt: C.perthStamp(now), collection: Object.assign({}, collection), analyteCodes: codesAll, analyteNames: codesAll.map(c => namesBy[c]),
       resendOf: extra && extra.resendOf || "", attachmentNames: [xName, pName].concat(k.attachCsv ? [cName] : []),
       samples: g.raw.map(s => {
-        const rm = s.blank ? null : tryR(() => runtimeMinutes(s._s)), vol = s.blank ? null : tryR(() => volumeLitres(s._s));
-        const parts = []; if (s.blank) parts.push("Field blank"); if (s.rejected) parts.push("voided needs clean and return");
+        const rm = s.blank ? null : tryR(() => runtimeMinutes(s._s)), vol = (s.blank || s.passive) ? null : tryR(() => volumeLitres(s._s));
+        const parts = []; if (s.blank) parts.push("Field blank"); if (s.passive) parts.push("Passive badge"); if (s.rejected) parts.push("voided needs clean and return");
         return { no: s.no, id: s.id, dateSampled: s.dateSampled, type: s.type, codes: s.codes, analytes: s.codes.map(c => namesBy[c] || c),
-          run: s.blank ? "N/A" : (rm != null && isFinite(rm) && rm > 0 ? Math.round(rm) : null), vol: s.blank ? "N/A" : (vol != null && isFinite(vol) && vol > 0 ? round1(vol) : null), comment: parts.join("; ") };
+          run: s.blank ? "N/A" : (rm != null && isFinite(rm) && rm > 0 ? Math.round(rm) : null), vol: (s.blank || s.passive) ? "N/A" : (vol != null && isFinite(vol) && vol > 0 ? round1(vol) : null), comment: parts.join("; ") };
       })
     };
     r.model = model; r.email = C.buildEmail(model, k);
