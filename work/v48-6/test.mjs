@@ -49,6 +49,8 @@ const noSync = o => { const c = Object.assign({}, o); delete c.updatedAt; return
 const open = async (page, id) => { await page.evaluate(i => openTrain(i), id); await sleep(250); };
 const blurOut = async page => { await page.evaluate(() => { const a = document.activeElement; if (a && a.blur) a.blur(); }); await sleep(200); };
 const tap = async (page, sel) => { await page.evaluate(q => document.querySelector(q).scrollIntoView({ block: "center" }), sel); await sleep(80); await page.click(sel); await sleep(250); };
+const tapJs = async (page, sel) => { await page.evaluate(q => { const el = document.querySelector(q); if (!el) throw new Error("missing " + q); el.scrollIntoView({ block: "center" }); el.click(); }, sel); await sleep(250); };
+const hideFillToast = page => page.evaluate(() => { const t = document.getElementById("v486Toast"); if (t) t.classList.remove("show"); });
 const modal = page => page.evaluate(() => { const m = document.getElementById("v486Modal"); return m ? { q: m.querySelector("#v486Q").textContent, skip: (m.querySelector("#v486Skip") || {}).textContent || "", ch: (m.querySelector("#v486Changes") || {}).textContent || "" } : null; });
 
 async function run(vp) {
@@ -76,6 +78,8 @@ async function run(vp) {
   check(`[${vp}] link 3 unnamed samples -> all 'Linked Sample A' with one shared person tag`, a.every(r => r[0] === "A") && new Set(a.map(r => r[1])).size === 1 && !!a[0][1], JSON.stringify(a));
   const chip = await page.evaluate(() => (document.getElementById("v486Label") || {}).textContent || "");
   check(`[${vp}] sample screen shows label chip`, chip === "Linked Sample A · no name yet · with samples 2, 3", chip);
+  const notice0 = await page.evaluate(() => (document.getElementById("v486Notice") || {}).textContent || "");
+  check(`[${vp}] persistent banner explains one-ask fill across`, /You'll be asked once/.test(notice0) && /samples 2, 3/.test(notice0), notice0);
   await page.evaluate(() => window.scrollTo(0, 0)); await shot(page, "02-sample-linked-A");
 
   /* 2. second group -> B */
@@ -118,31 +122,47 @@ async function run(vp) {
   const s2 = await T(page, "s2"), s3 = await T(page, "s3");
   check(`[${vp}] OK fills sample 2 (name + company) with an audit entry`, s2.person.first === "Sarah" && s2.person.last === "Testone" && s2.person.company === "Acme Mining" && s2.audit.some(e => /confirmed/.test(e.detail) && e.field === "person.first"), JSON.stringify([s2.person, s2.audit.slice(-3)]));
   check(`[${vp}] started sample 3 not overwritten`, !s3.person.first && !s3.person.last && !s3.person.company, JSON.stringify(s3.person));
-  const named = await page.evaluate(() => ({ chip: (document.getElementById("v486Label") || {}).textContent || "", alloc: !!document.getElementById("allocBox"), link: !!document.getElementById("linkBox"), also: (document.getElementById("allocList") || {}).textContent || "" }));
+  const named = await page.evaluate(() => ({ chip: (document.getElementById("v486Label") || {}).textContent || "", notice: (document.getElementById("v486Notice") || {}).textContent || "", alloc: !!document.getElementById("allocBox"), link: !!document.getElementById("linkBox"), also: (document.getElementById("allocList") || {}).textContent || "" }));
   check(`[${vp}] once named: label stays as secondary text and the existing name allocation box takes over`, named.chip.startsWith("Linked Sample A · Sarah Testone") && named.alloc && !named.link && /Sample 2/.test(named.also), JSON.stringify(named));
+  check(`[${vp}] persistent banner says later fields also fill the group`, /Also filling/.test(named.notice) && /samples 2/.test(named.notice), named.notice);
   await page.evaluate(() => window.scrollTo(0, 0)); await shot(page, "05-named-A-alloc-box");
 
-  /* 5b. respirator: asks once when the answer is complete; OK fills the group INCLUDING the running sample 3 */
-  await tap(page, '[data-yn="rpd"][data-val="yes"]');
+  /* 5a. v48.23.5: after the first OK, later person fields copy quietly with no prompt and no focus steal */
+  await page.click("#occupation", { clickCount: 3 }); await page.keyboard.press("Backspace");
+  await page.type("#occupation", "Geologist");
+  const focusMid = await page.evaluate(() => document.activeElement && document.activeElement.id);
+  await sleep(350);
+  const quiet = await modal(page);
+  const focusStill = await page.evaluate(() => document.activeElement && document.activeElement.id);
+  check(`[${vp}] after the first OK, typing a later person field does not pop a prompt or steal focus`, !quiet && focusMid === "occupation" && focusStill === "occupation", JSON.stringify({ quiet, focusMid, focusStill }));
+  await blurOut(page); await sleep(300);
+  const s2occ = await T(page, "s2"), s3occ = await T(page, "s3");
+  check(`[${vp}] occupation copies silently onto sample 2 after the first OK; started sample 3 is not overwritten`, s2occ.person.occupation === "Geologist" && !s3occ.person.occupation && !(await modal(page)), JSON.stringify({ s2: s2occ.person.occupation, s3: s3occ.person.occupation }));
+
+  /* 5b. respirator: after the person-fields OK, copies quietly once the answer is complete (including running sample 3).
+     Hide the fill toast first: it is pointer-events:none for people, but Puppeteer's hit test still treats it as covering the chips. */
+  await hideFillToast(page);
+  await tapJs(page, '[data-yn="rpd"][data-val="yes"]');
   let r0 = await modal(page);
   await page.type("#rpdModel", "3M 6500"); await blurOut(page);
-  await tap(page, '[data-rq="shaven"][data-val="yes"]');
+  await tapJs(page, '[data-rq="shaven"][data-val="yes"]');
   const r1 = await modal(page);
   check(`[${vp}] respirator: no prompt while the answer is still incomplete (worn / model / shaven)`, !r0 && !r1, JSON.stringify([r0, r1]));
-  await tap(page, '[data-rq="fit"][data-val="yes"]'); await sleep(200);
+  await tapJs(page, '[data-rq="fit"][data-val="yes"]'); await sleep(800);
   m = await modal(page);
-  check(`[${vp}] respirator: one prompt 'This will also fill Linked Sample A: samples 2, 3. OK?' listing all 4 answers (running sample 3 included)`, m && m.q === "This will also fill Linked Sample A: samples 2, 3. OK?" && /Respirator worn\?: \(empty\) → yes/.test(m.ch) && /Respirator brand \/ model: \(empty\) → 3M 6500/.test(m.ch) && /Clean-shaven/.test(m.ch) && /Fit-tested/.test(m.ch) && !m.skip, JSON.stringify(m));
-  await shot(page, "05b-respirator-warning", false);
-  await page.click("#v486Yes"); await sleep(400);
-  let r2 = await T(page, "s2"), r3 = await T(page, "s3");
-  check(`[${vp}] respirator OK: filled on sample 2 and on RUNNING sample 3 (worn, model, shaven, fit) with audit entries`, [r2, r3].every(x => x.rpdAsked === "yes" && x.rpd.worn === "yes" && x.rpd.model === "3M 6500" && x.rpd.shaven === "yes" && x.rpd.fit === "yes" && x.audit.filter(e => /confirmed/.test(e.detail) && /^rpd/.test(e.field)).length === 4), JSON.stringify([r2.rpd, r2.rpdAsked, r3.rpd, r3.rpdAsked]));
+  check(`[${vp}] respirator: no second prompt after the person-fields OK (copies quietly when complete)`, !m, JSON.stringify(m));
+  await shot(page, "05b-respirator-quiet", false);
+  let r2 = await T(page, "s2"), r3 = await T(page, "s3"); const r1s = await T(page, "s1");
+  check(`[${vp}] respirator quiet copy: filled on sample 2 and on RUNNING sample 3 (worn, model, shaven, fit) with audit entries`, [r2, r3].every(x => x.rpdAsked === "yes" && x.rpd.worn === "yes" && x.rpd.model === "3M 6500" && x.rpd.shaven === "yes" && x.rpd.fit === "yes" && x.audit.filter(e => /confirmed/.test(e.detail) && /^rpd/.test(e.field)).length === 4), JSON.stringify({ s1: [r1s.rpd, r1s.rpdAsked], s2: [r2.rpd, r2.rpdAsked], s3: [r3.rpd, r3.rpdAsked] }));
   check(`[${vp}] running sample 3 still has no name / company after the respirator fill`, !r3.person.first && !r3.person.company && r3.status === "running", JSON.stringify(r3.person));
   /* held prompt is released when the sample is left */
-  await open(page, "s2"); await tap(page, '[data-rq="fit"][data-val="yes"]');   /* tap again = clear: answer incomplete again */
+  await open(page, "s2"); await hideFillToast(page);
+  await tapJs(page, '[data-rq="fit"][data-val="yes"]');   /* tap again = clear: answer incomplete again */
   const held = await modal(page);
-  await page.evaluate(() => leaveSample("s2", "eL")); await sleep(400);
+  const s2fit = await page.evaluate(() => (db.trains.find(x => x.id === "s2") || {}).rpd || {});
+  await page.evaluate(() => leaveSample("s2", "eL")); await sleep(800);
   m = await modal(page);
-  check(`[${vp}] respirator: incomplete change is held, then asked once when the sample is left`, !held && m && m.q === "This will also fill Linked Sample A: samples 1, 3. OK?" && /Fit-tested\?: yes → \(empty\)/.test(m.ch), JSON.stringify([held, m]));
+  check(`[${vp}] respirator: incomplete change is held, then asked once when the sample is left`, !held && m && m.q === "This will also fill Linked Sample A: samples 1, 3. OK?" && /Fit-tested\?: yes → \(empty\)/.test(m.ch), JSON.stringify({ held, m, s2fit }));
   await page.click("#v486No"); await sleep(300);
   r2 = await T(page, "s2"); const r1b = await T(page, "s1"); r3 = await T(page, "s3");
   check(`[${vp}] respirator Cancel: only sample 2 changed (1 and 3 keep fit-tested yes)`, !r2.rpd.fit && r1b.rpd.fit === "yes" && r3.rpd.fit === "yes", JSON.stringify([r2.rpd.fit, r1b.rpd.fit, r3.rpd.fit]));
@@ -154,6 +174,13 @@ async function run(vp) {
   await page.click("#v486No"); await sleep(300);
   let s4 = await T(page, "s4"), s5 = await T(page, "s5");
   check(`[${vp}] Cancel: sample 4 changed, sample 5 untouched, decline audited`, s4.person.company === "Cancel Co" && !s5.person.company && s4.audit.some(e => e.action === "Fill across declined"), JSON.stringify([s4.person.company, s5.person.company]));
+  await open(page, "s4"); await page.type("#occupation", "Solo"); await blurOut(page); await sleep(800);
+  m = await modal(page);
+  s4 = await T(page, "s4"); s5 = await T(page, "s5");
+  check(`[${vp}] after Cancel, later fields on this sample do not prompt again and are not copied`, !m && s4.person.occupation === "Solo" && !s5.person.occupation && !s5.person.company, JSON.stringify({ m, s4: s4.person, s5: s5.person }));
+  /* Clear the session decision so later checks can still cover a confirm on this sample (as if the app was reopened). */
+  await page.evaluate(() => { if (window.v486 && v486.fillChoice) v486.fillChoice.delete("s4"); document.getElementById("v486Modal")?.remove(); document.getElementById("v46Modal")?.remove(); document.getElementById("v486Toast")?.classList.remove("show"); });
+  await sleep(200);
 
   /* 7. sample of another person in the group is not touched */
   await page.evaluate(() => { const x = db.trains.find(y => y.id === "s5"); x.person.first = "Lee"; x.person.last = "Different"; persist(); });   /* e.g. a legacy / other-device edit */
@@ -161,13 +188,13 @@ async function run(vp) {
   const dbg = await page.evaluate(() => ({ btn: !!document.getElementById("btnLink"), dis: (document.getElementById("btnLink") || {}).disabled, hidden: (document.getElementById("linkPick") || {}).hidden, opts: [...document.querySelectorAll("[data-link]")].map(i => i.dataset.link) }));
   await page.evaluate(() => document.getElementById("btnLink").scrollIntoView({ block: "center" })); await sleep(100);
   const hit = await page.evaluate(() => { const r = document.getElementById("btnLink").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return (e && (e.id || e.className || e.tagName)) + " " + Math.round(r.top) + "/" + innerHeight; });
-  await page.click("#btnLink"); await sleep(100);
+  await tapJs(page, "#btnLink"); await sleep(100);
   const dbg2 = await page.evaluate(() => ({ train: view.trainId, page: view.page, hidden: (document.getElementById("linkPick") || {}).hidden, opts: [...document.querySelectorAll("[data-link]")].map(i => i.dataset.link), modal: !!document.querySelector(".v46-modal") }));
   check(`[${vp}] group B link box offers sample 6`, dbg2.opts.includes("s6") && dbg2.hidden === false, JSON.stringify([dbg, dbg2, hit]));
   await page.evaluate(() => { document.querySelector('[data-link="s6"]').checked = true; });
-  await page.click("#btnLinkSelect"); await sleep(100);
+  await tapJs(page, "#btnLinkSelect"); await sleep(300);
   const addQ = await page.evaluate(() => (document.getElementById("v486Q") || {}).textContent || "");
-  await page.click("#v486Yes"); await sleep(300);
+  await tapJs(page, "#v486Yes"); await sleep(300);
   check(`[${vp}] adding to an existing group keeps its letter (s6 -> B)`, addQ === "Add these samples to Linked Sample B?" && (await T(page, "s6")).linkLabel === "B", addQ);
   await open(page, "s4"); await page.type("#first", "Ben"); await page.type("#last", "Testtwo"); await page.type("#dobD", "05"); await page.type("#dobM", "06"); await page.type("#dobY", "1990");
   await blurOut(page); await sleep(200);
@@ -182,14 +209,15 @@ async function run(vp) {
 
   /* 7b. respirator in group B: another person's sample and a rejected sample are never filled */
   await page.evaluate(() => { const x = db.trains.find(y => y.id === "s6"); x.status = "running"; x.startAt = new Date().toISOString(); persist(); });
-  await open(page, "s4"); await tap(page, '[data-yn="rpd"][data-val="no"]'); await sleep(200);
+  await open(page, "s4"); await hideFillToast(page);
+  await tapJs(page, '[data-yn="rpd"][data-val="no"]'); await sleep(800);
   m = await modal(page);
-  check(`[${vp}] respirator 'No' on sample 4: prompt fills running sample 6 only; sample 5 (Lee Different) not changed`, m && m.q === "This will also fill Linked Sample B: sample 6. OK?" && /Sample 5 \(on Lee Different\)/.test(m.skip), JSON.stringify(m));
-  await page.click("#v486Yes"); await sleep(400);
+  check(`[${vp}] respirator 'No' on sample 4: no second prompt after the person-fields OK (copies quietly)`, !m, JSON.stringify(m));
   let b5 = await T(page, "s5"), b6 = await T(page, "s6");
-  check(`[${vp}] respirator OK: sample 6 (running) = No; sample 5 untouched`, b6.rpdAsked === "no" && b6.rpd.worn === "no" && !b5.rpdAsked, JSON.stringify([b6.rpdAsked, b5.rpdAsked]));
+  check(`[${vp}] respirator quiet copy: sample 6 (running) = No; sample 5 (Lee Different) untouched`, b6.rpdAsked === "no" && b6.rpd.worn === "no" && !b5.rpdAsked, JSON.stringify([b6.rpdAsked, b5.rpdAsked]));
   await page.evaluate(() => { const x = db.trains.find(y => y.id === "s6"); x.status = "rejected"; x.rejectAsked = "yes"; x.endAt = new Date().toISOString(); persist(); });
-  await open(page, "s4"); await tap(page, '[data-yn="rpd"][data-val="unknown"]'); await sleep(300);
+  await open(page, "s4"); await hideFillToast(page);
+  await tapJs(page, '[data-yn="rpd"][data-val="unknown"]'); await sleep(500);
   m = await modal(page);
   b6 = await T(page, "s6"); b5 = await T(page, "s5"); const b4 = await T(page, "s4");
   check(`[${vp}] rejected sample 6 and other-person sample 5 never filled (no prompt; 4 = unknown only)`, !m && b4.rpdAsked === "unknown" && b6.rpdAsked === "no" && !b5.rpdAsked, JSON.stringify([m, b4.rpdAsked, b6.rpdAsked, b5.rpdAsked]));
