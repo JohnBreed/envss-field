@@ -1,5 +1,7 @@
 <!DOCTYPE html>
+<!-- ENVSS Field v48.23.5 (5 Dec 2026 AWST): one linked-sample fill notice per sample per session (banner + one confirm); later fields copy quietly with no re-render. -->
 <!-- ENVSS Field v48.23.4 (5 Dec 2026 AWST): rotameter and pump lists refresh from Podio via Supabase (every 15 min), SKC Chek-Mate 375-0550 added. -->
+<!-- ENVSS Field v48.23.3 (3 Dec 2026 AWST): passive badge numbers on the COC (labSampleId). -->
 <!-- ENVSS Field v48.23.2 (1 Dec 2026 AWST): server change stamp in sync-load.js. -->
 <!-- ENVSS Field v48.23.1 (1 Dec 2026 AWST): sync load fix (sync-load.js). -->
 <!-- ENVSS Field v48.23 (30 Nov 2026 AWST): SLM workflow for noise events (Measurement by SLM or Dose badge at the event; SLM setup + daily pre-cal per meter; Area / Task readings filled from the meter-screen photo or typed; Save & next; spectrum photo, required (blocking, or void with a reason) at LCpeak >= 140 dB(C) / LAeq > 110 dB(A); extent + distance required at LAeq >= 85 dB(A)). Not published. -->
@@ -26,7 +28,7 @@ try { (function () { var q = new URLSearchParams(location.hash.replace(/^#/, "")
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2D3A6A">
-  <title>ENVSS Field v48.23.4</title>
+  <title>ENVSS Field v48.23.5</title>
 
   <link rel="icon" href="logo.svg">
   <style>
@@ -424,7 +426,7 @@ body.has-fab { padding-bottom: 104px; }
   <header class="app-header">
     <img src="vOSog.png" alt="Environmental Site Services" onerror="this.src='logo.svg'">
     <div class="titles">
-      <h1>ENVSS Field <span class="app-version" id="appVersion">v48.23.4</span></h1>
+      <h1>ENVSS Field <span class="app-version" id="appVersion">v48.23.5</span></h1>
 
       <p id="whoLabel">Capture</p>
     </div>
@@ -441,16 +443,16 @@ body.has-fab { padding-bottom: 104px; }
     </div>
   </div>
   <div id="app"></div>
-  <script src="config.js?v=48.23.4"></script>
-  <script src="coc-send-core.js?v=48.23.4"></script>
-  <script src="coc-xlsx-fix.js?v=48.23.4"></script>
+  <script src="config.js?v=48.23.5"></script>
+  <script src="coc-send-core.js?v=48.23.5"></script>
+  <script src="coc-xlsx-fix.js?v=48.23.5"></script>
 
   <script src="noise.js"></script>
   <script src="vent.js"></script>   <!-- v48.19 vent (28 Nov 2026 AWST): vent survey measurements on Podio Vent Survey events; see vent.js -->
   <script>
 /* Core script inlined from app.js @ 138a583 (previously loaded via jsDelivr pin). Only change: APP_VERSION 30 -> 31. */
 const KEY = "envss-field-next-v32"; /* live field.html uses "envss-field-v04"; see LEGACY_KEY */
-const APP_VERSION = "48.23.4"; /* 2026-12-05 (AWST): v48.23.4 = v48.23.3 + rotameter pick-list and pump pick-list refresh from Podio through Supabase read-only views (v_field_rotameters, v_field_pumps) at most every 15 min while the app is open (was: fixed 3 Nov copy / once per page load), decommissioned items left out, built-in lists refreshed 5 Dec and kept as the offline fallback, SKC Chek-Mate 375-0550 (0-5 L/min) S/N 23555271, cal due 30/03/2027 added (Minah), pump picker keeps Out Of Service pumps in the list, labelled as such, and still warns when picked.  2026-12-03 (AWST): v48.23.4 = v48.23.2 + passive badge numbers on the COC Client Sample ID (labSampleId: mediaId first, else badgeId; badge volume N/A).  2026-12-01 (AWST): v48.23.2 = v48.23.1 + server change stamp (sync-load.js): when envss_* tables have server_updated_at (night SQL 05_server_stamp.sql), polls fetch only rows the server changed since the last poll (15 s overlap); the id + updated_at comparison still runs every 10 min; falls back to v48.23.1 if the column is missing.  2026-12-01 (AWST): v48.23.1 = v48.23 + sync load fix after the 1 Dec Supabase outage (sync-load.js): one activity pull at a time (no stacking every 8 s), polls fetch id + updated_at only and download payloads just for new / changed rows (full download on open and every 10 min), 30 s read / 60 s write time limits on Supabase REST calls, back-off with jitter after a failed pull (15 s to 5 min; Sync now skips it). The send queue is unchanged: unsent saves stay on the device and upload when Supabase answers.  2026-11-30 (AWST): v48.23 = v48.22 + SLM workflow on noise events (John t918u): event choice Measurement by SLM / Dose badge; SLM setup (make / model, serial, lab calibration date; always Type 1, not asked) and a daily pre-cal + end-of-day check per meter; Area / Task readings with date, start, stop, duration, LAeq, LCpeak, LCeq, optional LAmax / LA90 / LA10, overload and SLM record ID from the meter-screen photo (Vision, then on-device) or typed; noise description / source; spectrum photo (LZeq 16 Hz to 16 kHz, Drive name _spectrum_; per-row crop re-read for disputed bands; required at LCpeak >= 140 dB(C) or LAeq > 110 dB(A), photo first, typed bands only as a fallback); affected-area extent + distance required at LAeq >= 85 dB(A); required items block Save & next / Done unless the reading is voided with a reason; Save & next; compact reading list. Older noise samples keep their screens.  2026-11-30 (AWST): v48.22 = v48.21 + COC Form 302 .xlsx that opens in desktop Excel (MPL "corrupted file" on 0019145 / 0019185): ExcelJS sheetPr order fixed (template outlinePr dropped) and the file tidied by coc-xlsx-fix.js (font order, oneCellAnchor editAs, absolute print area).  2026-11-30 (AWST): v48.21 = v48.20 + Also-stop field audits and end-location copy (snapshot refreshed so open later does not re-log), audit who from the signed-in Google account, meter-screen Drive photos named _meter_, rotameter apply-all skips passive badges, new-sample shift date defaults to today (AWST) with Today / Tomorrow buttons, noise cal backfill keeps the original stamp.  2026-11-29 (AWST): v48.20 = v48.19 + "Import field CSV" hidden from the project ☰ menu (no menu when nothing is in it) + storage fix (quick copy trims synced audit trails, full copy in IndexedDB, 70% early warning, old v04 copy moved to IndexedDB) + Worker card at the top of personal samples (first name + occupation to START; last name and sex optional) + IRSST hidden on noise + dose-badge calibration = level + CAL OK tickbox.  2026-11-27 (AWST): v48.19 = v48.18 + lock-down guards (laptop START/STOP warning + office approval, 14 h STOP warning, head/cowl already running, company suggestions, noise calibration warning (blocks from 1 Dec 2026) + drift warning, reason to change a stopped sample after a 5 min grace, late manual start comment (required from 4 Dec 2026), missing-location notice, rotameter pick-list, company "Did you mean", name / company capitalisation, sample deep links, sync counter fix for deleted samples). v48.18 = v48.17 + same-device save clash fix (stale-pull guard, own-save memory, list-union merge) + second tab read-only + quieter same-device merge audits; auto-update never reloads while a save is in flight. 2026-11-27 (AWST): v48.17 = v48.16 + photo Drive-status badge "Photo saved to device. Drive upload pending" (was "Waiting for Drive"; "In Drive" unchanged), wrapping under the thumbnail. 2026-11-27 (AWST): v48.16 = v48.15 + safe auto-update (new worker waits and is switched in with a reload only when nothing is being edited or uploaded; "Updated to v48.16" toast) and a minimum version from app_settings.min_field_app_version (below it, online: forced update, new work blocked until it applies; fails open). 2026-11-27 (AWST): v48.15 = v48.14 + plain "Checked Podio … · last Podio change …" status (sync check time from v_field_podio_sync). 2026-11-26 (AWST): v48.14 = v48.13 + auto-create hygiene field events from Podio HYG events (item 11, PR #16; was numbered 48.7 in the draft). 2026-11-26 (AWST): v48.13 = v48.12 + technician electronic sign-off from the signed-in Google account (only the person tested signs on the phone), a How to link on fit-test events (help/fit-test.html: video + step guide), one Drive copy per fit-test PDF/zip (was queued twice, second copy named _2), fit testing as a standalone event type (no linked hygiene event picker; old parentEventId values are ignored), Drive folder {job}_Field-App/Fit-Tests, and an offline on-device OCR fallback (Tesseract.js 5.1.1, cached in Cache Storage after one online load; Vision re-reads it when back online only if no field was edited). 2026-11-25 (AWST): v48.12 = v48.11 + a closer TSI PortaCount PDF layout (right-aligned labels, signature lines, no boxes) and a slim branded header (ENVSS logo, clickable https://envss.com.au and mailto:admin@envss.com.au). 2026-11-25 (AWST): v48.11 = v48.10 + TSI-layout OCR (multi-column, taskbar clip, validated exercises, silent US dates) and a TSI-style signed/unsigned PDF with no photo page. 2026-11-25 (AWST): v48.10 = v48.9 + Vision box-based fit-test OCR and IndexedDB photo/PDF storage (no data URLs in localStorage or envss_fit_reports). 2026-11-25 (AWST): v48.9 = v48.8 + respirator fit testing (type fit, {job}-FIT-{seq}, photo OCR, signatures, A4 PDF, Drive Fit Test folder). 2026-11-25 (AWST): v48.8 = v48.7 + start flow pre-fills end flow on airborne (hygiene + AFM) samples, and STOP asks “Was there a deviation from the initial flow rate?” (No = end flow equals start, or enter a different end flow; audit records the choice; existing tolerance warnings stay). This supersedes draft PR #15 guard (a) (end flow locked until STOP; warn if end equals start). 2026-11-25: v48.7 = v48.6 + Linked Sample A, B, … (link personal samples at prep with no name; confirm before a name / DOB / sex / company / occupation / SEG / respirator answer fills the rest of the group; person fields never fill started samples, respirator answers do after the confirm; never rejected / fault samples or another person). 2026-11-23: v48.6 = v48.5 + project list Layout A (grouped by when work is happening, one card per job, Site Works Attended by on hygiene events and Sample Submitted by on AFM samples). Drafts #14–#17 still titled v48.6/v48.7 will be renumbered later. v48.5 = v48.4 + AFM pull of every event at Podio Report not sent (and a read-only project stub when that job is missing from envss_projects). v48.4 = v48.3 + next / previous arrows. v48.3 = time capture lock, COC / Mark complete gate, not used / void. v48.2 = AFM field-app + read-only Podio pull. */
+const APP_VERSION = "48.23.5"; /* 2026-12-05 (AWST): v48.23.5 = v48.23.4 + one linked-sample fill notice per sample per session (persistent banner; one confirm then quiet copy; no full re-render / focus steal while typing). The Worker card (v48.20) had moved first name, last name and occupation out of #modeFields, so the old "wait while typing" guard missed them and a confirm popped after every field (0019401, 5 Dec).  2026-12-05 (AWST): v48.23.4 = v48.23.3 + rotameter pick-list and pump pick-list refresh from Podio through Supabase read-only views (v_field_rotameters, v_field_pumps) at most every 15 min while the app is open (was: fixed 3 Nov copy / once per page load), decommissioned items left out, built-in lists refreshed 5 Dec and kept as the offline fallback, SKC Chek-Mate 375-0550 (0-5 L/min) S/N 23555271, cal due 30/03/2027 added (Minah), pump picker keeps Out Of Service pumps in the list, labelled as such, and still warns when picked.  2026-12-03 (AWST): v48.23.3 = v48.23.2 + passive badge numbers on the COC Client Sample ID (labSampleId: mediaId first, else badgeId; badge volume N/A).  2026-12-01 (AWST): v48.23.2 = v48.23.1 + server change stamp (sync-load.js): when envss_* tables have server_updated_at (night SQL 05_server_stamp.sql), polls fetch only rows the server changed since the last poll (15 s overlap); the id + updated_at comparison still runs every 10 min; falls back to v48.23.1 if the column is missing.  2026-12-01 (AWST): v48.23.1 = v48.23 + sync load fix after the 1 Dec Supabase outage (sync-load.js): one activity pull at a time (no stacking every 8 s), polls fetch id + updated_at only and download payloads just for new / changed rows (full download on open and every 10 min), 30 s read / 60 s write time limits on Supabase REST calls, back-off with jitter after a failed pull (15 s to 5 min; Sync now skips it). The send queue is unchanged: unsent saves stay on the device and upload when Supabase answers.  2026-11-30 (AWST): v48.23 = v48.22 + SLM workflow on noise events (John t918u): event choice Measurement by SLM / Dose badge; SLM setup (make / model, serial, lab calibration date; always Type 1, not asked) and a daily pre-cal + end-of-day check per meter; Area / Task readings with date, start, stop, duration, LAeq, LCpeak, LCeq, optional LAmax / LA90 / LA10, overload and SLM record ID from the meter-screen photo (Vision, then on-device) or typed; noise description / source; spectrum photo (LZeq 16 Hz to 16 kHz, Drive name _spectrum_; per-row crop re-read for disputed bands; required at LCpeak >= 140 dB(C) or LAeq > 110 dB(A), photo first, typed bands only as a fallback); affected-area extent + distance required at LAeq >= 85 dB(A); required items block Save & next / Done unless the reading is voided with a reason; Save & next; compact reading list. Older noise samples keep their screens.  2026-11-30 (AWST): v48.22 = v48.21 + COC Form 302 .xlsx that opens in desktop Excel (MPL "corrupted file" on 0019145 / 0019185): ExcelJS sheetPr order fixed (template outlinePr dropped) and the file tidied by coc-xlsx-fix.js (font order, oneCellAnchor editAs, absolute print area).  2026-11-30 (AWST): v48.21 = v48.20 + Also-stop field audits and end-location copy (snapshot refreshed so open later does not re-log), audit who from the signed-in Google account, meter-screen Drive photos named _meter_, rotameter apply-all skips passive badges, new-sample shift date defaults to today (AWST) with Today / Tomorrow buttons, noise cal backfill keeps the original stamp.  2026-11-29 (AWST): v48.20 = v48.19 + "Import field CSV" hidden from the project ☰ menu (no menu when nothing is in it) + storage fix (quick copy trims synced audit trails, full copy in IndexedDB, 70% early warning, old v04 copy moved to IndexedDB) + Worker card at the top of personal samples (first name + occupation to START; last name and sex optional) + IRSST hidden on noise + dose-badge calibration = level + CAL OK tickbox.  2026-11-27 (AWST): v48.19 = v48.18 + lock-down guards (laptop START/STOP warning + office approval, 14 h STOP warning, head/cowl already running, company suggestions, noise calibration warning (blocks from 1 Dec 2026) + drift warning, reason to change a stopped sample after a 5 min grace, late manual start comment (required from 4 Dec 2026), missing-location notice, rotameter pick-list, company "Did you mean", name / company capitalisation, sample deep links, sync counter fix for deleted samples). v48.18 = v48.17 + same-device save clash fix (stale-pull guard, own-save memory, list-union merge) + second tab read-only + quieter same-device merge audits; auto-update never reloads while a save is in flight. 2026-11-27 (AWST): v48.17 = v48.16 + photo Drive-status badge "Photo saved to device. Drive upload pending" (was "Waiting for Drive"; "In Drive" unchanged), wrapping under the thumbnail. 2026-11-27 (AWST): v48.16 = v48.15 + safe auto-update (new worker waits and is switched in with a reload only when nothing is being edited or uploaded; "Updated to v48.16" toast) and a minimum version from app_settings.min_field_app_version (below it, online: forced update, new work blocked until it applies; fails open). 2026-11-27 (AWST): v48.15 = v48.14 + plain "Checked Podio … · last Podio change …" status (sync check time from v_field_podio_sync). 2026-11-26 (AWST): v48.14 = v48.13 + auto-create hygiene field events from Podio HYG events (item 11, PR #16; was numbered 48.7 in the draft). 2026-11-26 (AWST): v48.13 = v48.12 + technician electronic sign-off from the signed-in Google account (only the person tested signs on the phone), a How to link on fit-test events (help/fit-test.html: video + step guide), one Drive copy per fit-test PDF/zip (was queued twice, second copy named _2), fit testing as a standalone event type (no linked hygiene event picker; old parentEventId values are ignored), Drive folder {job}_Field-App/Fit-Tests, and an offline on-device OCR fallback (Tesseract.js 5.1.1, cached in Cache Storage after one online load; Vision re-reads it when back online only if no field was edited). 2026-11-25 (AWST): v48.12 = v48.11 + a closer TSI PortaCount PDF layout (right-aligned labels, signature lines, no boxes) and a slim branded header (ENVSS logo, clickable https://envss.com.au and mailto:admin@envss.com.au). 2026-11-25 (AWST): v48.11 = v48.10 + TSI-layout OCR (multi-column, taskbar clip, validated exercises, silent US dates) and a TSI-style signed/unsigned PDF with no photo page. 2026-11-25 (AWST): v48.10 = v48.9 + Vision box-based fit-test OCR and IndexedDB photo/PDF storage (no data URLs in localStorage or envss_fit_reports). 2026-11-25 (AWST): v48.9 = v48.8 + respirator fit testing (type fit, {job}-FIT-{seq}, photo OCR, signatures, A4 PDF, Drive Fit Test folder). 2026-11-25 (AWST): v48.8 = v48.7 + start flow pre-fills end flow on airborne (hygiene + AFM) samples, and STOP asks “Was there a deviation from the initial flow rate?” (No = end flow equals start, or enter a different end flow; audit records the choice; existing tolerance warnings stay). This supersedes draft PR #15 guard (a) (end flow locked until STOP; warn if end equals start). 2026-11-25: v48.7 = v48.6 + Linked Sample A, B, … (link personal samples at prep with no name; confirm before a name / DOB / sex / company / occupation / SEG / respirator answer fills the rest of the group; person fields never fill started samples, respirator answers do after the confirm; never rejected / fault samples or another person). 2026-11-23: v48.6 = v48.5 + project list Layout A (grouped by when work is happening, one card per job, Site Works Attended by on hygiene events and Sample Submitted by on AFM samples). Drafts #14–#17 still titled v48.6/v48.7 will be renumbered later. v48.5 = v48.4 + AFM pull of every event at Podio Report not sent (and a read-only project stub when that job is missing from envss_projects). v48.4 = v48.3 + next / previous arrows. v48.3 = time capture lock, COC / Mark complete gate, not used / void. v48.2 = AFM field-app + read-only Podio pull.  */
 /* v48.19 (John, 28 Nov 2026 2:35 pm AWST): events come from Podio. Creating one by hand is switched off. Set to true to bring the
    entry points back (☰ > Add event not in Podio, Create event, the fit "New event" type) if Podio fails. Existing hand-made events
    still open, edit, sync and export. Tests can set window.ENVSS_ALLOW_MANUAL_EVENTS = true before load. */
@@ -12254,13 +12256,20 @@ function fixOpen(ts) {
    The group shares the v46 person tag (t.personTag) and keeps its letter in t.linkLabel, so the existing name-based
    B9 allocation, B11 PPE carry-across and B12 Start all keep working once a name is entered.
    Person fields (first / last name, date of birth, sex, company, occupation, occupation code, SEG) changed on one
-   sample in a group ask first: "This will also fill Linked Sample A: samples 2, 3. OK?" OK fills the others (audited);
-   Cancel changes only this sample. A started sample is never filled, and neither is a sample whose name is a
+   sample in a group ask once per sample per session: "This will also fill Linked Sample A: samples 2, 3. OK?" A
+   persistent banner states the same rule. OK fills the others (audited) and later fields on that sample copy quietly
+   (saveQuiet, no full re-render, no focus steal). Cancel keeps later changes on this sample only, with no more prompts
+   this session. A started sample is never filled with person fields, and neither is a sample whose name is a
    different person. Location / date / shift / roster keep the v46 behaviour (not started samples only, v48.7).
-   Respirator (John, 25 Nov 2026 AWST): a change to Respirator worn? / brand / model / clean-shaven / fit-tested on one
-   sample in a group asks once (when the answer is complete or the sample is left); OK fills the group's other airborne
-   personal samples on the same day INCLUDING running / stopped ones (never rejected / fault, never another person).
-   Local data only; syncs with the sample like any other field. No Podio writes, no emails, no Drive edits. ===== */
+   Respirator (John, 25 Nov 2026 AWST): a change to Respirator worn? / brand / model / clean-shaven / fit-tested waits
+   until the answer is complete (or the sample is left). If this sample was already confirmed this session, it copies
+   quietly; otherwise it asks once. OK fills the group's other airborne personal samples on the same day INCLUDING
+   running / stopped ones (never rejected / fault, never another person).
+   Local data only; syncs with the sample like any other field. No Podio writes, no emails, no Drive edits.
+   v48.23.5 (5 Dec 2026 AWST): the confirm used to fire after every field because (1) detect() drained at 0 ms on
+   each autosave, often before the next field was focused, (2) v48.20 moved first / last / occupation into the Worker
+   card outside #modeFields so typing() was false, and (3) OK called save() which re-rendered the form and stole focus
+   (0019401 morning entries copied mid-word occupations and a last name of "R"). ===== */
 (function () {
   const V = window.v46;
   if (!V) return;
@@ -12363,7 +12372,7 @@ function fixOpen(ts) {
     let h = `<div class="card v46-alloc v486-link" id="linkBox"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${t.linkLabel ? esc(label(t)) : "Link samples to one person"}</strong>`;
     if (open) h += `<button type="button" class="btn mid" id="btnLink" ${list.length ? "" : "disabled"}>${t.linkLabel ? "Add samples to " + esc(label(t)) : "Link samples"}</button>`;
     h += `</div>`;
-    h += t.linkLabel ? `<p class="help" id="linkList">Linked with ${rest.length ? esc(nos(rest)) : "no other samples yet"}. No name needed yet. When a name, date of birth, company, occupation or SEG is entered on any of them, you'll be asked before it fills the others.</p>`
+    h += t.linkLabel ? `<p class="help" id="linkList">Linked with ${rest.length ? esc(nos(rest)) : "no other samples yet"}. No name needed yet. When a name, date of birth, company, occupation or SEG is entered on any of them, you'll be asked once; later fields fill the others without another prompt.</p>`
       : `<p class="help" id="linkList">No name yet? Tick the samples one person will wear and the app labels them Linked Sample ${esc(nextLetter(t.eventId))}. Nothing to type.</p>`;
     if (open && !list.length) h += `<p class="help">No other samples to link (static, field blank, started or already linked samples are not listed).</p>`;
     if (open) h += `<div id="linkPick" hidden><p class="help">Personal samples not started and not on anyone yet:</p>${list.map(x => `<label class="check-row v46-pick"><input type="checkbox" data-link="${esc(x.id)}"> ${esc(displayNo(x))} · ${esc(kindLabel(x))}${!isNoise(x) && x.mediaId ? " · " + esc(x.mediaId) : ""}${isNoise(x) && x.dosimeterSerial ? " · " + esc(x.dosimeterSerial) : ""}</label>`).join("")}
@@ -12400,9 +12409,84 @@ function fixOpen(ts) {
     });
     return { ok, skip, part };
   }
-  /* wait while the person is still typing in the person fields (first → last name is one prompt, not two) */
-  function typing() { const a = document.activeElement, host = document.getElementById("modeFields"); return !!(a && host && host.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); }
-  document.addEventListener("focusout", () => { if (queue.length) setTimeout(drain, 60); });
+  /* v48.23.5: wait while typing in person / respirator fields, including the v48.20 Worker card
+     (first, occupation and last name were moved out of #modeFields, so the old host.contains check missed them). */
+  const PERSON_EL = /^(first|last|sex|dobD|dobM|dobY|company|occupation|occSearch|occCode|seg|rpdModel|rpdShaven|rpdFit|hours|daysOn|daysOff)$/;
+  function isPersonish(el) {
+    if (!el || !el.tagName) return false;
+    if (el.id && PERSON_EL.test(el.id)) return true;
+    const who = document.getElementById("v4820Who"), host = document.getElementById("modeFields");
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && ((who && who.contains(el)) || (host && host.contains(el)))) return true;
+    if (el.closest && (el.closest("#sug-occupation") || el.closest("#sug-occSearch") || el.closest("#sug-company") || el.closest("#sug-seg") || el.closest("[data-yn='rpd']") || el.closest("[data-rq]"))) return true;
+    return false;
+  }
+  function typing() {
+    if (isPersonish(document.activeElement)) return true;
+    if (document.querySelector("#sug-occupation.on, #sug-occSearch.on, #sug-company.on, #sug-seg.on")) return true;
+    return false;
+  }
+  const fillChoice = new Map();   /* sample id -> true (copy the rest of this session) / false (this sample only) */
+  const toasted = new Set();
+  let drainTimer = null;
+  function scheduleDrain(ms) {
+    clearTimeout(drainTimer);
+    drainTimer = setTimeout(() => { drainTimer = null; drain(); }, ms);
+  }
+  document.addEventListener("focusout", ev => {
+    if (!queue.length) return;
+    if (ev.relatedTarget && isPersonish(ev.relatedTarget)) return;
+    scheduleDrain(120);
+  });
+  document.addEventListener("focusin", ev => { if (isPersonish(ev.target)) clearTimeout(drainTimer); });
+  function toastFill(text) {
+    let el = document.getElementById("v486Toast");
+    if (!el) { el = document.createElement("div"); el.id = "v486Toast"; el.className = "v486-toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+    el.textContent = text; el.classList.add("show");
+    clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove("show"), 4000);
+  }
+  function paintNotice(t) {
+    let n = document.getElementById("v486Notice");
+    if (!t || !t.linkLabel || !t.personTag) { if (n) n.remove(); return; }
+    if (!n) {
+      n = document.createElement("p"); n.id = "v486Notice"; n.className = "help v486-notice";
+      const host = document.getElementById("v486Label") || document.querySelector("#app .wrap h2");
+      if (!host) return;
+      host.insertAdjacentElement("afterend", n);
+    }
+    const rest = members(t), ch = fillChoice.get(t.id);
+    if (ch === false) n.textContent = "Changes stay on " + displayNo(t) + " only (this session).";
+    else if (ch === true && rest.length) n.textContent = "Also filling " + nos(rest) + ". Person fields are not written onto samples that have already started; respirator answers still copy onto the same day's airborne samples.";
+    else n.textContent = rest.length
+      ? "Name, date of birth, sex, company, occupation and SEG entered here also fill " + nos(rest) + " (not samples that have already started). Respirator answers also copy onto the same day's airborne samples, including ones already started. You'll be asked once."
+      : "No other samples in this group yet.";
+  }
+  function applyFill(t, keys, plan, need) {
+    need.forEach(x => {
+      plan.get(x).forEach(k => {
+        const was = str(get(x, k)).trim(), to = str(get(t, k));
+        if (was === to.trim()) return;
+        set(x, k, to);
+        if (k === "person.dob") ["dobD", "dobM", "dobY"].forEach(q => { x.person[q] = (t.person || {})[q] || ""; });
+        if (k === "person.sex" && t.person && t.person.sexSet !== undefined) x.person.sexSet = t.person.sexSet;
+        if (k === "rpdAsked") { x.rpd = x.rpd || {}; x.rpd.worn = to; }
+        note(x, "Changed " + LBL[k], (was || "(empty)") + " → " + (to || "(empty)") + " (" + (label(t) || "same person") + ", from " + displayNo(t) + ", confirmed)", k, was, to);
+      });
+      snaps.delete(x.id);
+    });
+    note(t, "Filled across linked samples", keys.map(k => LBL[k]).join(", ") + " → " + need.map(displayNo).join(", "));
+    saveQuiet();   /* do not render(): a full redraw steals focus and delays the next field */
+    const chip = document.getElementById("v486Label");
+    if (chip && t.linkLabel) {
+      const rest = members(t);
+      chip.textContent = label(t) + (fullName(t) ? " · " + fullName(t) : " · no name yet") + (rest.length ? " · with " + nos(rest) : "");
+    }
+  }
+  function planFor(t, job, keys) {
+    const { skip, part } = fillTargets(t, job.beforeName, keys);
+    const plan = new Map();
+    members(t).forEach(x => { const r = keysFor(x, t, keys, job.beforeName); const ks = r.keys.filter(k => str(get(x, k)).trim() !== job.ch[k].to); if (ks.length) plan.set(x, ks); });
+    return { skip, part, plan, need: [...plan.keys()] };
+  }
   async function drain() {
     if (asking || typing()) return; asking = true;
     try {
@@ -12413,34 +12497,28 @@ function fixOpen(ts) {
         const t = db.trains.find(x => x.id === job.id); if (!t || !t.personTag) continue;
         const keys = Object.keys(job.ch).filter(k => str(get(t, k)).trim() === job.ch[k].to);   // still the value typed
         if (!keys.length) continue;
-        const { skip, part } = fillTargets(t, job.beforeName, keys);
-        const plan = new Map();
-        members(t).forEach(x => { const r = keysFor(x, t, keys, job.beforeName); const ks = r.keys.filter(k => str(get(x, k)).trim() !== job.ch[k].to); if (ks.length) plan.set(x, ks); });
-        const need = [...plan.keys()];
+        const { skip, part, plan, need } = planFor(t, job, keys);
         if (!need.length) continue;
+        if (fillChoice.get(t.id) === false) continue;   /* already said this sample only, this session */
+        if (fillChoice.get(t.id) === true) {
+          applyFill(t, keys, plan, need);
+          if (!toasted.has(t.id)) { toasted.add(t.id); toastFill("Also filled " + nos(need) + "."); }
+          paintNotice(t);
+          continue;
+        }
         const grp = label(t) || ((fullName(t) || "this person") + "'s samples");
         const yes = await ask("This will also fill " + grp + ": " + nos(need) + ". OK?",
           `<ul class="v486-ch" id="v486Changes">${keys.map(k => `<li>${esc(LBL[k])}: ${esc(job.ch[k].from || "(empty)")} → <strong>${esc(job.ch[k].to || "(empty)")}</strong></li>`).join("")}</ul>`
           + (part.filter(([x]) => plan.has(x)).length ? `<p class="help" id="v486Part">${part.filter(([x]) => plan.has(x)).map(([x, why]) => esc(displayNo(x) + " (" + why + ")")).join(", ")}.</p>` : "")
           + (skip.length ? `<p class="help" id="v486Skip">Not changed: ${skip.map(([x, why]) => esc(displayNo(x) + " (" + why + ")")).join(", ")}.</p>` : "")
-          + `<p class="help">Cancel changes ${esc(displayNo(t))} only.</p>`, "OK", "Cancel");
-        if (!yes) { note(t, "Fill across declined", keys.map(k => LBL[k]).join(", ") + " changed on " + displayNo(t) + " only; not filled on " + need.map(displayNo).join(", ")); saveQuiet(); continue; }
-        need.forEach(x => {
-          plan.get(x).forEach(k => {
-            const was = str(get(x, k)).trim(), to = str(get(t, k));
-            if (was === to.trim()) return;
-            set(x, k, to);
-            if (k === "person.dob") ["dobD", "dobM", "dobY"].forEach(q => { x.person[q] = (t.person || {})[q] || ""; });
-            if (k === "person.sex" && t.person && t.person.sexSet !== undefined) x.person.sexSet = t.person.sexSet;
-            if (k === "rpdAsked") { x.rpd = x.rpd || {}; x.rpd.worn = to; }
-            note(x, "Changed " + LBL[k], (was || "(empty)") + " → " + (to || "(empty)") + " (" + (label(t) || "same person") + ", from " + displayNo(t) + ", confirmed)", k, was, to);
-          });
-          snaps.delete(x.id);
-        });
-        note(t, "Filled across linked samples", keys.map(k => LBL[k]).join(", ") + " → " + need.map(displayNo).join(", "));
-        save();
+          + `<p class="help">Cancel changes ${esc(displayNo(t))} only. You will not be asked again on this sample until the app is reopened.</p>`, "OK", "Cancel");
+        fillChoice.set(t.id, !!yes);
+        if (!yes) { note(t, "Fill across declined", keys.map(k => LBL[k]).join(", ") + " changed on " + displayNo(t) + " only; not filled on " + need.map(displayNo).join(", ")); saveQuiet(); paintNotice(t); continue; }
+        applyFill(t, keys, plan, need);
+        paintNotice(t);
+        render();   /* first confirm only: switch link box to allocation box. Later quiet copies must not re-render. */
       }
-    } finally { asking = false; }
+    } finally { asking = false; if (queue.length && !typing()) scheduleDrain(0); }
   }
   function detect() {
     const t = cur(); if (!t || !t.personTag || !V.personType(t)) return;
@@ -12452,7 +12530,7 @@ function fixOpen(ts) {
     const q = queue.find(j => j.id === t.id);
     if (q) Object.keys(ch).forEach(k => { q.ch[k] = { from: q.ch[k] ? q.ch[k].from : ch[k].from, to: ch[k].to }; });
     else queue.push({ id: t.id, ch, beforeName: before._name });
-    setTimeout(drain, 0);
+    scheduleDrain(400);   /* do not drain at 0 ms: blur often happens before the next field is focused */
   }
   const _commit486 = commit;
   commit = function () { try { detect(); } catch (e) { console.warn("v48.7 fill", e); } try { tidy(); } catch (e) {} return _commit486.apply(this, arguments); };
@@ -12479,6 +12557,7 @@ function fixOpen(ts) {
       const sync = document.getElementById("v46SampleSync");
       (sync || h2.closest(".row") || h2).insertAdjacentElement("afterend", d);
     }
+    try { paintNotice(t); } catch (e) {}
     const host = document.getElementById("modeFields");
     if (!host || V.nameKey(t) || document.getElementById("linkBox")) return;
     if (!notStarted(t) && !t.linkLabel) return;
@@ -12497,11 +12576,14 @@ function fixOpen(ts) {
   const _render486 = render;
   render = function () { const r = _render486.apply(this, arguments); try { decorate(); } catch (e) { console.warn("v48.7 decorate", e); } return r; };
   window.render = render;
-  window.v486 = { members, nextLetter, label, fillTargets, snaps };
+  window.v486 = { members, nextLetter, label, fillTargets, snaps, fillChoice };
   const st = document.createElement("style");
   st.textContent = ".v486-chip{display:inline-block;margin:6px 0 2px 8px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#1E3A5F;color:#9CC8FF}"
     + ".v486-tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#1E3A5F;color:#9CC8FF;vertical-align:middle}"
-    + ".v486-ch{margin:6px 0 0 18px;padding:0}.v486-ch li{margin:3px 0}";
+    + ".v486-ch{margin:6px 0 0 18px;padding:0}.v486-ch li{margin:3px 0}"
+    + ".v486-notice{margin:4px 0 8px;max-width:42rem}"
+    + ".v486-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#1E3A5F;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center}"
+    + ".v486-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}";
   document.head.appendChild(st);
   try { if (tidy()) persist(); render(); } catch (e) {}
 })();
@@ -13474,9 +13556,9 @@ function fixOpen(ts) {
 
   <!-- local review mockups only; not for publish -->
   <script src="work/projlist/review.js"></script>
-  <script src="fit-test.js?v=48.23.4"></script>
-  <script src="hpd-library.js?v=48.23.4"></script>
-  <script src="hpd.js?v=48.23.4"></script>
+  <script src="fit-test.js?v=48.23.5"></script>
+  <script src="hpd-library.js?v=48.23.5"></script>
+  <script src="hpd.js?v=48.23.5"></script>
 <script>
 /* ===== v48.16: safe auto-update + minimum version (John t651u/t652u, 27 Nov 2026 AWST) =====
    1. Checks for a new version when the app opens, when it comes back to the front (visibilitychange / focus, at most once a
@@ -15097,8 +15179,8 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   });
 })();
 </script>
-<script src="coc-send.js?v=48.23.4"></script>
-<script src="sync-load.js?v=48.23.4"></script>   <!-- v48.23.1 (1 Dec 2026 AWST): one pull at a time, light id+updated_at polls, 30/60 s time limits, back-off with jitter; see sync-load.js -->
+<script src="coc-send.js?v=48.23.5"></script>
+<script src="sync-load.js?v=48.23.5"></script>   <!-- v48.23.1 (1 Dec 2026 AWST): one pull at a time, light id+updated_at polls, 30/60 s time limits, back-off with jitter; see sync-load.js -->
 
 </body>
 </html>
