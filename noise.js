@@ -29,7 +29,7 @@
      Spectrum Table prompt (REQ-012/015/033). Existing stored values are left intact. */
 (function (g) {
   "use strict";
-  const NOISE_VERSION = "48.23";
+  const NOISE_VERSION = "48.23.6";
   const C = () => g.envssCore || {};
   const esc = s => (C().esc || g.esc)(s);
 
@@ -264,11 +264,19 @@
       const T = await loadTess();
       const r = await T.recognize(file, "eng");
       const got = parseScreen(r && r.data && r.data.text);
-      let hits = 0;
-      Object.keys(VAL).forEach(k => { if (got[k]) { n.values[k] = { v: got[k], src: "ocr", ocr: got[k] }; hits++; } });
+      let hits = 0; const kept = [];
+      /* v48.23.6: only a value the photo actually read is written; a typed or corrected value is replaced only if the user agrees */
+      Object.keys(VAL).forEach(k => {
+        if (!got[k]) return;
+        hits++;
+        const x = n.values[k] || {}, have = str(x.v).trim();
+        if (have && have === got[k]) { if (x.src !== "manual" && x.src !== "corrected") n.values[k] = { v: got[k], src: "ocr", ocr: got[k] }; return; }
+        if (have && (x.src === "manual" || x.src === "corrected" || !x.src) && !confirm("The photo reads " + VAL[k] + " " + got[k] + " but " + have + " is already entered. Replace " + have + " with " + got[k] + "?")) { kept.push(k + " " + have + " (photo read " + got[k] + ")"); return; }
+        n.values[k] = { v: got[k], src: "ocr", ocr: got[k] };
+      });
       if (got.duration && isSlm(t) && !str(n.duration).trim()) { n.duration = got.duration; n.durationSrc = "ocr"; }
       ocrMem.set(t.id, { state: hits ? "done" : "none" });
-      note(t, "Values read from photo", hits ? Object.keys(VAL).filter(k => got[k]).map(k => k + " " + got[k]).join(", ") : "nothing readable");
+      note(t, "Values read from photo", (hits ? Object.keys(VAL).filter(k => got[k]).map(k => k + " " + got[k]).join(", ") : "nothing readable") + (kept.length ? "; kept the entered " + kept.join(", ") : ""));
     } catch (e) {
       const err = /offline/.test(e.message) ? "offline" : e.message;
       ocrMem.set(t.id, { state: "failed", error: err });
@@ -407,7 +415,7 @@
     if (slm || isNoiseEvent(evOf(t))) h += eqMeasurementHtml(t, slm);
     /* v48: badge type and firmware stay in t.noise if already stored; they are not shown for a dose badge */
     h += `<label>How are the values entered?${n.entry ? "" : ' <span class="nz-req">needs answer</span>'}</label><div class="filters">${[["photo", "From a photo of the screen"], ["manual", "Type them in"]].map(([v, l]) => `<button type="button" class="chip ${n.entry === v ? "on" : ""}" data-nz-entry="${v}">${l}</button>`).join("")}</div>
-      <p class="help">One or the other, never both. Switching clears the values from the other way (kept in the audit log).</p>`;
+      <p class="help">Switching keeps the values already entered. A photo reading only replaces a value if you agree.</p>`;
     if (n.entry === "photo") {
       h += photoBox(t, "screen", n.photo, "Take photo of the meter screen");
       const os = ocrS(t);
@@ -516,10 +524,11 @@
     } else if (b.dataset.nzMethod) { if (n.method !== b.dataset.nzMethod) { note(t, "Noise measured with", n.method ? (n.method === "slm" ? "SLM → dose badge" : "dose badge → SLM") : (b.dataset.nzMethod === "slm" ? "sound level meter" : "dose badge"), "noise.method", n.method, b.dataset.nzMethod); n.method = b.dataset.nzMethod; C().save(); } else paint(); }
     else if (b.dataset.nzEntry) {
       const to = b.dataset.nzEntry; if (n.entry === to) return;
+      /* v48.23.6 (Marisabel 4 Dec, Minah 0019401): changing how the values are entered never clears them. Captured LAeq / LCpeak / LCeq are kept;
+         a photo only replaces a value when it actually reads one, and a typed value only after the user agrees (see ocr()). */
       const had = Object.keys(VAL).filter(k => (n.values[k] || {}).v);
-      if (n.entry && had.length && !confirm("Switch to " + (to === "photo" ? "a photo" : "typing") + "? The values entered " + (n.entry === "photo" ? "from the photo" : "by hand") + " will be cleared (they stay in the audit log).")) return;
-      note(t, "Values entered " + (to === "photo" ? "from a photo" : "by hand"), had.length ? "cleared " + had.map(k => k + " " + n.values[k].v + " (" + (n.values[k].src || "") + ")").join(", ") : "", "noise.entry", n.entry || "", to);
-      n.entry = to; n.values = {}; ocrMem.delete(t.id); if (n.durationSrc === "ocr") { n.duration = ""; n.durationSrc = ""; }
+      note(t, "Values entered " + (to === "photo" ? "from a photo" : "by hand"), had.length ? "kept " + had.map(k => k + " " + n.values[k].v + " (" + (n.values[k].src || "") + ")").join(", ") : "", "noise.entry", n.entry || "", to);
+      n.entry = to; ocrMem.delete(t.id);
       C().saveQuiet(); paint();
     } else if (b.dataset.nzFix) {
       const k = b.dataset.nzFix, x = n.values[k] || {};
