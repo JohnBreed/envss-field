@@ -117,10 +117,19 @@ for (const vp of (process.env.VPS || "pixel7,chromebook").split(",")) {
   await page.evaluate(() => { document.getElementById("btnRefreshProjects") ? document.getElementById("btnRefreshProjects").click() : refreshProjects(); }); await sleep(1200);
   check(L("Refresh projects also refreshes both lists straight away"), count(st, "v_field_rotameters", t1) >= 1 && count(st, "v_field_pumps", t1) >= 1, JSON.stringify({ r: count(st, "v_field_rotameters", t1), p: count(st, "v_field_pumps", t1) }));
 
-  /* F. pumps: live rows used, snapshot fallback when no cache, Out Of Service warning */
+  /* F. pumps: live rows used; Out Of Service stays in the list, labelled, and warned when picked */
   r = await page.evaluate(() => { const l = allPumps(); return { n: l.length, snap: l.some(p => p.snapshot), sers: l.map(p => p.serial), warn: pumpWarn(l.find(p => p.serial === "999001")) }; });
-  check(L("pump picker uses the live Podio rows (not the snapshot)"), r.n === 2 && !r.snap && r.sers.includes("999001"), JSON.stringify(r));
-  check(L("pump picker warns on an Out Of Service pump"), /Out Of Service/.test(r.warn), r.warn);
+  check(L("pump picker uses the live Podio rows (not the snapshot) and still lists the Out Of Service pump"), r.n === 2 && !r.snap && r.sers.includes("100438") && r.sers.includes("999001"), JSON.stringify(r));
+  check(L("an Out Of Service pump is still warned when picked"), /Out Of Service/.test(r.warn), r.warn);
+  await page.evaluate(() => { openTrain("t1"); }); await sleep(1200);
+  r = await page.evaluate(() => {
+    const inp = document.getElementById("pump"); const box = document.getElementById("sug-pump");
+    if (!inp || !box) return { has: false };
+    inp.focus(); inp.dispatchEvent(new Event("input", { bubbles: true }));
+    const row = [...box.querySelectorAll("div[data-v]")].find(d => d.dataset.v === "999001");
+    return { has: true, text: row ? row.innerText : "", html: row ? row.innerHTML : "", open: box.classList.contains("on") };
+  });
+  check(L("pump picker list entry for an Out Of Service pump is labelled Out Of Service"), r.has && /Out Of Service/.test(r.text || r.html), JSON.stringify(r));
 
   /* G. offline: cached lists survive a reload with no network */
   st.offline = true;
@@ -133,8 +142,8 @@ for (const vp of (process.env.VPS || "pixel7,chromebook").split(",")) {
   await p2.setViewport(VIEWPORTS[vp].viewport); await p2.setUserAgent(VIEWPORTS[vp].ua); await p2.setRequestInterception(true);
   const st2 = { offline: true, rotRows: [], pumpRows: [] }; mock(p2, seed(), st2);
   await p2.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await p2.evaluate(SESSION); await p2.reload({ waitUntil: "domcontentloaded" }); await sleep(3000);
-  r = await p2.evaluate(() => ({ rot: window.ENVSS_V44_EQUIP.rotameters.length, pumps: allPumps().length, snap: allPumps().every(p => p.snapshot), dec: allPumps().some(p => /decommission/i.test((p.condition || "") + (p.status || ""))) }));
-  check(L("fresh device, offline: built-in snapshot has 15 rotameters and 107 pumps, none decommissioned"), r.rot === 15 && r.pumps === 107 && r.snap && !r.dec, JSON.stringify(r));
+  r = await p2.evaluate(() => ({ rot: window.ENVSS_V44_EQUIP.rotameters.length, pumps: allPumps().length, snap: allPumps().every(p => p.snapshot), dec: allPumps().some(p => /decommission/i.test((p.condition || "") + (p.status || ""))), oos: (allPumps().find(p => p.serial === "84274") || {}).condition }));
+  check(L("fresh device, offline: built-in snapshot has 15 rotameters and 107 pumps, none decommissioned, Out Of Service pump 84274 still listed"), r.rot === 15 && r.pumps === 107 && r.snap && !r.dec && /Out Of Service/i.test(r.oos), JSON.stringify(r));
   check(L("fresh device, offline: no page errors"), p2.errs.length === 0, p2.errs.join(" | "));
   await ctx2.close();
 
