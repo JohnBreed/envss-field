@@ -1,0 +1,72 @@
+PASS  pixel7: running v48.23.6 (app + noise.js)
+PASS  pixel7: linked pair with different name spelling counts as one worker (by link)
+PASS  pixel7: STOP offers Also stop the linked noise sample
+PASS  pixel7: first follow-up is the airborne sample: respirator + comments (one modal at a time)
+PASS  pixel7: no daily-log sheet and no noise prompt while the air follow-ups are open
+PASS  pixel7: respirator + comments saved on the airborne sample, audited
+PASS  pixel7: then ONE daily log for the worker, covering both linked samples
+PASS  pixel7: Take photo opens the camera on the airborne sample's screen
+PASS  pixel7: slow photo: nothing marked 'Photo attached' while the page is still being stored
+PASS  pixel7: offline: the page is stored on the airborne sample (on the device, waiting to upload)
+PASS  pixel7: the linked noise sample gets the same sheet automatically (by link, despite Carter / Cartre)
+PASS  pixel7: offline: both changes wait in the device sync queue
+PASS  pixel7: then the noise sample: LAeq, LCpeak and hearing protection
+PASS  pixel7: then the optional meter photo for the noise sample
+PASS  pixel7: order was air → daily log → noise → meter photo
+PASS  pixel7: nothing left to enter, so no 'still to enter' list
+PASS  pixel7: no leftover daily-log reminder for either sample
+PASS  pixel7: noise readings saved (typed at STOP)
+PASS  pixel7: typed → from photo keeps LAeq and LCpeak, no clearing confirm, logged as kept
+PASS  pixel7: photo read nothing: values untouched
+PASS  pixel7: photo reads a different LAeq: asks first; 'Cancel' keeps the typed 85.1
+PASS  pixel7: confirmed overwrite replaces it with the photo reading
+PASS  pixel7: from photo → typed keeps the values too
+PASS  pixel7: noise sample with 'attached' but no own page shows the airborne's sheet (2 pages)
+PASS  pixel7: Apply to the other samples never overwrites the airborne's own pages
+PASS  pixel7: a page added on the noise sample is added, the airborne keeps its 2
+PASS  pixel7: both linked samples show the merged set (3 pages)
+PASS  pixel7: airborne card shows 3 pages; only its own 2 can be removed there
+PASS  pixel7: 'Photo attached' then camera cancelled: nothing stored as attached
+PASS  pixel7: single STOP still shows the daily-log reminder for that sample
+PASS  pixel7: reminder Take photo opens the camera on the stopped sample, not the open one
+PASS  pixel7: camera cancelled: still not attached
+PASS  pixel7: cancelled reminder comes back (still waiting)
+PASS  pixel7: photo taken from the reminder lands on that sample
+PASS  pixel7: no page errors
+PASS  chromebook: running v48.23.6 (app + noise.js)
+PASS  chromebook: linked pair with different name spelling counts as one worker (by link)
+PASS  chromebook: STOP offers Also stop the linked noise sample
+PASS  chromebook: first follow-up is the airborne sample: respirator + comments (one modal at a time)
+PASS  chromebook: no daily-log sheet and no noise prompt while the air follow-ups are open
+PASS  chromebook: respirator + comments saved on the airborne sample, audited
+PASS  chromebook: then ONE daily log for the worker, covering both linked samples
+PASS  chromebook: Take photo opens the camera on the airborne sample's screen
+PASS  chromebook: slow photo: nothing marked 'Photo attached' while the page is still being stored
+PASS  chromebook: offline: the page is stored on the airborne sample (on the device, waiting to upload)
+PASS  chromebook: the linked noise sample gets the same sheet automatically (by link, despite Carter / Cartre)
+PASS  chromebook: offline: both changes wait in the device sync queue
+PASS  chromebook: then the noise sample: LAeq, LCpeak and hearing protection
+PASS  chromebook: then the optional meter photo for the noise sample
+PASS  chromebook: order was air → daily log → noise → meter photo
+PASS  chromebook: nothing left to enter, so no 'still to enter' list
+PASS  chromebook: no leftover daily-log reminder for either sample
+PASS  chromebook: noise readings saved (typed at STOP)
+PASS  chromebook: typed → from photo keeps LAeq and LCpeak, no clearing confirm, logged as kept
+PASS  chromebook: photo read nothing: values untouched
+PASS  chromebook: photo reads a different LAeq: asks first; 'Cancel' keeps the typed 85.1
+PASS  chromebook: confirmed overwrite replaces it with the photo reading
+PASS  chromebook: from photo → typed keeps the values too
+PASS  chromebook: noise sample with 'attached' but no own page shows the airborne's sheet (2 pages)
+PASS  chromebook: Apply to the other samples never overwrites the airborne's own pages
+PASS  chromebook: a page added on the noise sample is added, the airborne keeps its 2
+PASS  chromebook: both linked samples show the merged set (3 pages)
+PASS  chromebook: airborne card shows 3 pages; only its own 2 can be removed there
+PASS  chromebook: 'Photo attached' then camera cancelled: nothing stored as attached
+PASS  chromebook: single STOP still shows the daily-log reminder for that sample
+PASS  chromebook: reminder Take photo opens the camera on the stopped sample, not the open one
+PASS  chromebook: camera cancelled: still not attached
+PASS  chromebook: cancelled reminder comes back (still waiting)
+PASS  chromebook: photo taken from the reminder lands on that sample
+PASS  chromebook: no page errors
+
+70/70 passed

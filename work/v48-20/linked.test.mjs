@@ -103,10 +103,16 @@ for (const vp of ["pixel7", "chromebook"]) {
   const ja2 = await T(ids.ja), jn2 = await T(ids.jn);
   check(vp + ": one STOP ended both with one shared end time", ja2.status === "ended" && jn2.status === "ended" && ja2.endAt && ja2.endAt === jn2.endAt, JSON.stringify({ a: [ja2.status, ja2.endAt], n: [jn2.status, jn2.endAt] }));
   check(vp + ": noise sample audited 'stopped with' the airborne", jn2.audit.some(a => a.action === "STOP pressed" && /stopped with/.test(a.detail)), "");
-  let cgT = ""; for (let i = 0; i < 20 && !cgT; i++) { cgT = await page.evaluate(() => { const m = document.querySelector(".cg-modal"); return m ? m.innerText : ""; }); if (!cgT) await sleep(200); }
+  /* v48.23.6: air follow-ups (respirator, comments) and the worker's one daily log come first; Later on both */
+  for (let i = 0; i < 30; i++) { const k = await page.evaluate(() => { const m = document.querySelector(".cg-modal"); if (!m) return ""; if (m.dataset.cg === "air") { document.getElementById("fuLater").click(); return "air"; } if (m.dataset.cg === "log") { document.getElementById("fuLogLater").click(); return "log"; } return m.dataset.cg; }); if (k === "noise") break; await sleep(200); }
+  let cgT = ""; for (let i = 0; i < 20 && !cgT; i++) { cgT = await page.evaluate(() => { const m = document.querySelector('.cg-modal[data-cg="noise"]'); return m ? m.innerText : ""; }); if (!cgT) await sleep(200); }
   check(vp + ": then asks for the noise sample's own readings (LAeq / LCpeak), with Later", /noise readings/.test(cgT) && /Noise Sample/.test(cgT) && /LAeq/.test(cgT) && /Later/.test(cgT), cgT);
   await page.screenshot({ path: `${OUT}/${vp}-8-stopped-together-noise-readings.png` });
   await page.evaluate(() => { const b = document.getElementById("cgNo"); if (b) b.click(); }); await sleep(400);
+  /* v48.23.6: then the optional meter photo (Skip) and one "still to enter" list for what was left for later */
+  let sumTxt = ""; for (let i = 0; i < 20; i++) { const r = await page.evaluate(() => { const sk = document.getElementById("fuMeterSkip"); if (sk) { sk.click(); return ""; } const s = document.getElementById("v4820StopTodo"); return s ? s.parentElement.innerText : ""; }); if (r) { sumTxt = r; break; } await sleep(250); }
+  check(vp + ": what was left for later is listed once (air: respirator, comments; noise: LAeq)", /respirator/.test(sumTxt) && /comments/.test(sumTxt) && /LAeq/.test(sumTxt), sumTxt);
+  await page.evaluate(() => { const b = document.getElementById("v4820StopOk"); if (b) b.click(); }); await sleep(300);
   check(vp + ": Later leaves the noise sample stopped, needing readings", (await T(ids.jn)).status === "ended" && await page.evaluate(id => !!(ENVSS_NOISE.stopGaps(db.trains.find(x => x.id === id)) || []).length, ids.jn));
 
   /* ---- allocated while running: "Use the same start time" (the James Allen case) ---- */

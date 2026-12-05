@@ -106,7 +106,8 @@ await ev(id => { db.trains = db.trains.filter(x => x.id !== id); save(); }, S4);
 await ev(id => openTrain(id), S3); await sleep(250);
 await clickC('[data-nz-entry="photo"]'); await sleep(300);
 const sw = await T(S3);
-ok("A4 switching to photo clears typed values (never both), logged", !sw.noise.values.LAeq && sw.audit.some(a => /Values entered from a photo/.test(a.action) && /cleared LAeq/.test(a.detail)), dialogs.slice(-1)[0]);
+/* v48.23.6: switching entry mode keeps the captured values (John, Marisabel 4 Dec / Minah 0019401) */
+ok("A4 switching to photo keeps typed values, logged", !!sw.noise.values.LAeq && sw.audit.some(a => /Values entered from a photo/.test(a.action) && /kept LAeq/.test(a.detail)), dialogs.slice(-1)[0]);
 ok("A4 photo mode: values read-only until read or corrected", await ev(() => document.getElementById("nzLAeq").readOnly));
 await ev(() => { window.Tesseract = { recognize: async () => ({ data: { text: "Broadband\nLAeq 84.85 dB\nLCpeak 103.81 dB\nLCeq 90.86 dB\nElapsed time 0:01:00" } }) }; });
 const up = await page.$('input[data-nz-take="screen"]'); await up.uploadFile("/tmp/meter.jpg"); await sleep(700);

@@ -26,7 +26,7 @@ const sw = fs.readFileSync(path.join(root, "sw-field.js"), "utf8");
 const nz = fs.readFileSync(path.join(root, "noise.js"), "utf8");
 check("APP_VERSION is 48.23", /const APP_VERSION = "48\.23";/.test(html));
 check("sw-field.js is v48.23 with cache envss-field-v48-23", /const VERSION = "48\.23";/.test(sw) && /const CACHE = "envss-field-v48-23";/.test(sw));
-check("noise.js reports 48.23", /const NOISE_VERSION = "48\.23";/.test(nz));
+check("noise.js reports 48.23", /const NOISE_VERSION = "48\.23\.6";/.test(nz));
 check("whoText prefers the signed-in session", /audit "who" comes from the signed-in Google account/.test(html) && /function sessionLogin\(\)/.test(html));
 check("photoTypeOf maps noiseScreen to meter (v48.23: noiseSpectrum has its own _spectrum_ name)", /field === "noiseScreen"\) return "meter"/.test(html) && /field === "noiseSpectrum"\) return "spectrum"/.test(html));
 check("rotameter wants() skips passive badges", /isPassive\(t\)\) return false/.test(html));
