@@ -1,0 +1,171 @@
+{
+ "at": "2026-12-05T10:56:00.953Z",
+ "total": 41,
+ "failed": 0,
+ "results": [
+  {
+   "ok": true,
+   "name": "APP_VERSION / title / header are 48.23.4"
+  },
+  {
+   "ok": true,
+   "name": "sw-field.js v48.23.4 with new cache"
+  },
+  {
+   "ok": true,
+   "name": "no Podio write and no new write path in the equipment code"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: view missing (404): app keeps the built-in rotameter list (15 incl. Chek-Mate), error only noted in sync state"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: built-in list has the Chek-Mate: SKC, Chek-Mate 375-0550 0-5 L/min, due 2027-03-30"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: built-in list leaves out the decommissioned LF2.5-03"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: pump list pulled from v_field_pumps on open (2 live rows cached)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no page errors on load"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: sample screen rotameter picker lists the Chek-Mate and keeps the label Rotameter"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: view live: list is the Podio rows plus the Chek-Mate extra (4 items), changed due date shows"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: view live: an item Podio no longer lists (e.g. 0935, LF2.5-03) disappears from the picker"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: sample screen picker now shows live list + Chek-Mate"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Podio record for the Chek-Mate replaces the built-in extra (one entry, Podio's name)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: a second check inside 15 min makes no request"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: after 16 min a check fetches both lists again"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Refresh projects also refreshes both lists straight away"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: pump picker uses the live Podio rows (not the snapshot)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: pump picker warns on an Out Of Service pump"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: offline reload: rotameter + pump lists come from the device cache"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: fresh device, offline: built-in snapshot has 15 rotameters and 107 pumps, none decommissioned"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: fresh device, offline: no page errors"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no page errors in the whole run"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: view missing (404): app keeps the built-in rotameter list (15 incl. Chek-Mate), error only noted in sync state"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: built-in list has the Chek-Mate: SKC, Chek-Mate 375-0550 0-5 L/min, due 2027-03-30"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: built-in list leaves out the decommissioned LF2.5-03"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: pump list pulled from v_field_pumps on open (2 live rows cached)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no page errors on load"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: sample screen rotameter picker lists the Chek-Mate and keeps the label Rotameter"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: view live: list is the Podio rows plus the Chek-Mate extra (4 items), changed due date shows"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: view live: an item Podio no longer lists (e.g. 0935, LF2.5-03) disappears from the picker"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: sample screen picker now shows live list + Chek-Mate"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Podio record for the Chek-Mate replaces the built-in extra (one entry, Podio's name)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: a second check inside 15 min makes no request"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: after 16 min a check fetches both lists again"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Refresh projects also refreshes both lists straight away"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: pump picker uses the live Podio rows (not the snapshot)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: pump picker warns on an Out Of Service pump"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: offline reload: rotameter + pump lists come from the device cache"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: fresh device, offline: built-in snapshot has 15 rotameters and 107 pumps, none decommissioned"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: fresh device, offline: no page errors"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no page errors in the whole run"
+  }
+ ]
+}
