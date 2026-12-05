@@ -39,9 +39,9 @@ for (const vp of ["pixel7", "chromebook"]) {
     db.events = [{ id: "e1", projectId: "p1", code: "0099001-001", type: "hygiene", date: TODAY, stage: "planned", minesAct: "no", multiDay: "no", audit: [], noiseCal: { [TODAY]: { start: { ref: "94.0", calOk: "yes" } } } }];
     db.catalogs.contaminants = [{ id: "INH", name: "Inhalable dust", code: "INH", kind: "airborne", headHint: "IESS", flowTolPct: 10, defaultFlow: "2.0" }, { id: "NOISE", name: "Noise dose", code: "NOISE", kind: "noise" }];
     persist(); }, TODAY);
-  for (const k of ["airborne_personal", "airborne_personal", "airborne_personal", "airborne_personal", "noise_personal", "noise_personal"]) { await page.evaluate(k => addTrain("e1", k), k); await sleep(200); }
+  for (const k of ["airborne_personal", "airborne_personal", "airborne_personal", "airborne_personal", "airborne_personal", "noise_personal", "noise_personal", "airborne_passive", "airborne_static"]) { await page.evaluate(k => addTrain("e1", k), k); await sleep(200); }
   const ids = await page.evaluate(() => {
-    const ts = trainsOf("e1"), air = ts.filter(t => !isNoise(t)), nz = ts.filter(isNoise), start = new Date(Date.now() - 2 * 3600e3).toISOString();
+    const ts = trainsOf("e1"), air = ts.filter(t => !isNoise(t) && t.trainKind === "airborne_personal"), nz = ts.filter(isNoise), start = new Date(Date.now() - 2 * 3600e3).toISOString();
     air.forEach((t, i) => Object.assign(t, { contaminantId: "INH", pumpSerial: "P20" + i, headId: "IESS2" + i, mediaId: "C20" + i, startFlow: "2.0" }));
     nz.forEach((t, i) => { t.dosimeterSerial = "990000" + i; });
     /* linked pair, names typed differently on each sample (the 4 Dec case) */
@@ -57,7 +57,11 @@ for (const vp of ["pixel7", "chromebook"]) {
     /* untagged single samples */
     Object.assign(air[2], { person: { first: "Lee", last: "Cole", occupation: "Driller" }, status: "ended", startAt: start, endAt: end, endFlow: "2.0" });
     Object.assign(air[3], { person: { first: "Ray", last: "Moss", occupation: "Driller" }, status: "running", startAt: start });
-    saveQuiet(); return { A: air[0].id, N: nz[0].id, A2: air[1].id, N2: nz[1].id, C: air[2].id, D: air[3].id }; });
+    Object.assign(air[4], { person: { first: "Joe", last: "Park", occupation: "Driller" }, status: "running", startAt: start });
+    const pas = ts.find(t => t.trainKind === "airborne_passive"), sta = ts.find(t => t.trainKind === "airborne_static");
+    Object.assign(pas, { contaminantId: "INH", badgeId: "B300", person: { first: "Ann", last: "Bell", occupation: "Driller" }, status: "running", startAt: start });
+    Object.assign(sta, { contaminantId: "INH", pumpSerial: "P300", headId: "IESS30", mediaId: "C300", startFlow: "2.0", location: "Workshop", status: "running", startAt: start });
+    saveQuiet(); return { A: air[0].id, N: nz[0].id, A2: air[1].id, N2: nz[1].id, C: air[2].id, D: air[3].id, F: air[4].id, PAS: pas.id, STA: sta.id }; });
   const T = id => page.evaluate(id => JSON.parse(JSON.stringify(db.trains.find(x => x.id === id))), id);
   const D = (fn, id) => page.evaluate((fn, id) => { const t = db.trains.find(x => x.id === id); return v44DailyLog[fn](t); }, fn, id);
 
@@ -166,6 +170,15 @@ for (const vp of ["pixel7", "chromebook"]) {
   await page.evaluate(() => document.getElementById("btnStop").scrollIntoView({ block: "center" }));
   await page.click("#btnStop"); await sleep(300);
   for (let i = 0; i < 10; i++) { const c = await page.evaluate(() => { for (const s of ["#g19Yes", "#v488No"]) { const b = document.querySelector(s); if (b) { b.click(); return s; } } return ""; }); if (!c && i > 3) break; await sleep(250); }
+  /* v48.23.6 (John t984u): single-sample STOP on a personal pump sample asks the respirator question, as the linked flow does */
+  const kD = await waitKind(page, "air");
+  const rTxt = await page.evaluate(() => (document.querySelector('.cg-modal[data-cg="air"]') || {}).innerText || "");
+  check(P + "single STOP (personal pump sample) asks Respirator worn? only (no end flow / comments repeat)", kD === "air" && /Respirator worn\?/.test(rTxt) && !/Comments\?/.test(rTxt) && !/End flow/.test(rTxt), kD + " | " + rTxt);
+  await page.screenshot({ path: `${OUT}/${vp}-5-single-stop-respirator.png` });
+  await page.click('[data-fu="rpd"] [data-v="yes"]'); await page.type("#fuRpdModel", "3M 7500"); await page.click('[data-fu="shaven"] [data-v="no"]'); await page.click('[data-fu="fit"] [data-v="yes"]');
+  await page.click("#fuSave"); await sleep(400);
+  const dR = await T(ids.D);
+  check(P + "single STOP respirator answer saved and audited 'at STOP'", dR.rpdAsked === "yes" && dR.rpd.model === "3M 7500" && dR.rpd.shaven === "no" && dR.rpd.fit === "yes" && dR.audit.some(e => e.action === "Changed Respirator worn?" && /at STOP/.test(e.detail)), JSON.stringify(dR.rpd));
   let sheet = ""; for (let i = 0; i < 20 && !sheet; i++) { sheet = await page.evaluate(() => (document.getElementById("dlRemind") || {}).dataset ? document.getElementById("dlRemind").dataset.dlFor : ""); if (!sheet) await sleep(200); }
   check(P + "single STOP still shows the daily-log reminder for that sample", sheet === ids.D, sheet);
   await page.evaluate(id => openTrain(id), ids.C); await sleep(400);   /* another sample is open when the reminder is answered */
@@ -180,6 +193,27 @@ for (const vp of ["pixel7", "chromebook"]) {
   for (let i = 0; i < 40 && !(await page.evaluate(id => v44DailyLog.own(db.trains.find(x => x.id === id)).length, ids.D)); i++) await sleep(250);
   const dD = await T(ids.D);
   check(P + "photo taken from the reminder lands on that sample", (dD.dailyLog.photos || []).length === 1 && (await D("statusOf", ids.D)) === "attached" && (await D("statusOf", ids.C)) === "", JSON.stringify(dD.dailyLog));
+  /* ===== 4b. Later on the single-STOP respirator question: asked once, not again (the end-flow question re-presses STOP) ===== */
+  await page.evaluate(() => document.querySelectorAll("#dlRemind [data-r=later]").forEach(b => b.click()));
+  await page.evaluate(id => openTrain(id), ids.F); await sleep(400);
+  await page.evaluate(() => document.getElementById("btnStop").scrollIntoView({ block: "center" }));
+  await page.click("#btnStop"); await sleep(300);
+  for (let i = 0; i < 10; i++) { const c = await page.evaluate(() => { for (const s of ["#g19Yes", "#v488No"]) { const b = document.querySelector(s); if (b) { b.click(); return s; } } return ""; }); if (!c && i > 3) break; await sleep(250); }
+  const kF = await waitKind(page, "air");
+  await page.evaluate(() => { const b = document.getElementById("fuLater"); if (b) b.click(); }); await sleep(1800);
+  const fF = await T(ids.F);
+  check(P + "single STOP respirator: Later closes it and it is not asked a second time", kF === "air" && !(await page.evaluate(() => !!document.querySelector('.cg-modal[data-cg="air"]'))) && fF.status === "ended" && !fF.rpdAsked && fF.audit.filter(e => e.action === "Respirator at STOP: later").length === 1, kF);
+  /* ===== 5. no respirator question for a passive badge or a static sample ===== */
+  for (const [key, label] of [["PAS", "passive badge"], ["STA", "static sample"]]) {
+    await page.evaluate(() => document.querySelectorAll("#dlRemind [data-r=later]").forEach(b => b.click()));
+    await page.evaluate(id => openTrain(id), ids[key]); await sleep(400);
+    await page.evaluate(() => document.getElementById("btnStop").scrollIntoView({ block: "center" }));
+    await page.click("#btnStop"); await sleep(300);
+    for (let i = 0; i < 10; i++) { const c = await page.evaluate(() => { for (const s of ["#g19Yes", "#v488No"]) { const b = document.querySelector(s); if (b) { b.click(); return s; } } return ""; }); if (!c && i > 3) break; await sleep(250); }
+    await sleep(1200);
+    const st = await T(ids[key]);
+    check(P + label + ": STOP recorded, no respirator question", st.status === "ended" && !(await page.evaluate(() => !!document.querySelector('.cg-modal[data-cg="air"]'))), st.status);
+  }
   check(P + "no page errors", page.errs.length === 0, page.errs.join(" | "));
   await ctx.close();
 }

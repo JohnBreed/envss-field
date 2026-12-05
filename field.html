@@ -15086,16 +15086,18 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   }
   function startFlowOf(x) { const v = str(x.startFlow).trim(); return v && !isNaN(Number(v.replace(",", "."))) ? v : ""; }
   /* one airborne sample: end flow (when missing), respirator, comments. Resolves "saved" / "later". */
-  function askAir(x, idx, total, prev) {
+  function askAir(x, idx, total, prev, opts) {
+    opts = opts || {};
     return new Promise(resolve => {
-      const needFlow = !isPassive(x) && !x.endFlow, needRpd = isAirbornePersonal(x) && rpdGap(x), needCom = commentGap(x);
+      const only = !!opts.rpdOnly;   /* v48.23.6 single-sample STOP: the respirator question only */
+      const needFlow = !only && !isPassive(x) && !x.endFlow, needRpd = isAirbornePersonal(x) && rpdGap(x), needCom = !only && commentGap(x);
       const r = x.rpd || {}, sf = startFlowOf(x);
       const pr = prev && prev.rpdAsked ? prev : null;   /* same worker: offer the answer just given on their other airborne sample */
       let worn = x.rpdAsked || (pr ? pr.rpdAsked : ""), shaven = rqVal(r.shaven) || (pr ? pr.shaven : ""), fit = rqVal(r.fit) || (pr ? pr.fit : ""), com = x.commentAsked || "";
       const w = document.createElement("div"); w.className = "v483-modal cg-modal"; w.setAttribute("data-cg", "air"); w.dataset.for = x.id;
       const chips = (k, opts, cur) => `<div class="filters" data-fu="${k}">${opts.map(([v, l]) => `<button type="button" class="chip ${cur === v ? "on" : ""}" data-v="${v}">${l}</button>`).join("")}</div>`;
-      w.innerHTML = `<div class="v483-dialog" role="dialog" aria-modal="true"><h3 style="margin:0 0 6px" id="fuAirTitle">${esc(displayNo(x))}: still to enter</h3>
-        <p class="help" id="fuAirStep">Airborne ${idx} of ${total} · stopped ${esc(hhmmss(x.endAt))} AWST${x.person && (x.person.first || x.person.last) ? " · " + esc([x.person.first, x.person.last].filter(Boolean).join(" ")) : ""}</p>
+      w.innerHTML = `<div class="v483-dialog" role="dialog" aria-modal="true"><h3 style="margin:0 0 6px" id="fuAirTitle">${esc(displayNo(x))}: ${only ? "respirator" : "still to enter"}</h3>
+        <p class="help" id="fuAirStep">${only ? "Airborne" : "Airborne " + idx + " of " + total} · stopped ${esc(hhmmss(x.endAt))} AWST${x.person && (x.person.first || x.person.last) ? " · " + esc([x.person.first, x.person.last].filter(Boolean).join(" ")) : ""}</p>
         ${needFlow ? `<label for="fuFlow">End flow (L/min)</label>${sf ? `<button type="button" class="btn green" id="fuFlowSame" style="width:100%;margin:4px 0 6px">Rotameter reads ${esc(sf)} L/min: confirm</button>` : ""}<input id="fuFlow" inputmode="decimal" autocomplete="off" placeholder="${sf ? "or type what the rotameter reads" : "L/min"}" style="width:100%;box-sizing:border-box">` : ""}
         ${needRpd ? `<label style="margin-top:10px">Respirator worn?</label>${chips("rpd", [["yes", "Yes"], ["no", "No"], ["unknown", "Unknown"]], worn)}
           <div id="fuRpdBox" style="${worn === "yes" ? "" : "display:none"}"><label for="fuRpdModel">Brand / model</label><input id="fuRpdModel" value="${esc(r.model || (pr ? pr.model : "") || "")}" placeholder="3M 6000 or Unknown" style="width:100%;box-sizing:border-box">
@@ -15113,7 +15115,8 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
         else if (k === "com") { com = v; w.querySelector("#fuComBox").style.display = v === "yes" ? "" : "none"; }
       }));
       const done = v => { w.remove(); resolve(v); };
-      w.querySelector("#fuLater").onclick = () => { audit(x, "Follow-ups after linked STOP: later", stillToEnter(x).join(", ") || "nothing"); try { saveQuiet(); } catch (e) {} done("later"); };
+      const how = only ? "at STOP" : "after linked STOP";
+      w.querySelector("#fuLater").onclick = () => { audit(x, only ? "Respirator at STOP: later" : "Follow-ups after linked STOP: later", only ? "respirator" : (stillToEnter(x).join(", ") || "nothing")); try { saveQuiet(); } catch (e) {} done("later"); };
       w.querySelector("#fuSave").onclick = () => {
         const err = w.querySelector("#fuErr"); const fl = needFlow ? str((w.querySelector("#fuFlow") || {}).value).trim().replace(",", ".") : "";
         if (needFlow && fl && isNaN(Number(fl))) { err.textContent = "Enter the end flow as a number in L/min (for example 2.0)."; return; }
@@ -15128,12 +15131,12 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
           if (eq) audit(x, "End flow confirmed equal to start", flowSame ? "Tech tapped confirm after linked STOP: rotameter reads " + sf + " L/min" : "Tech typed " + fl + " L/min after linked STOP, same as the start flow");
         }
         if (needRpd && worn) {
-          if (worn !== (x.rpdAsked || "")) fu(x, "rpdAsked", "Respirator worn?", x.rpdAsked || "", worn, "after linked STOP");
+          if (worn !== (x.rpdAsked || "")) fu(x, "rpdAsked", "Respirator worn?", x.rpdAsked || "", worn, how);
           x.rpdAsked = worn; const old = x.rpd || {}; x.rpd = Object.assign({}, old, { worn });
           if (worn === "yes") {
-            if (model !== str(old.model)) fu(x, "rpd.model", "Respirator brand / model", old.model || "", model, "after linked STOP");
-            if (shaven && shaven !== rqVal(old.shaven)) fu(x, "rpd.shaven", "Clean-shaven?", rqVal(old.shaven), shaven, "after linked STOP");
-            if (fit && fit !== rqVal(old.fit)) fu(x, "rpd.fit", "Fit-tested?", rqVal(old.fit), fit, "after linked STOP");
+            if (model !== str(old.model)) fu(x, "rpd.model", "Respirator brand / model", old.model || "", model, how);
+            if (shaven && shaven !== rqVal(old.shaven)) fu(x, "rpd.shaven", "Clean-shaven?", rqVal(old.shaven), shaven, how);
+            if (fit && fit !== rqVal(old.fit)) fu(x, "rpd.fit", "Fit-tested?", rqVal(old.fit), fit, how);
             x.rpd.model = model; if (shaven) x.rpd.shaven = shaven; if (fit) x.rpd.fit = fit;
           }
           if (prev) Object.assign(prev, { rpdAsked: worn, model, shaven, fit }); else prev = null;
@@ -15264,6 +15267,36 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     askAlsoStop(t, list);
   };
   window.v4820StopWith = stopWith;
+  /* v48.23.6 (John t984u): a single-sample STOP on a personal airborne pump sample (not a blank, passive badge or static) asks the
+     respirator question the same way the linked follow-ups do, right after the STOP is recorded (after the end-flow question). Later is fine.
+     A linked STOP asks it in its own ordered run, so it is not asked twice. */
+  function rpdAtStop(t) { return !!t && isAirbornePersonal(t) && !isPassive(t) && !isBlank(t) && !isNoise(t) && !isStatic(t) && t.rejectAsked !== "yes" && rpdGap(t); }
+  const rpdPending = new Set();   /* one question per STOP: the end-flow question re-clicks STOP, so the click is seen twice */
+  function askRpdAfter(t) {
+    if (rpdPending.has(t.id)) return; rpdPending.add(t.id);
+    const until = Date.now() + 120000;
+    const iv = setInterval(() => {
+      const stop = () => { clearInterval(iv); rpdPending.delete(t.id); };
+      if (Date.now() > until) return stop();
+      if (window.v48236Seq.covers(t)) return stop();
+      if (!t.endAt || t.status === "running") return;
+      if (document.querySelector(".g19-modal, #v488Modal, .v4820-modal, .v46-modal, .cg-modal, .v483-modal")) return;
+      stop();
+      if (!rpdAtStop(t)) return;
+      askAir(t, 1, 1, null, { rpdOnly: true }).then(() => { try { render(); } catch (e) {} });
+    }, 250);
+  }
+  window.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest("#btnStop"); if (!b || b.disabled) return;
+    const t = curT(); if (!t || !t.startAt || (t.endAt && t.status !== "running")) return;
+    if (rpdAtStop(t)) askRpdAfter(t);
+  }, true);
+  window.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest('.v483-modal[data-v483="time"] #v483Save'); if (!b) return;
+    const w = b.closest(".v483-modal"), t = curT(); if (!t || t.endAt) return;
+    const tm = w.querySelector("#v483t-stop"), dt = w.querySelector("#v483d-stop"); if (!tm || !tm.value || !dt || !dt.value) return;
+    if (rpdAtStop(t)) askRpdAfter(t);   /* typed stop time */
+  }, true);
 
   /* ---- linked start after the fact (John t860u): a prepped sample allocated to a worker whose sample is already running
      is offered that sample's start time ("Use same start time", ticked), logged as a linked start (not a manual time). Asked once

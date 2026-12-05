@@ -50,16 +50,18 @@ async function boot(vp, storeOpts) {
 }
 const T = (page, id) => page.evaluate(i => JSON.parse(JSON.stringify(db.trains.find(x => x.id === i))), id);
 const open = async (page, id) => { await page.evaluate(i => openTrain(i), id); await sleep(350); };
-const modal = page => page.evaluate(() => { const g = document.querySelector(".g19-modal"); if (g) return "g19:" + g.dataset.g19; if (document.getElementById("v488Modal")) return "v488"; if (document.querySelector('.cg-modal')) return "cg"; const v = document.querySelector('.v483-modal[data-v483="laptop"]'); return v ? "v483laptop" : ""; });
+const modal = page => page.evaluate(() => { const g = document.querySelector(".g19-modal"); if (g) return "g19:" + g.dataset.g19; if (document.getElementById("v488Modal")) return "v488"; if (document.querySelector('.cg-modal[data-cg="air"]')) return "rpd"; if (document.querySelector('.cg-modal')) return "cg"; const v = document.querySelector('.v483-modal[data-v483="laptop"]'); return v ? "v483laptop" : ""; });
 /* press STOP and walk the other warnings (long run / laptop) but stop at the modal named in opts.stopAt */
 async function stop(page, opts) {
   opts = opts || {}; const seen = [];
+  /* v48.23.6: a single airborne STOP asks the respirator question; tap Later on any left open by the previous stop */
+  await page.evaluate(() => { const b = document.querySelector('.cg-modal[data-cg="air"] #fuLater'); if (b) b.click(); }); await sleep(100);
   await page.evaluate(() => { const e = document.getElementById("btnStop"); if (e) e.scrollIntoView({ block: "center", behavior: "instant" }); }); await sleep(100);
   await page.click("#btnStop"); await sleep(300);
   for (let i = 0; i < 6; i++) {
     const m = await modal(page); if (!m) break; seen.push(m);
     if (opts.stopAt === m) return seen;
-    if (m === "v488") await page.click("#v488No"); else if (m === "v483laptop") await page.click("#v483NudgeOk"); else if (m === "cg") break; else await page.click("#g19Yes");
+    if (m === "rpd") await page.click("#fuLater"); else if (m === "v488") await page.click("#v488No"); else if (m === "v483laptop") await page.click("#v483NudgeOk"); else if (m === "cg") break; else await page.click("#g19Yes");
     await sleep(350);
   }
   await sleep(300); return seen;
@@ -72,7 +74,7 @@ async function run(vp) {
   const shot = (page, n) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`) });
   const P = `[${vp}] `;
   let page = await boot(vp, { ocrBody: vision, ocrStatus: 200, ocrDelay: 2500 });
-  check(P + "app is v48.23 and the new exports are present", await page.evaluate(() => APP_VERSION === "48.23" && !!window.v4819c && !!window.v44DailyLog.queue && typeof ENVSS_NOISE.stopGaps === "function" && typeof envssFit.missingFields === "function"));
+  check(P + "app is v48.23.6 and the new exports are present", await page.evaluate(() => APP_VERSION === "48.23.6" && !!window.v4819c && !!window.v44DailyLog.queue && typeof ENVSS_NOISE.stopGaps === "function" && typeof envssFit.missingFields === "function"));
 
   /* ---------- 1. FIT-TEST: OCR must fill the boxes, completeness gates sign/PDF ---------- */
   await page.evaluate(() => { openEvent("eFit"); }); await sleep(500);
@@ -157,6 +159,8 @@ async function run(vp) {
   check(P + "(end flow) confirm stops the sample, flags endFlowBasis=confirmed_equal and audits 'End flow confirmed equal to start'", t1.status === "ended" && t1.endFlow === "2.0" && t1.endFlowBasis === "confirmed_equal" && t1.audit.some(a => a.action === "End flow confirmed equal to start"), JSON.stringify([t1.status, t1.endFlow, t1.endFlowBasis]));
   /* dismiss the daily log sheet so it does not cover the next screens */
   await page.evaluate(() => document.querySelectorAll("#dlRemind [data-r=later]").forEach(b => b.click())); await sleep(200);
+  for (let i = 0; i < 10 && (await modal(page)) !== "rpd"; i++) await sleep(150);
+  check(P + "(respirator, v48.23.6) single airborne STOP then asks Respirator worn?", (await modal(page)) === "rpd" && /Respirator worn\?/.test(await page.evaluate(() => document.querySelector('.cg-modal[data-cg="air"]').innerText)));
   await open(page, "h2"); await stop(page, { stopAt: "v488" });
   await page.type("#v488End", "1.8", { delay: 10 }).catch(() => {}); await page.evaluate(() => { const i = document.getElementById("v488End"); i.value = "1.8"; i.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.click("#v488Save"); await sleep(600);
