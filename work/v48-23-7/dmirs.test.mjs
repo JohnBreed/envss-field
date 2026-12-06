@@ -75,6 +75,21 @@ for (const vp of vps) {
   const b = await page.evaluate(() => JSON.parse(JSON.stringify(db.events.find(e => e.id === "e-podio-5010"))));
   check(L("with ENVSS_CONFIG.minesRefreshExisting = true, the old auto event is turned on (audited)"), b.minesAct === true && b.audit.some(a => /minesAct: no → yes/.test(a.detail || "")), b.minesAct);
   check(L("tech No still kept with the switch on"), await page.evaluate(() => db.events.find(e => e.id === "e-podio-5012").minesAct === false));
+  /* Mines Reg badge on the project event list and event screen: after the code, and after the service label when there is one (John t998u) */
+  const rows = await page.evaluate(async () => {
+    const pj = db.projects.find(x => x.number === "0019501");
+    db.events.push({ id: "eplain1", projectId: pj.id, type: "hygiene", stage: "planned", date: "", code: "0019501-009", multiDay: false, minesAct: true, operators: [], audit: [] });
+    openProject(pj.id); await new Promise(r => setTimeout(r, 600));
+    const row = code => { const el = [...document.querySelectorAll("#app .card .brand-type")].find(e => e.textContent.trim().indexOf(code) === 0); return el ? el.innerText.replace(/\s+/g, " ").trim() : null; };
+    const out = { labelled: row("0019501-DMIRS-SRS-001"), plain: row("0019501-009"), aca: row("0019501-ACA-001") };
+    const le = db.events.find(e => e.id === "e-podio-5010"); openEvent(le.id); await new Promise(r => setTimeout(r, 400));
+    out.h2 = (document.querySelector("#app h2.brand-type") || document.querySelector("#app h2") || {}).innerText || "";
+    return out;
+  });
+  check(L("labelled mine event shows both the service label and the Mines Reg badge, label first"), /^0019501-DMIRS-SRS-001 · DMIRS-SRS Mines Reg$/i.test(rows.labelled || ""), JSON.stringify(rows));
+  check(L("another labelled mine event (ACA) shows label then Mines Reg"), /^0019501-ACA-001 · ACA Mines Reg$/i.test(rows.aca || ""), JSON.stringify(rows));
+  check(L("unlabelled mine event still shows Mines Reg after the code"), /^0019501-009 Mines Reg$/i.test(rows.plain || ""), JSON.stringify(rows));
+  check(L("event screen heading shows the code and Mines Reg"), /^0019501-DMIRS-SRS-001\s+Mines Reg$/i.test((rows.h2 || "").replace(/\s+/g, " ").trim()), JSON.stringify(rows.h2));
   check(L("no page errors"), page.errs.length === 0, page.errs.join(" | "));
   await ctx.close();
 }

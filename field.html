@@ -4229,6 +4229,7 @@ trainHtml = function () {
   return html;
 };
 
+function escRe_(t) { return String(t == null ? "" : t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function minesTag(ev) { return minesState(ev) === "yes" ? ` <span class="badge" style="background:var(--orange,#D9782C);color:#fff">Mines Reg</span>` : ""; }
 const _projectHtml33 = projectHtml;
 projectHtml = function () {
@@ -4236,7 +4237,8 @@ projectHtml = function () {
   const p = project(view.projectId);
   if (!p) return html;
   db.events.filter(e => e.projectId === p.id && minesState(e) === "yes").forEach(e => {
-    html = html.split(`font-size:18px">${e.code}</div>`).join(`font-size:18px">${e.code}${minesTag(e)}</div>`);
+    /* v48.23.7: the badge goes after the code AND after the service label ("0019389-001 · DMIRS-SRS"), labelled or not */
+    html = html.replace(new RegExp(`(font-size:18px">${escRe_(e.code)}(?:<span class="ev-svc">[^<]*</span>)?)</div>`, "g"), (m, head) => head + minesTag(e) + "</div>");
   });
   if (isAdmin() && !isPodioProject(p)) {
     html = html.replace(`>New project event</button>`, `>New project event</button></div><div class="row" style="margin:8px 0"><button class="btn danger" type="button" onclick="deleteProject('${p.id}')">Delete project</button>`);
@@ -4248,7 +4250,7 @@ eventHtml = function () {
   const ev = eventById(view.eventId);
   let html = _eventHtml33();
   if (!ev) return html;
-  html = html.replace(`color:var(--navy)">${ev.code}</h2>`, `color:var(--navy)">${ev.code}${minesTag(ev)}</h2>`);
+  html = html.replace(new RegExp(`(color:var\\(--navy\\)">${escRe_(ev.code)}(?:<span class="ev-svc">[^<]*</span>)?)</h2>`), (m, head) => head + minesTag(ev) + "</h2>");   /* v48.23.7: robust to a service label after the code */
   const extra = `<button type="button" id="btnCoc">Create COC</button>` + (isAdmin() ? `<button type="button" id="btnDeleteEvent" onclick="deleteEvent('${ev.id}')">Delete event</button>` : "");
   html = html.replace(`<button type="button" onclick="window.print()">Print</button>`, `<button type="button" onclick="window.print()">Print</button>` + extra);
   if (isFibreEvent(ev)) {
