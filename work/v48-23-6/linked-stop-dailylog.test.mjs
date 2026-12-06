@@ -33,13 +33,13 @@ for (const vp of ["pixel7", "chromebook"]) {
   page.on("dialog", d => { dialogs.push(d.type() + ": " + d.message()); if (d.type() === "confirm") return confirmYes ? d.accept() : d.dismiss(); return d.accept(); });
   await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(SESSION);
   await page.reload({ waitUntil: "networkidle0" }); await sleep(800);
-  check(P + "running v48.23.6 (app + noise.js)", await page.evaluate(() => APP_VERSION === "48.23.6" && ENVSS_NOISE.version === "48.23.6"));
+  check(P + "running v48.23.7 (app + noise.js)", await page.evaluate(() => APP_VERSION === "48.23.7" && ENVSS_NOISE.version === "48.23.6"));
   await page.evaluate(TODAY => {
     db.projects = [{ id: "p1", number: "0099001", name: "probe", source: "field", site: "Test site" }];
     db.events = [{ id: "e1", projectId: "p1", code: "0099001-001", type: "hygiene", date: TODAY, stage: "planned", minesAct: "no", multiDay: "no", audit: [], noiseCal: { [TODAY]: { start: { ref: "94.0", calOk: "yes" } } } }];
     db.catalogs.contaminants = [{ id: "INH", name: "Inhalable dust", code: "INH", kind: "airborne", headHint: "IESS", flowTolPct: 10, defaultFlow: "2.0" }, { id: "NOISE", name: "Noise dose", code: "NOISE", kind: "noise" }];
     persist(); }, TODAY);
-  for (const k of ["airborne_personal", "airborne_personal", "airborne_personal", "airborne_personal", "airborne_personal", "noise_personal", "noise_personal", "airborne_passive", "airborne_static"]) { await page.evaluate(k => addTrain("e1", k), k); await sleep(200); }
+  for (const k of ["airborne_personal", "airborne_personal", "airborne_personal", "airborne_personal", "airborne_personal", "noise_personal", "noise_personal", "airborne_passive", "airborne_static", "airborne_passive", "noise_personal"]) { await page.evaluate(k => addTrain("e1", k), k); await sleep(200); }
   const ids = await page.evaluate(() => {
     const ts = trainsOf("e1"), air = ts.filter(t => !isNoise(t) && t.trainKind === "airborne_personal"), nz = ts.filter(isNoise), start = new Date(Date.now() - 2 * 3600e3).toISOString();
     air.forEach((t, i) => Object.assign(t, { contaminantId: "INH", pumpSerial: "P20" + i, headId: "IESS2" + i, mediaId: "C20" + i, startFlow: "2.0" }));
@@ -58,10 +58,14 @@ for (const vp of ["pixel7", "chromebook"]) {
     Object.assign(air[2], { person: { first: "Lee", last: "Cole", occupation: "Driller" }, status: "ended", startAt: start, endAt: end, endFlow: "2.0" });
     Object.assign(air[3], { person: { first: "Ray", last: "Moss", occupation: "Driller" }, status: "running", startAt: start });
     Object.assign(air[4], { person: { first: "Joe", last: "Park", occupation: "Driller" }, status: "running", startAt: start });
-    const pas = ts.find(t => t.trainKind === "airborne_passive"), sta = ts.find(t => t.trainKind === "airborne_static");
+    const pass = ts.filter(t => t.trainKind === "airborne_passive"), pas = pass[0], sta = ts.find(t => t.trainKind === "airborne_static");
+    /* linked passive badge + noise (v48.23.7, John t986u: badges need respirator info, linked or not) */
+    const pb = pass[1], np = nz[2]; np.dosimeterSerial = "9900009";
+    Object.assign(pb, { contaminantId: "INH", badgeId: "B301", personTag: "ptP", linkLabel: "C", person: { first: "Val", last: "Reid", occupation: "Driller" }, status: "running", startAt: start });
+    Object.assign(np, { personTag: "ptP", linkLabel: "C", person: { first: "Val", last: "Reid", occupation: "Driller" }, status: "running", startAt: start });
     Object.assign(pas, { contaminantId: "INH", badgeId: "B300", person: { first: "Ann", last: "Bell", occupation: "Driller" }, status: "running", startAt: start });
     Object.assign(sta, { contaminantId: "INH", pumpSerial: "P300", headId: "IESS30", mediaId: "C300", startFlow: "2.0", location: "Workshop", status: "running", startAt: start });
-    saveQuiet(); return { A: air[0].id, N: nz[0].id, A2: air[1].id, N2: nz[1].id, C: air[2].id, D: air[3].id, F: air[4].id, PAS: pas.id, STA: sta.id }; });
+    saveQuiet(); return { A: air[0].id, N: nz[0].id, A2: air[1].id, N2: nz[1].id, C: air[2].id, D: air[3].id, F: air[4].id, PAS: pas.id, STA: sta.id, PB: pb.id, NP: np.id }; });
   const T = id => page.evaluate(id => JSON.parse(JSON.stringify(db.trains.find(x => x.id === id))), id);
   const D = (fn, id) => page.evaluate((fn, id) => { const t = db.trains.find(x => x.id === id); return v44DailyLog[fn](t); }, fn, id);
 
@@ -203,8 +207,8 @@ for (const vp of ["pixel7", "chromebook"]) {
   await page.evaluate(() => { const b = document.getElementById("fuLater"); if (b) b.click(); }); await sleep(1800);
   const fF = await T(ids.F);
   check(P + "single STOP respirator: Later closes it and it is not asked a second time", kF === "air" && !(await page.evaluate(() => !!document.querySelector('.cg-modal[data-cg="air"]'))) && fF.status === "ended" && !fF.rpdAsked && fF.audit.filter(e => e.action === "Respirator at STOP: later").length === 1, kF);
-  /* ===== 5. no respirator question for a passive badge or a static sample ===== */
-  for (const [key, label] of [["PAS", "passive badge"], ["STA", "static sample"]]) {
+  /* ===== 5. v48.23.7 (John t986u): passive badge asked at single STOP too; static still skips ===== */
+  for (const [key, label, want] of [["PAS", "passive badge", true], ["STA", "static sample", false]]) {
     await page.evaluate(() => document.querySelectorAll("#dlRemind [data-r=later]").forEach(b => b.click()));
     await page.evaluate(id => openTrain(id), ids[key]); await sleep(400);
     await page.evaluate(() => document.getElementById("btnStop").scrollIntoView({ block: "center" }));
@@ -212,8 +216,26 @@ for (const vp of ["pixel7", "chromebook"]) {
     for (let i = 0; i < 10; i++) { const c = await page.evaluate(() => { for (const s of ["#g19Yes", "#v488No"]) { const b = document.querySelector(s); if (b) { b.click(); return s; } } return ""; }); if (!c && i > 3) break; await sleep(250); }
     await sleep(1200);
     const st = await T(ids[key]);
-    check(P + label + ": STOP recorded, no respirator question", st.status === "ended" && !(await page.evaluate(() => !!document.querySelector('.cg-modal[data-cg="air"]'))), st.status);
+    const txt = await page.evaluate(() => (document.querySelector('.cg-modal[data-cg="air"]') || {}).innerText || "");
+    if (want) {
+      check(P + label + ": STOP recorded, then Respirator worn? asked (single STOP)", st.status === "ended" && /Respirator worn\?/.test(txt) && !/End flow/.test(txt), st.status + " | " + txt);
+      await page.click('[data-fu="rpd"] [data-v="no"]'); await page.click("#fuSave"); await sleep(400);
+      const st2 = await T(ids[key]);
+      check(P + label + ": answer saved, audited 'at STOP'", st2.rpdAsked === "no" && st2.audit.some(e => e.action === "Changed Respirator worn?" && /at STOP/.test(e.detail)), st2.rpdAsked);
+    } else check(P + label + ": STOP recorded, no respirator question", st.status === "ended" && !txt, st.status + " | " + txt);
   }
+  /* ===== 6. linked passive badge + noise: respirator still asked for the badge ===== */
+  await page.evaluate(() => document.querySelectorAll("#dlRemind [data-r=later]").forEach(b => b.click()));
+  await page.evaluate(id => openTrain(id), ids.PB); await sleep(400);
+  await page.evaluate(() => document.getElementById("btnStop").scrollIntoView({ block: "center" }));
+  await page.click("#btnStop"); await sleep(300);
+  await page.evaluate(() => { const b = document.getElementById("v4820AlsoStopYes"); if (b) b.click(); }); await clearPre(page);
+  const kP = await waitKind(page, "air");
+  const pTxt = await page.evaluate(() => (document.querySelector('.cg-modal[data-cg="air"]') || {}).innerText || "");
+  check(P + "linked STOP: passive badge is asked Respirator worn? (no end flow for a badge)", kP === "air" && /Respirator worn\?/.test(pTxt) && !/End flow/.test(pTxt), kP + " | " + pTxt);
+  await page.click('[data-fu="rpd"] [data-v="unknown"]'); await page.click('[data-fu="com"] [data-v="no"]'); await page.click("#fuSave"); await sleep(300);
+  check(P + "linked STOP: badge respirator answer saved", (await T(ids.PB)).rpdAsked === "unknown");
+  for (let i = 0; i < 30; i++) { const k = await page.evaluate(() => { const l = document.getElementById("fuLogLater"); if (l) { l.click(); return "log"; } const n = document.getElementById("cgNo"); if (n) { n.click(); return "noise"; } const m = document.getElementById("fuMeterSkip"); if (m) { m.click(); return "meter"; } const o = document.getElementById("v4820StopOk"); if (o) { o.click(); return "done"; } return ""; }); if (k === "done") break; await sleep(250); }
   check(P + "no page errors", page.errs.length === 0, page.errs.join(" | "));
   await ctx.close();
 }
