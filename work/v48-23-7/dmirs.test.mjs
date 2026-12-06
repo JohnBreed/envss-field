@@ -49,7 +49,7 @@ for (const vp of vps) {
   const store = fixture(); mockSupabase(page, store, {}); page.on("dialog", d => d.accept());
   await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(() => localStorage.clear()); await page.evaluate(SESSION);
   await page.reload({ waitUntil: "networkidle0" }); await sleep(1200);
-  check(L("running v48.23.8"), await page.evaluate(() => APP_VERSION === "48.23.8"));
+  check(L("running v48.23.9"), await page.evaluate(() => APP_VERSION === "48.23.9"));
   const unit = await page.evaluate(() => [
     podioIsMining({ jobTypes: ["DMIRS-SRS", "NSEOC"] }), podioIsMining({ jobTypes: [], reference: "0019403-Client-HYG-DMIRS-SRS,NSEOC-Tom Price Quarry" }),
     podioIsMining({ jobTypes: ["ACA"], reference: "0019500-Client-HYG-ACA-Site" }), podioIsMining({ jobTypes: [], reference: "0019500-Client-HYG-ACA-DMIRS Road" }), podioIsMining(null)]);

@@ -433,7 +433,8 @@
     const { mode, today, items } = listForMode();
     const title = mode === 2 ? "Projects by date" : "Projects";
     let html = '<div class="wrap"><div class="row"><h2 class="brand-type" style="margin:0;color:var(--navy)">' + title + "</h2>"
-      + '<button class="btn orange" id="btnNewProject">New project</button></div>';
+      + ((typeof window.envssManualProjectsAllowed === "function" && window.envssManualProjectsAllowed())
+        ? '<button class="btn orange" id="btnNewProject">New project</button>' : "") + "</div>";   /* v48.23.9: hidden unless ALLOW_MANUAL_PROJECTS */
     html += '<div class="row" style="margin:10px 0 4px;gap:8px;flex-wrap:wrap">'
       + '<button type="button" class="btn mid" id="btnHireRequests">Hire requests</button>';
     if (typeof canSeeLoginLogButton === "function" && canSeeLoginLogButton()) {
