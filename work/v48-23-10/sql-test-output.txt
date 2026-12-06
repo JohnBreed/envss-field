@@ -1,0 +1,22 @@
+PASS migration applies
+PASS re-running the migration is harmless
+PASS backfill upsert runs as service_role
+PASS backfill: 37 sample rows + 1 unmatched receipt row (274545)
+PASS events: 0019064 report drafted, 0019406 none
+PASS 0019406 blanks IESS123/IESS130 are at lab on PHK2288 (matcher fix)
+PASS re-running the backfill is idempotent
+PASS anon cannot read
+PASS signed-in non-staff sees no rows
+PASS staff (is_envss_staff) sees all 38 rows
+PASS staff sees lab events
+PASS staff cannot insert
+PASS staff cannot update
+PASS staff cannot delete
+PASS service_role cannot delete (superseded_at only)
+PASS service_role cannot truncate
+PASS stage change upsert runs
+PASS stage change: old row kept with superseded_at, one live results row
+PASS unique live row per train and batch
+PASS sample rows need a train id
+PASS rollback drops both tables
+ALL PASS (21)

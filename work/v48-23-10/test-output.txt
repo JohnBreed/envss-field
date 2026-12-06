@@ -1,0 +1,51 @@
+PASS  pixel7: running v48.23.10 with lab-status.js
+PASS  pixel7: 0019406: all 9 samples show 'At lab · PHK2288 · due 8 Dec'
+PASS  pixel7: 0019406: blanks IESS123 / IESS130 (kind blank, mode personal) show At lab
+PASS  pixel7: 0019406: ALS row and superseded results row ignored (IESS202 still At lab)
+PASS  pixel7: 0019406 event header: CoC created 27 Nov + At lab chip
+PASS  pixel7: 0019406 project card: one lab chip (At lab)
+PASS  pixel7: 0019064: all 28 samples show 'Results received · 422654'
+PASS  pixel7: 0019064: no CoC chip (only 'Create COC blocked' in the audit)
+PASS  pixel7: 0019064 event header: Results received + Report drafted
+PASS  pixel7: 0019064 project card: Report drafted
+PASS  pixel7: 0019064 sample 22: lab check flag on the row, receipt 274545 explained on event and sample page
+PASS  pixel7: 0019064: only sample 22 carries a row flag (accepted leading-zero notes on blanks 13/14 stay quiet)
+PASS  pixel7: sample page: the first #app .badge is still the field badge (v41 status painter target)
+PASS  pixel7: no chip clipped outside its row and no overlap with the title or field badge
+PASS  pixel7: no horizontal scroll
+PASS  pixel7: field badges identical with chips on and off (displayStatus / badge untouched)
+PASS  pixel7: sample filter counts unchanged
+PASS  pixel7: no writes to envss_lab_status / envss_lab_events
+PASS  pixel7: lab tables read with GET and superseded_at=is.null
+PASS  pixel7: no lab data in db (device sync payloads)
+PASS  pixel7: no lab data in the mocked envss_trains / envss_events payloads
+PASS  pixel7: offline reload: chips from the device cache
+PASS  pixel7: no page errors
+PASS  pixel7: SQL not applied (404): field badge only, no chips, fails open
+PASS  pixel7: SQL not applied: no page errors
+PASS  chromebook: running v48.23.10 with lab-status.js
+PASS  chromebook: 0019406: all 9 samples show 'At lab · PHK2288 · due 8 Dec'
+PASS  chromebook: 0019406: blanks IESS123 / IESS130 (kind blank, mode personal) show At lab
+PASS  chromebook: 0019406: ALS row and superseded results row ignored (IESS202 still At lab)
+PASS  chromebook: 0019406 event header: CoC created 27 Nov + At lab chip
+PASS  chromebook: 0019406 project card: one lab chip (At lab)
+PASS  chromebook: 0019064: all 28 samples show 'Results received · 422654'
+PASS  chromebook: 0019064: no CoC chip (only 'Create COC blocked' in the audit)
+PASS  chromebook: 0019064 event header: Results received + Report drafted
+PASS  chromebook: 0019064 project card: Report drafted
+PASS  chromebook: 0019064 sample 22: lab check flag on the row, receipt 274545 explained on event and sample page
+PASS  chromebook: 0019064: only sample 22 carries a row flag (accepted leading-zero notes on blanks 13/14 stay quiet)
+PASS  chromebook: sample page: the first #app .badge is still the field badge (v41 status painter target)
+PASS  chromebook: no chip clipped outside its row and no overlap with the title or field badge
+PASS  chromebook: no horizontal scroll
+PASS  chromebook: field badges identical with chips on and off (displayStatus / badge untouched)
+PASS  chromebook: sample filter counts unchanged
+PASS  chromebook: no writes to envss_lab_status / envss_lab_events
+PASS  chromebook: lab tables read with GET and superseded_at=is.null
+PASS  chromebook: no lab data in db (device sync payloads)
+PASS  chromebook: no lab data in the mocked envss_trains / envss_events payloads
+PASS  chromebook: offline reload: chips from the device cache
+PASS  chromebook: no page errors
+PASS  chromebook: SQL not applied (404): field badge only, no chips, fails open
+PASS  chromebook: SQL not applied: no page errors
+ALL PASS (50)

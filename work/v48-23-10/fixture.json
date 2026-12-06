@@ -1,0 +1,1534 @@
+{
+ "note": "Whitelisted copy of live 0019406-001 / 0019064-001 samples read 6 Dec 2026 AWST. Names, DOB, sex, company, comments, audits, GPS and photos replaced or removed.",
+ "projects": [
+  {
+   "id": "podio-3392089404",
+   "number": "0019406",
+   "name": "0019406-Tip Top Bakeries-HYG-ACA-Canning Vale",
+   "source": "podio",
+   "status": "Lab Results Pending",
+   "active": true,
+   "podioItemId": "3392089404"
+  },
+  {
+   "id": "podio-3372717281",
+   "number": "0019064",
+   "name": "0019064-McCorkell Constructions WA-HYG-ACA-Piara Waters West Primary School",
+   "source": "podio",
+   "status": "Report Pending",
+   "active": true,
+   "podioItemId": "3372717281"
+  }
+ ],
+ "events": [
+  {
+   "id": "e8jj1syj",
+   "projectId": "podio-3392089404",
+   "type": "hygiene",
+   "code": "0019406-001",
+   "date": "2026-11-26",
+   "stage": "planned",
+   "minesAct": false,
+   "multiDay": false,
+   "uploadReady": true,
+   "podioItemId": "3397895929",
+   "operators": [],
+   "audit": [
+    {
+     "at": "2026-11-27T07:10:07.634Z",
+     "field": "event",
+     "action": "Marked event complete",
+     "detail": "All samples complete",
+     "who": "Field Tech"
+    },
+    {
+     "at": "2026-11-27T07:10:11.455Z",
+     "field": "event",
+     "action": "Create COC",
+     "detail": "Envirolab Form 302 downloaded",
+     "who": "Field Tech"
+    }
+   ]
+  },
+  {
+   "id": "epspr66m",
+   "projectId": "podio-3372717281",
+   "type": "hygiene",
+   "code": "0019064-001",
+   "date": "2026-11-16",
+   "stage": "planned",
+   "minesAct": false,
+   "multiDay": false,
+   "uploadReady": false,
+   "podioItemId": "3386086572",
+   "operators": [],
+   "audit": [
+    {
+     "at": "2026-11-13T05:25:11.360Z",
+     "field": "event",
+     "action": "Create COC blocked",
+     "detail": "2 sample(s) not finished: Sample 27, Sample 28",
+     "who": "Field Tech"
+    }
+   ]
+  }
+ ],
+ "trains": [
+  {
+   "id": "tuxei6wo",
+   "rpd": {
+    "worn": "no",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "2026-11-27T06:47:31.039Z",
+   "pouch": "1",
+   "headId": "I006",
+   "person": {
+    "dob": "1990-01-01",
+    "sex": "not_stated",
+    "last": "1",
+    "first": "Worker",
+    "hours": "10",
+    "daysOn": "4",
+    "company": "Client",
+    "daysOff": "3",
+    "occupation": "Machine Operator (Slicer)"
+   },
+   "status": "ended",
+   "endFlow": "2.0",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS202",
+   "startAt": "2026-11-26T23:10:08.729Z",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "location": "Slicing Area (Boseline - Plant 1)",
+   "rpdAsked": "no",
+   "sampleNo": 1,
+   "rotameter": "2520A4A40BNBN-NL-04",
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "2.0",
+   "trainKind": "airborne_personal",
+   "equipAsked": "no",
+   "pumpSerial": "100509",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "t92nh8m1",
+   "rpd": {
+    "worn": "no",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "2026-11-27T06:43:53.704Z",
+   "pouch": "2",
+   "headId": "I011",
+   "person": {
+    "dob": "1990-01-01",
+    "sex": "not_stated",
+    "last": "2",
+    "first": "Worker",
+    "hours": "10",
+    "daysOn": "4",
+    "company": "Client",
+    "daysOff": "3",
+    "occupation": "Bread Maker "
+   },
+   "status": "ended",
+   "endFlow": "2.0",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS205",
+   "startAt": "2026-11-26T23:15:23.504Z",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "location": "Plant 2- Mixer",
+   "rpdAsked": "no",
+   "sampleNo": 2,
+   "rotameter": "2520A4A40BNBN-NL-04",
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "2.0",
+   "trainKind": "airborne_personal",
+   "equipAsked": "no",
+   "pumpSerial": "95063",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "ty96iu39",
+   "rpd": {
+    "worn": "no",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "2026-11-27T05:55:17.964Z",
+   "pouch": "3",
+   "headId": "I012",
+   "person": {
+    "dob": "1990-01-01",
+    "sex": "not_stated",
+    "last": "3",
+    "first": "Worker",
+    "hours": "10",
+    "daysOn": "4",
+    "company": "Client",
+    "daysOff": "3",
+    "occupation": "Slicer - Machine Operator"
+   },
+   "status": "ended",
+   "endFlow": "2.0",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS225",
+   "startAt": "2026-11-26T23:31:16.889Z",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "comments": "Comment recorded",
+   "location": "Slicing area 11/12  (Baseline plant )",
+   "rpdAsked": "no",
+   "sampleNo": 3,
+   "rotameter": "2520A4A40BNBN-NL-04",
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "2.0",
+   "trainKind": "airborne_personal",
+   "equipAsked": "no",
+   "pumpSerial": "91643",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "yes",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "t0f3dcr0",
+   "rpd": {
+    "worn": "no",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "2026-11-27T06:42:15.534Z",
+   "pouch": "4",
+   "headId": "I013",
+   "person": {
+    "dob": "1990-01-01",
+    "sex": "not_stated",
+    "last": "4",
+    "first": "Worker",
+    "hours": "10",
+    "daysOn": "5",
+    "company": "Client",
+    "daysOff": "2",
+    "occupation": "Machine operator (Slicer) "
+   },
+   "status": "ended",
+   "endFlow": "2.0",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS229",
+   "startAt": "2026-11-27T00:08:42.256Z",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "comments": "Comment recorded",
+   "location": "Slicing Area - Plant 2",
+   "rpdAsked": "no",
+   "sampleNo": 4,
+   "rotameter": "2520A4A40BNBN-NL-04",
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "2.0",
+   "trainKind": "airborne_personal",
+   "equipAsked": "no",
+   "pumpSerial": "100438",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "yes",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "tre26uyh",
+   "rpd": {
+    "worn": "unknown",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "2026-11-27T07:03:27.338Z",
+   "pouch": "5",
+   "headId": "I014",
+   "person": {
+    "dob": "1990-01-01",
+    "sex": "not_stated",
+    "last": "5",
+    "first": "Worker",
+    "hours": "10",
+    "daysOn": "4",
+    "company": "Client",
+    "daysOff": "3",
+    "occupation": "BakerAssistant"
+   },
+   "status": "ended",
+   "endFlow": "2.0",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS143",
+   "startAt": "2026-11-27T00:20:51.637Z",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "comments": "Comment recorded",
+   "location": "8k line 2 / crate stacking area",
+   "rpdAsked": "unknown",
+   "sampleNo": 5,
+   "rotameter": "2520A4A40BNBN-NL-04",
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "2.0",
+   "trainKind": "airborne_personal",
+   "equipAsked": "no",
+   "pumpSerial": "101570",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "yes",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "tasdvxbz",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-27T06:18:39.019Z",
+   "pouch": "6",
+   "headId": "I015",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "2.0",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS234",
+   "startAt": "2026-11-26T23:42:56.433Z",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "location": "Raw line 8RD",
+   "sampleNo": 6,
+   "rotameter": "2520A4A40BNBN-NL-04",
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "2.0",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "97560",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "tu6hc4eg",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-27T06:27:26.579Z",
+   "pouch": "7",
+   "headId": "I016",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "2",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS73",
+   "startAt": "2026-11-26T23:52:15.110Z",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "location": "Line 1 - (Mixing/Divider/Rounder Area )",
+   "sampleNo": 7,
+   "rotameter": "2520A4A40BNBN-NL-04",
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "91648",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "ti7782ix",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "",
+   "pouch": "8",
+   "headId": "",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "field_blank",
+   "endFlow": "",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS123",
+   "startAt": "",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "location": "",
+   "sampleNo": 8,
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "",
+   "trainKind": "blank",
+   "pumpSerial": "",
+   "rejectCode": "",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "trej1gg6",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "",
+   "pouch": "9",
+   "headId": "",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "field_blank",
+   "endFlow": "",
+   "eventId": "e8jj1syj",
+   "mediaId": "IESS130",
+   "startAt": "",
+   "analyses": [
+    {
+     "code": "INH",
+     "name": "Inhalable dust"
+    }
+   ],
+   "location": "",
+   "sampleNo": 9,
+   "shiftDate": "2026-11-27",
+   "shiftKind": "day",
+   "startFlow": "",
+   "trainKind": "blank",
+   "pumpSerial": "",
+   "rejectCode": "",
+   "contaminantId": "INH"
+  },
+  {
+   "id": "t2qn93g2",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-12T23:26:00.000Z",
+   "pouch": "1",
+   "headId": "T001",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7521",
+   "startAt": "2026-11-12T21:55:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "AD.02 - Reception",
+   "sampleNo": 1,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "88990",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "t5d6ejak",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-12T23:33:00.000Z",
+   "pouch": "2",
+   "headId": "T002",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7522",
+   "startAt": "2026-11-12T22:03:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "AD.14 - Medical",
+   "sampleNo": 2,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "90392",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "tkqmvfg8",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-12T23:40:00.000Z",
+   "pouch": "3",
+   "headId": "T003",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7523",
+   "startAt": "2026-11-12T22:07:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "AD.25 - Staff Office 01",
+   "sampleNo": 3,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "81672",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "thnkdwx4",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T00:25:00.000Z",
+   "pouch": "4",
+   "headId": "T004",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7524",
+   "startAt": "2026-11-12T23:10:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "T1.03 - Pre-Primary Classroom",
+   "sampleNo": 4,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "90230",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "to4wteqp",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T00:26:00.000Z",
+   "pouch": "5",
+   "headId": "T005",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7525",
+   "startAt": "2026-11-12T23:12:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "T1.14 - Teacher Prep / Collegiate",
+   "sampleNo": 5,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "50267",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "tcyskcoc",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T00:34:00.000Z",
+   "pouch": "6",
+   "headId": "T008",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7526",
+   "startAt": "2026-11-12T23:20:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "T1.21 - Kindy Classroom 02",
+   "sampleNo": 6,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "886710",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "t6cpvdr0",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-12T23:46:00.000Z",
+   "pouch": "7",
+   "headId": "T006",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7527",
+   "startAt": "2026-11-12T22:18:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": " SEG.02 - Library",
+   "sampleNo": 7,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "88209",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "twhtl5ua",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-12T23:50:00.000Z",
+   "pouch": "8",
+   "headId": "T007",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7528",
+   "startAt": "2026-11-12T22:28:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "SEG.21 - Ed Support Classroom 04",
+   "sampleNo": 8,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "87810",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "tim8gbop",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-12T23:55:00.000Z",
+   "pouch": "9",
+   "headId": "T009",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7529",
+   "startAt": "2026-11-12T22:41:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": " SE1.04 - General Classroom 12",
+   "sampleNo": 9,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "89159",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "tn1eemvc",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T00:06:00.000Z",
+   "pouch": "10",
+   "headId": "T010",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "7530",
+   "startAt": "2026-11-12T22:52:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "T5.02 - Multi-purpose Independent Skills",
+   "sampleNo": 10,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "81645",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "traixv83",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T00:15:00.000Z",
+   "pouch": "11",
+   "headId": "T011",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "0682",
+   "startAt": "2026-11-12T23:00:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "T5.06 - AAT Type 3",
+   "sampleNo": 11,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "87556",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "tprjrq4u",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T00:17:00.000Z",
+   "pouch": "12",
+   "headId": "T012",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "0688",
+   "startAt": "2026-11-12T23:02:00.000Z",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "T5.15 - Kitchen",
+   "sampleNo": 12,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "88802",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "tmh43otb",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "",
+   "pouch": "13",
+   "headId": "",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "field_blank",
+   "endFlow": "",
+   "eventId": "epspr66m",
+   "mediaId": "0683",
+   "startAt": "",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "",
+   "sampleNo": 13,
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "",
+   "trainKind": "blank",
+   "pumpSerial": "",
+   "rejectCode": "",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "tem95nln",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "",
+   "pouch": "14",
+   "headId": "",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "field_blank",
+   "endFlow": "",
+   "eventId": "epspr66m",
+   "mediaId": "0685",
+   "startAt": "",
+   "analyses": [
+    {
+     "code": "FHD",
+     "name": "Formaldehyde"
+    }
+   ],
+   "location": "",
+   "sampleNo": 14,
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "",
+   "trainKind": "blank",
+   "pumpSerial": "",
+   "rejectCode": "",
+   "contaminantId": "FHD"
+  },
+  {
+   "id": "tt2mtsd9",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T03:27:31.235Z",
+   "pouch": "15",
+   "headId": "T001",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "481964",
+   "startAt": "2026-11-12T23:26:00.000Z",
+   "analyses": [],
+   "location": "AD.02 - Reception",
+   "sampleNo": 15,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "88990",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "t7y1qedd",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T03:33:14.516Z",
+   "pouch": "16",
+   "headId": "T002",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "481961",
+   "startAt": "2026-11-12T23:33:00.000Z",
+   "analyses": [],
+   "location": "AD.14 - Medical ",
+   "sampleNo": 16,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "90392",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "tqj5k5j9",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T03:40:10.104Z",
+   "pouch": "17",
+   "headId": "T003",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "609768",
+   "startAt": "2026-11-12T23:40:00.000Z",
+   "analyses": [],
+   "location": "AD.25 - Staff Office 01",
+   "sampleNo": 17,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "81672",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "tvcrc7lv",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T04:25:19.442Z",
+   "pouch": "18",
+   "headId": "T004",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "140008",
+   "startAt": "2026-11-13T00:25:00.000Z",
+   "analyses": [],
+   "location": "T1.03 - Pre-Primary Classroom ",
+   "sampleNo": 18,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "90230",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "ti69ycga",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T04:26:19.401Z",
+   "pouch": "19",
+   "headId": "T005",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "609778",
+   "startAt": "2026-11-13T00:26:00.000Z",
+   "analyses": [],
+   "location": "T1.14 - Teacher Prep/Collegiate",
+   "sampleNo": 19,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "50267",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "tapejbyr",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T04:34:04.439Z",
+   "pouch": "20",
+   "headId": "T008",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.19",
+   "eventId": "epspr66m",
+   "mediaId": "235969",
+   "startAt": "2026-11-13T00:34:00.000Z",
+   "analyses": [],
+   "location": "T1.21 - Kindy Classroom 02",
+   "sampleNo": 20,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "886710",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "tmefun7h",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T03:46:56.775Z",
+   "pouch": "21",
+   "headId": "T006",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "223425",
+   "startAt": "2026-11-12T23:46:00.000Z",
+   "analyses": [],
+   "location": "SEG.02 - Library ",
+   "sampleNo": 21,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "88209",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "toss1lay",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T03:50:14.462Z",
+   "pouch": "22",
+   "headId": "T007",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "274544",
+   "startAt": "2026-11-12T23:50:00.000Z",
+   "analyses": [],
+   "location": "SEG.21 - Ed Support Classroom 04",
+   "sampleNo": 22,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "87810",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "tt1vmgw7",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T03:55:03.424Z",
+   "pouch": "23",
+   "headId": "T009",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "235994",
+   "startAt": "2026-11-12T23:55:00.000Z",
+   "analyses": [],
+   "location": "SE1.04 - General Classroom 12",
+   "sampleNo": 23,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "89159",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "ta10dyko",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T04:08:10.140Z",
+   "pouch": "24",
+   "headId": "T010",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "481932",
+   "startAt": "2026-11-13T00:06:00.000Z",
+   "analyses": [],
+   "location": "T5.02 - Multi-purpose Indepentent Skills",
+   "sampleNo": 24,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "81645",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "t2igyovu",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T04:15:07.878Z",
+   "pouch": "25",
+   "headId": "T011",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.2",
+   "eventId": "epspr66m",
+   "mediaId": "386477",
+   "startAt": "2026-11-13T00:15:00.000Z",
+   "analyses": [],
+   "location": "T5.06 - AAT Type 3 ",
+   "sampleNo": 25,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "87556",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "t7x7nogm",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "static",
+   "endAt": "2026-11-13T04:17:19.265Z",
+   "pouch": "26",
+   "headId": "T012",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "ended",
+   "endFlow": "0.19",
+   "eventId": "epspr66m",
+   "mediaId": "235992",
+   "startAt": "2026-11-13T00:17:00.000Z",
+   "analyses": [],
+   "location": "T5.15 - Kitchen ",
+   "sampleNo": 26,
+   "rotameter": "2510A2A12BNBN-NL230314101 0014 'ENVSS1'",
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "0.2",
+   "trainKind": "airborne_static",
+   "equipAsked": "no",
+   "pumpSerial": "88802",
+   "rejectCode": "",
+   "rejectAsked": "no",
+   "commentAsked": "no",
+   "contaminantId": ""
+  },
+  {
+   "id": "tcq4bfgs",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "",
+   "pouch": "27",
+   "headId": "",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "prepped",
+   "endFlow": "",
+   "eventId": "epspr66m",
+   "mediaId": "235993",
+   "startAt": "",
+   "analyses": [],
+   "location": "",
+   "sampleNo": 27,
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "",
+   "trainKind": "blank",
+   "pumpSerial": "",
+   "rejectCode": "",
+   "contaminantId": ""
+  },
+  {
+   "id": "tieonihx",
+   "rpd": {
+    "worn": "",
+    "model": ""
+   },
+   "mode": "personal",
+   "endAt": "",
+   "pouch": "28",
+   "headId": "",
+   "person": {
+    "hours": "",
+    "daysOn": "",
+    "daysOff": "",
+    "occupation": ""
+   },
+   "status": "prepped",
+   "endFlow": "",
+   "eventId": "epspr66m",
+   "mediaId": "235997",
+   "startAt": "",
+   "analyses": [],
+   "location": "",
+   "sampleNo": 28,
+   "shiftDate": "2026-11-13",
+   "shiftKind": "day",
+   "startFlow": "",
+   "trainKind": "blank",
+   "pumpSerial": "",
+   "rejectCode": "",
+   "contaminantId": ""
+  }
+ ]
+}

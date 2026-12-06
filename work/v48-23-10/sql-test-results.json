@@ -1,0 +1,90 @@
+{
+ "when": "2026-12-06T02:40:18.579Z",
+ "fails": 0,
+ "results": [
+  {
+   "test": "migration applies",
+   "pass": true
+  },
+  {
+   "test": "re-running the migration is harmless",
+   "pass": true
+  },
+  {
+   "test": "backfill upsert runs as service_role",
+   "pass": true
+  },
+  {
+   "test": "backfill: 37 sample rows + 1 unmatched receipt row (274545)",
+   "pass": true
+  },
+  {
+   "test": "events: 0019064 report drafted, 0019406 none",
+   "pass": true
+  },
+  {
+   "test": "0019406 blanks IESS123/IESS130 are at lab on PHK2288 (matcher fix)",
+   "pass": true
+  },
+  {
+   "test": "re-running the backfill is idempotent",
+   "pass": true
+  },
+  {
+   "test": "anon cannot read",
+   "pass": true
+  },
+  {
+   "test": "signed-in non-staff sees no rows",
+   "pass": true
+  },
+  {
+   "test": "staff (is_envss_staff) sees all 38 rows",
+   "pass": true
+  },
+  {
+   "test": "staff sees lab events",
+   "pass": true
+  },
+  {
+   "test": "staff cannot insert",
+   "pass": true
+  },
+  {
+   "test": "staff cannot update",
+   "pass": true
+  },
+  {
+   "test": "staff cannot delete",
+   "pass": true
+  },
+  {
+   "test": "service_role cannot delete (superseded_at only)",
+   "pass": true
+  },
+  {
+   "test": "service_role cannot truncate",
+   "pass": true
+  },
+  {
+   "test": "stage change upsert runs",
+   "pass": true
+  },
+  {
+   "test": "stage change: old row kept with superseded_at, one live results row",
+   "pass": true
+  },
+  {
+   "test": "unique live row per train and batch",
+   "pass": true
+  },
+  {
+   "test": "sample rows need a train id",
+   "pass": true
+  },
+  {
+   "test": "rollback drops both tables",
+   "pass": true
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+/* v48.23.10 SQL test in a local PGlite database (never touches the live project).
+   Applies the migration, the backfill upsert as the service role, checks RLS for anon / non-staff / staff, no deletes, supersede-not-delete, rollback.
+   Run: PGLITE=/workspace/v48-23-1-night/pgtest/node_modules/@electric-sql/pglite/dist/index.js node work/v48-23-10/sql.test.mjs */
+import fs from "node:fs";
+import path from "node:path";
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const { PGlite } = await import(process.env.PGLITE || "/workspace/v48-23-1-night/pgtest/node_modules/@electric-sql/pglite/dist/index.js");
+const db = new PGlite();
+let fails = 0; const results = [];
+const ok = (n, c, d) => { results.push({ test: n, pass: !!c }); if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : " — " + JSON.stringify(d))); };
+const err = async sql => { try { await db.exec(sql); return null; } catch (e) { return String(e.message || e); } };
+await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+  create or replace function public.is_envss_staff() returns boolean language sql stable as $$ select coalesce(current_setting('test.staff', true), '') = 'yes' $$;
+  grant execute on function public.is_envss_staff() to authenticated, anon;`);
+const mig = fs.readFileSync(path.join(HERE, "../lab_v48_23_10_01_envss_lab_status.sql"), "utf8");
+const rb = fs.readFileSync(path.join(HERE, "../lab_v48_23_10_01_envss_lab_status_rollback.sql"), "utf8");
+const bf = fs.readFileSync(path.join(HERE, "backfill/lab_v48_23_10_02_backfill_0019406_0019064.sql"), "utf8");
+await db.exec(mig);
+ok("migration applies", true);
+ok("re-running the migration is harmless", (await err(mig)) === null);
+const asRole = async (role, sql, staff) => { await db.exec(`set test.staff = '${staff ? "yes" : "no"}'; set role ${role};`); try { return await db.query(sql); } finally { await db.exec("reset role;"); } };
+const asRoleErr = async (role, sql) => { await db.exec(`set role ${role};`); try { await db.exec(sql); return null; } catch (e) { try { await db.exec("rollback;"); } catch (x) {} if (process.env.DEBUG) console.log("  (" + e.message + ")"); return String(e.message); } finally { await db.exec("reset role;"); } };
+ok("backfill upsert runs as service_role", (await asRoleErr("service_role", bf)) === null);
+const live = (await db.query(`select row_kind, count(*)::int n from envss_lab_status where superseded_at is null group by 1 order by 1`)).rows;
+ok("backfill: 37 sample rows + 1 unmatched receipt row (274545)", JSON.stringify(live) === JSON.stringify([{ row_kind: "sample", n: 37 }, { row_kind: "unmatched_receipt", n: 1 }]), live);
+const ev = (await db.query(`select event_code, report_stage from envss_lab_events order by 1`)).rows;
+ok("events: 0019064 report drafted, 0019406 none", JSON.stringify(ev) === JSON.stringify([{ event_code: "0019064-001", report_stage: "drafted" }, { event_code: "0019406-001", report_stage: null }]), ev);
+const blanks = (await db.query(`select field_id, stage, batch from envss_lab_status where field_id in ('IESS123','IESS130') order by 1`)).rows;
+ok("0019406 blanks IESS123/IESS130 are at lab on PHK2288 (matcher fix)", blanks.length === 2 && blanks.every(b => b.stage === "at_lab" && b.batch === "PHK2288"), blanks);
+ok("re-running the backfill is idempotent", (await asRoleErr("service_role", bf)) === null && (await db.query(`select count(*)::int n from envss_lab_status`)).rows[0].n === 38);
+ok("anon cannot read", /permission denied/.test(await asRoleErr("anon", "select * from envss_lab_status")));
+ok("signed-in non-staff sees no rows", (await asRole("authenticated", "select count(*)::int n from envss_lab_status", false)).rows[0].n === 0);
+ok("staff (is_envss_staff) sees all 38 rows", (await asRole("authenticated", "select count(*)::int n from envss_lab_status", true)).rows[0].n === 38);
+ok("staff sees lab events", (await asRole("authenticated", "select count(*)::int n from envss_lab_events", true)).rows[0].n === 2);
+await db.exec("set test.staff = 'yes'");
+ok("staff cannot insert", /permission denied|row-level/.test(await asRoleErr("authenticated", "insert into envss_lab_status (id,row_kind,train_id,job_number,stage) values ('x','sample','t','0019406','at_lab')")));
+ok("staff cannot update", /permission denied/.test(await asRoleErr("authenticated", "update envss_lab_status set stage='at_lab'")));
+ok("staff cannot delete", /permission denied/.test(await asRoleErr("authenticated", "delete from envss_lab_status")));
+ok("service_role cannot delete (superseded_at only)", /permission denied/.test(await asRoleErr("service_role", "delete from envss_lab_status")));
+ok("service_role cannot truncate", /permission denied/.test(await asRoleErr("service_role", "truncate envss_lab_status")));
+/* a later run: PHK2288 results arrive for IESS202 -> the at_lab row is superseded (kept), a results_received row is inserted */
+const G = await import(path.join(HERE, "runner/lab-status.mjs"));
+const o406 = G.buildLabStatus("0019406", G.loadInputs(process.env.RUNNER || "/workspace/lab-sync-runner", "0019406"), { eventIds: JSON.parse(fs.readFileSync(path.join(HERE, "runner/event-ids.json"), "utf8")) });
+const r202 = o406.rows.find(r => r.train_id === "tuxei6wo"); r202.stage = "results_received"; r202.id = "s:tuxei6wo:PHK2288:results_received";
+const later = G.upsertSql("0019406", o406);
+ok("stage change upsert runs", (await asRoleErr("service_role", later)) === null);
+const t = (await db.query(`select id, stage, superseded_at is not null as sup from envss_lab_status where train_id='tuxei6wo' order by id`)).rows;
+ok("stage change: old row kept with superseded_at, one live results row", t.length === 2 && t.find(r => r.stage === "at_lab").sup && !t.find(r => r.stage === "results_received").sup, t);
+ok("unique live row per train and batch", /duplicate key/.test(await asRoleErr("service_role", "insert into envss_lab_status (id,row_kind,train_id,job_number,batch,stage) values ('dup','sample','t2qn93g2','0019064','422654','at_lab')")));
+ok("sample rows need a train id", /check/.test(await asRoleErr("service_role", "insert into envss_lab_status (id,row_kind,job_number,stage) values ('bad','sample','0019064','at_lab')")));
+await db.exec(rb);
+ok("rollback drops both tables", (await db.query(`select count(*)::int n from information_schema.tables where table_name in ('envss_lab_status','envss_lab_events')`)).rows[0].n === 0);
+fs.writeFileSync(path.join(HERE, "sql-test-results.json"), JSON.stringify({ when: new Date().toISOString(), fails, results }, null, 1));
+console.log(fails ? fails + " FAILED" : "ALL PASS (" + results.length + ")");
+process.exit(fails ? 1 : 0);
