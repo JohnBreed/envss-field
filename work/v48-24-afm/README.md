@@ -20,7 +20,7 @@ Written on 6 Dec 2026 (AWST).
    * It is flagged only when more than 2 days have passed since Date Samples Submitted (or the event date if that's
      blank), e.g. "Lab results overdue · 3 days since Thu 3 Dec".
    * The card shows the flag if any of its events is overdue.
-4. **Labels.** `ENVSS_CONFIG.afmLabels` is `"new"` in this draft and `"old"` gives the v48.23.10 labels.
+4. **Labels.** John chose the new short labels (6 Dec, 9:39 pm NZDT). `ENVSS_CONFIG.afmLabels` stays `"new"` (heading `0017889-011`, rows `AFM 11 · Boundary · Mon 7 Dec`, all samplers). `"old"` still gives the v48.23.10 labels for comparison.
    * The heading becomes `0017889-011`: job number plus the title's trailing `-011`, used only when the title doesn't
      already start with `0000000-000`.
    * Rows read `AFM 11 · Boundary · Mon 7 Dec`, using Podio's own event number and Optional Identifier.
@@ -81,6 +81,7 @@ The app fails open without the view: a 404 or an empty result gives the v48.23.1
 ## Tests
 * `write.test.mjs`: the edge-function core with mocked Podio and audit (26 checks).
 * `afm-cards.test.mjs`: browser tests on Pixel 7 and Chromebook 1366x768 (45 checks each). Supabase and the function are mocked.
+* `work/v48-23-8/unpool.test.mjs`: the single-project heading check now expects `0017889-011` under the default new labels, plus a cheap in-session old-labels flip that expects the plain `0017889` heading.
 * Plus the full existing suite (see the PR).
 
 ## Screenshots
