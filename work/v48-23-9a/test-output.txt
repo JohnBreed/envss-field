@@ -1,0 +1,24 @@
+PASS  pixel7: running v48.23.9 build (no version bump in this draft)
+PASS  pixel7: 0019300-001 page lists exactly the two 15 Dec Podio events (149, 153), not the 17 Dec one
+PASS  pixel7: both 0019300-001 cards say 'Podio project: 0019300-001-...-Kewdale' (same project, id 3397436768)
+PASS  pixel7: 0019300-001 page shows no 17 Dec / Hazelmere text
+PASS  pixel7: page header on 0019300-001 is the full code
+PASS  pixel7: 0019300-002 page lists only its own 17 Dec event (170)
+PASS  pixel7: 0019300-002 card: heading already equals the project title, so no repeated line
+PASS  pixel7: 0019185-003 (split job, heading = project title): unchanged, no extra line
+PASS  pixel7: 0019321 (single project): linked event has no extra line; the event with no Project link has none either
+PASS  pixel7: no writes to envss_projects, no Podio calls (the mock events written are the v48.7 auto-create of the extra test items, as in v48.23.8 tests)
+PASS  pixel7: no page errors
+PASS  chromebook: running v48.23.9 build (no version bump in this draft)
+PASS  chromebook: 0019300-001 page lists exactly the two 15 Dec Podio events (149, 153), not the 17 Dec one
+PASS  chromebook: both 0019300-001 cards say 'Podio project: 0019300-001-...-Kewdale' (same project, id 3397436768)
+PASS  chromebook: 0019300-001 page shows no 17 Dec / Hazelmere text
+PASS  chromebook: page header on 0019300-001 is the full code
+PASS  chromebook: 0019300-002 page lists only its own 17 Dec event (170)
+PASS  chromebook: 0019300-002 card: heading already equals the project title, so no repeated line
+PASS  chromebook: 0019185-003 (split job, heading = project title): unchanged, no extra line
+PASS  chromebook: 0019321 (single project): linked event has no extra line; the event with no Project link has none either
+PASS  chromebook: no writes to envss_projects, no Podio calls (the mock events written are the v48.7 auto-create of the extra test items, as in v48.23.8 tests)
+PASS  chromebook: no page errors
+
+22/22 passed

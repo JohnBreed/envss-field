@@ -1,0 +1,38 @@
+PASS  [pixel7] app is v48.23.9
+PASS  [pixel7] Layout A is showing
+PASS  [pixel7] no page errors
+PASS  [pixel7] no Supabase writes
+PASS  [pixel7] one card per job number
+PASS  [pixel7] 0018637 and 0019219 appear once
+PASS  [pixel7] On site today is 0019185, 0019219, 0019438
+PASS  [pixel7] Next 7 days is 0017889, 0018637, 0019328, 0019467
+PASS  [pixel7] No date set is collapsed
+PASS  [pixel7] Test / local only is collapsed
+PASS  [pixel7] 0019219 hygiene card shows both Site Works Attended by names
+PASS  [pixel7] 0018637 AFM card shows next event sampler Talis, not controller
+PASS  [pixel7] 0019467 AFM card shows sampler Daryle Van Geest
+PASS  [pixel7] 0017889 AFM card shows next event sampler Talis Powdrill
+PASS  [pixel7] 0019358 hygiene card shows attendee Ben Adcock unlabelled
+PASS  [pixel7] AFM nameOf ignores event-level attendee and joins distinct samplers
+PASS  [pixel7] 0018637 expanded lists Marisabel on 0018 and Talis on 0020 from sample-by
+PASS  [pixel7] 0019321 shows 3 of 5 events done and labelled controller
+PASS  [chromebook] app is v48.23.9
+PASS  [chromebook] Layout A is showing
+PASS  [chromebook] no page errors
+PASS  [chromebook] no Supabase writes
+PASS  [chromebook] one card per job number
+PASS  [chromebook] 0018637 and 0019219 appear once
+PASS  [chromebook] On site today is 0019185, 0019219, 0019438
+PASS  [chromebook] Next 7 days is 0017889, 0018637, 0019328, 0019467
+PASS  [chromebook] No date set is collapsed
+PASS  [chromebook] Test / local only is collapsed
+PASS  [chromebook] 0019219 hygiene card shows both Site Works Attended by names
+PASS  [chromebook] 0018637 AFM card shows next event sampler Talis, not controller
+PASS  [chromebook] 0019467 AFM card shows sampler Daryle Van Geest
+PASS  [chromebook] 0017889 AFM card shows next event sampler Talis Powdrill
+PASS  [chromebook] 0019358 hygiene card shows attendee Ben Adcock unlabelled
+PASS  [chromebook] AFM nameOf ignores event-level attendee and joins distinct samplers
+PASS  [chromebook] 0018637 expanded lists Marisabel on 0018 and Talis on 0020 from sample-by
+PASS  [chromebook] 0019321 shows 3 of 5 events done and labelled controller
+
+36 passed, 0 failed, 36 total

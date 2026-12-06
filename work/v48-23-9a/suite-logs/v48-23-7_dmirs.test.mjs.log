@@ -1,0 +1,34 @@
+PASS  pixel7: running v48.23.9
+PASS  pixel7: DMIRS-SRS found in job types or the reference; not in ACA / a site name / nothing
+PASS  pixel7: new DMIRS-SRS item: every auto-created event is Mining job? Yes, marked under the rule, audited
+PASS  pixel7: new non-mining item: Mining job? stays No (rule marker only)
+PASS  pixel7: existing event from before v48.23.7 is NOT backfilled (stays No)
+PASS  pixel7: rule event: DMIRS-SRS added in Podio turns Mining job? on, audited as a Podio refresh
+PASS  pixel7: rule event a tech set to No: left as No
+PASS  pixel7: explicit Yes kept when DMIRS-SRS is removed in Podio (never turned off)
+PASS  pixel7: Start fieldwork (manual) on a DMIRS-SRS item: Mining job? Yes
+PASS  pixel7: with ENVSS_CONFIG.minesRefreshExisting = true, the old auto event is turned on (audited)
+PASS  pixel7: tech No still kept with the switch on
+PASS  pixel7: labelled mine event shows both the service label and the Mines Reg badge, label first
+PASS  pixel7: another labelled mine event (ACA) shows label then Mines Reg
+PASS  pixel7: unlabelled mine event still shows Mines Reg after the code
+PASS  pixel7: event screen heading shows the code and Mines Reg
+PASS  pixel7: no page errors
+PASS  chromebook: running v48.23.9
+PASS  chromebook: DMIRS-SRS found in job types or the reference; not in ACA / a site name / nothing
+PASS  chromebook: new DMIRS-SRS item: every auto-created event is Mining job? Yes, marked under the rule, audited
+PASS  chromebook: new non-mining item: Mining job? stays No (rule marker only)
+PASS  chromebook: existing event from before v48.23.7 is NOT backfilled (stays No)
+PASS  chromebook: rule event: DMIRS-SRS added in Podio turns Mining job? on, audited as a Podio refresh
+PASS  chromebook: rule event a tech set to No: left as No
+PASS  chromebook: explicit Yes kept when DMIRS-SRS is removed in Podio (never turned off)
+PASS  chromebook: Start fieldwork (manual) on a DMIRS-SRS item: Mining job? Yes
+PASS  chromebook: with ENVSS_CONFIG.minesRefreshExisting = true, the old auto event is turned on (audited)
+PASS  chromebook: tech No still kept with the switch on
+PASS  chromebook: labelled mine event shows both the service label and the Mines Reg badge, label first
+PASS  chromebook: another labelled mine event (ACA) shows label then Mines Reg
+PASS  chromebook: unlabelled mine event still shows Mines Reg after the code
+PASS  chromebook: event screen heading shows the code and Mines Reg
+PASS  chromebook: no page errors
+
+32/32 passed

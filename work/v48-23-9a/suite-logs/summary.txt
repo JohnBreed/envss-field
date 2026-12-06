@@ -1,0 +1,14 @@
+v48-23-8/unpool.test.mjs exit=0 56 pass  fail | 56/56 passed
+v48-23-7/dmirs.test.mjs exit=0 32 pass  fail | 32/32 passed
+v48-23-6/linked-stop-dailylog.test.mjs exit=0 86 pass  fail | 86/86 passed
+v48-20/linked.test.mjs exit=0 58 pass  fail | 58/58 passed
+v48-19c/test.mjs exit=0 72 pass  fail | 72/72 passed
+v48-21/fixes.test.mjs exit=0 38 pass  fail | 38/38 passed
+v48-23/slm.test.mjs exit=0 116 pass  fail | 116/116 passed
+v48-19/noise.test.mjs exit=0 145 pass  fail | 145/145 passed
+v48-19/jobtypes.test.mjs exit=0 61 pass  fail | 61/61 passed
+v48-19/multi.test.mjs exit=0 105 pass  fail | 105/105 passed
+v48-6/test.mjs exit=0 83 pass  fail | 83/83 passed
+v48-23-4/equip-refresh.test.mjs exit=0 43 pass  fail | 43/43 passed
+projlist/test.mjs exit=0 36 pass  fail | 36 passed, 0 failed
+DONE
