@@ -1,0 +1,21 @@
+13c13
+<   const VERSION = "48.19-labsync2";
+---
+>   const VERSION = "48.23.10-labsync3";
+264c264
+<       mode: p.mode || "", status: p.status || "", shiftDate: p.shiftDate || "", startMs: ms(p.startAt), endMs: ms(p.endAt),
+---
+>       mode: p.mode || "", trainKind: p.kind || "", status: p.status || "", shiftDate: p.shiftDate || "", startMs: ms(p.startAt), endMs: ms(p.endAt),
+277c277
+<       trainId: r.train_id || "", eventId: r.event_id || "", fieldId: String(r.media_id || "").trim(), sampleNo: r.sample_no || "", mode: r.mode || "", status: r.status || "",
+---
+>       trainId: r.train_id || "", eventId: r.event_id || "", fieldId: String(r.media_id || "").trim(), sampleNo: r.sample_no || "", mode: r.mode || "", trainKind: r.train_kind || "", status: r.status || "",
+283a284,285
+>   /* v48.23.10: a blank is a blank whatever its pump mode. Field blanks made from a personal train keep mode "personal" but carry kind "blank"
+>      and status "field_blank" (0019406 IESS123 / IESS130 on Envirolab PHK2288), so check all three. A train marked not used is never sent. */
+285c287,289
+<     if (f.mode === "blank") return "blank";
+---
+>     const st = String(f.status || "");
+>     if (st === "not_used") return "unused";
+>     if (f.mode === "blank" || f.trainKind === "blank" || st === "field_blank") return "blank";

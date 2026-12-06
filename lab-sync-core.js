@@ -253,7 +253,7 @@
     const analyses = (p.analyses || []).map(a => (a && a.code) || a).filter(Boolean);
     return {
       trainId: p.id || "", eventId: p.eventId || "", fieldId: String(p.mediaId || "").trim(), sampleNo: p.sampleNo != null ? String(p.sampleNo) : "",
-      mode: p.mode || "", status: p.status || "", shiftDate: p.shiftDate || "", startMs: ms(p.startAt), endMs: ms(p.endAt),
+      mode: p.mode || "", trainKind: p.kind || "", status: p.status || "", shiftDate: p.shiftDate || "", startMs: ms(p.startAt), endMs: ms(p.endAt),
       startFlow: num(p.startFlow), endFlow: num(p.endFlow), pump: p.pumpSerial || "", head: p.headId || "", contaminant: p.contaminantId || "",
       analyses: analyses, occupation: person.occupation || "", location: p.location || "", locationCode: p.locationCode || "",
       shiftHours: num(person.hours), daysOn: num(person.daysOn), daysOff: num(person.daysOff), seg: p.seg || "", comments: p.comments || ""
@@ -266,15 +266,19 @@
   /* flat table (tab separated export of the trains; see work/v48-19-lab-sync/README.md) -> field samples */
   function fieldFromTable(rows) {
     return rows.map(r => ({
-      trainId: r.train_id || "", eventId: r.event_id || "", fieldId: String(r.media_id || "").trim(), sampleNo: r.sample_no || "", mode: r.mode || "", status: r.status || "",
+      trainId: r.train_id || "", eventId: r.event_id || "", fieldId: String(r.media_id || "").trim(), sampleNo: r.sample_no || "", mode: r.mode || "", trainKind: r.train_kind || "", status: r.status || "",
       shiftDate: r.shift_date || "", startMs: ms(r.start_utc), endMs: ms(r.end_utc), startFlow: num(r.start_flow), endFlow: num(r.end_flow), pump: r.pump || "", head: r.head || "",
       contaminant: r.contam || "", analyses: String(r.analyses || "").split("+").map(s => s.trim()).filter(Boolean), occupation: r.occupation || "", location: r.location || "",
       locationCode: r.loc_code || "", shiftHours: num(r.hours), daysOn: num(r.days_on), daysOff: num(r.days_off), seg: r.seg || "", comments: r.comments || ""
     }));
   }
   /* a sample that was actually taken and sent: a pump run with times, or a field blank that went to the lab. "prepped" with no times = not used */
+  /* v48.23.10: a blank is a blank whatever its pump mode. Field blanks made from a personal train keep mode "personal" but carry kind "blank"
+     and status "field_blank" (0019406 IESS123 / IESS130 on Envirolab PHK2288), so check all three. A train marked not used is never sent. */
   function fieldKind(f) {
-    if (f.mode === "blank") return "blank";
+    const st = String(f.status || "");
+    if (st === "not_used") return "unused";
+    if (f.mode === "blank" || f.trainKind === "blank" || st === "field_blank") return "blank";
     if (f.startMs != null && f.endMs != null) return "sample";
     return "unused";
   }

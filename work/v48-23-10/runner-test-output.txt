@@ -1,0 +1,18 @@
+✔ runner core: fieldKind treats kind=blank / status=field_blank as a blank whatever the mode (0.68887ms)
+✔ runner core: fieldFromTable carries train_kind (0.215695ms)
+✔ repo core: fieldKind treats kind=blank / status=field_blank as a blank whatever the mode (0.135379ms)
+✔ repo core: fieldFromTable carries train_kind (0.175685ms)
+✔ 0019406: 9 rows at lab on PHK2288 including blanks IESS123 / IESS130 (4.652798ms)
+✔ 0019406 blanks were unmatched before the fix (old fieldKind) (3.210904ms)
+✔ 0019064: 28 results rows, sample 22 typo flag, one unmatched receipt line 274545 (9.791071ms)
+✔ report stage from Podio High Level Status (assumption Q3) (0.105792ms)
+✔ ALS / Intertek receipts give no rows (no parser yet) (2.190971ms)
+✔ upsert SQL never deletes (3.060267ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.311007

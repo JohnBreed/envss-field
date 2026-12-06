@@ -1,0 +1,206 @@
+{
+ "when": "2026-12-06T02:39:28.169Z",
+ "fails": 0,
+ "results": [
+  {
+   "name": "pixel7: running v48.23.10 with lab-status.js",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406: all 9 samples show 'At lab · PHK2288 · due 8 Dec'",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406: blanks IESS123 / IESS130 (kind blank, mode personal) show At lab",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406: ALS row and superseded results row ignored (IESS202 still At lab)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 event header: CoC created 27 Nov + At lab chip",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 project card: one lab chip (At lab)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064: all 28 samples show 'Results received · 422654'",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064: no CoC chip (only 'Create COC blocked' in the audit)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064 event header: Results received + Report drafted",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064 project card: Report drafted",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064 sample 22: lab check flag on the row, receipt 274545 explained on event and sample page",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064: only sample 22 carries a row flag (accepted leading-zero notes on blanks 13/14 stay quiet)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: sample page: the first #app .badge is still the field badge (v41 status painter target)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no chip clipped outside its row and no overlap with the title or field badge",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no horizontal scroll",
+   "ok": true
+  },
+  {
+   "name": "pixel7: field badges identical with chips on and off (displayStatus / badge untouched)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: sample filter counts unchanged",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no writes to envss_lab_status / envss_lab_events",
+   "ok": true
+  },
+  {
+   "name": "pixel7: lab tables read with GET and superseded_at=is.null",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no lab data in db (device sync payloads)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no lab data in the mocked envss_trains / envss_events payloads",
+   "ok": true
+  },
+  {
+   "name": "pixel7: offline reload: chips from the device cache",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no page errors",
+   "ok": true
+  },
+  {
+   "name": "pixel7: SQL not applied (404): field badge only, no chips, fails open",
+   "ok": true
+  },
+  {
+   "name": "pixel7: SQL not applied: no page errors",
+   "ok": true
+  },
+  {
+   "name": "chromebook: running v48.23.10 with lab-status.js",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406: all 9 samples show 'At lab · PHK2288 · due 8 Dec'",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406: blanks IESS123 / IESS130 (kind blank, mode personal) show At lab",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406: ALS row and superseded results row ignored (IESS202 still At lab)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 event header: CoC created 27 Nov + At lab chip",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 project card: one lab chip (At lab)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064: all 28 samples show 'Results received · 422654'",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064: no CoC chip (only 'Create COC blocked' in the audit)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064 event header: Results received + Report drafted",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064 project card: Report drafted",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064 sample 22: lab check flag on the row, receipt 274545 explained on event and sample page",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064: only sample 22 carries a row flag (accepted leading-zero notes on blanks 13/14 stay quiet)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: sample page: the first #app .badge is still the field badge (v41 status painter target)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no chip clipped outside its row and no overlap with the title or field badge",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no horizontal scroll",
+   "ok": true
+  },
+  {
+   "name": "chromebook: field badges identical with chips on and off (displayStatus / badge untouched)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: sample filter counts unchanged",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no writes to envss_lab_status / envss_lab_events",
+   "ok": true
+  },
+  {
+   "name": "chromebook: lab tables read with GET and superseded_at=is.null",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no lab data in db (device sync payloads)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no lab data in the mocked envss_trains / envss_events payloads",
+   "ok": true
+  },
+  {
+   "name": "chromebook: offline reload: chips from the device cache",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no page errors",
+   "ok": true
+  },
+  {
+   "name": "chromebook: SQL not applied (404): field badge only, no chips, fails open",
+   "ok": true
+  },
+  {
+   "name": "chromebook: SQL not applied: no page errors",
+   "ok": true
+  }
+ ]
+}
