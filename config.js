@@ -3,6 +3,8 @@ window.ENVSS_CONFIG = {
   googleClientId: "774855253897-dfb6mm9j2bi14uig1lg06pbi43qdp4bf.apps.googleusercontent.com",
   allowedDomain: "envss.com.au",
   appTitle: "ENVSS Field",
+  afmStatusWrite: false,   /* DRAFT: change Podio AFM status from the app. Keep false until John approves (server switch app_settings.afm_status_write must also be on) */
+  afmLabels: "new",        /* DRAFT: "new" = 0017889-011 / AFM 11 · Boundary · Mon 7 Dec, "old" = v48.23.10 labels */
   supabaseUrl: "https://luyprcmjyruznluboyms.supabase.co",
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1eXByY21qeXJ1em5sdWJveW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MDY1MjcsImV4cCI6MjEwNTk4MjUyN30.KXAKx97ceIAsdfmiKpORwGrBI1SpGOAUto-FryayjvE"
 };

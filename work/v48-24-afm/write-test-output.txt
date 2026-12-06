@@ -1,0 +1,27 @@
+PASS  coc_confirmed: applied (200)
+PASS  coc_confirmed: one Podio write, send-report option 3 (Confirmed - COC Sent to Lab)
+PASS  coc_confirmed: audit row applied with who / device / revisions
+PASS  replay of the same request_id: no second Podio write
+PASS  conflict: 409, nothing written, Podio value returned
+PASS  conflict: audited as conflict
+PASS  cancel: applied, final report status 6 then generate-report 8
+PASS  cancel: second field changed in Podio -> 409 and NO write at all
+PASS  Globiflow trigger option (Send Field Sheet/COC to Laboratory) refused
+PASS  unknown action (send final report) refused
+PASS  action from a state it isn't allowed from refused
+PASS  refusals wrote nothing to Podio and were audited as denied
+PASS  no action ever sets 'Generate Field Sheet/COC'
+PASS  no action ever sets 'Send Field Sheet/COC to Laboratory'
+PASS  no action ever sets 'Generate Final Report'
+PASS  no action ever sets 'Send final Report to Client'
+PASS  no action ever sets 'Report Generated'
+PASS  no action ever sets 'Report Sent to Client'
+PASS  no action ever sets 'Invoiced'
+PASS  no action ever sets 'Lab Results Loaded - Final Report Needed'
+PASS  server switch off: 403 disabled, no write, no audit row
+PASS  not signed in as staff: 401, no write
+PASS  item in another Podio app: refused
+PASS  Podio read fails: 502, nothing written, audited error
+PASS  second write fails: reported as partly updated and audited
+PASS  item id must be the Podio item id, not a reference
+ALL PASS (26)

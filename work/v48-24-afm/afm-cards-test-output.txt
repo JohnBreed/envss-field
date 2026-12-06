@@ -1,0 +1,91 @@
+PASS  pixel7: Perth Park-011 card heading is 0017889-011
+PASS  pixel7: Perth Park-011: 10 of 13 events done (Podio report sent = done)
+PASS  pixel7: Perth Park-011: 13 event rows, all Podio items
+PASS  pixel7: 3309 and 3310 (same reference) are two separate rows, keyed by Podio item id
+PASS  pixel7: closed Burswood-010 AFM field event is not on the Perth Park-011 card
+PASS  pixel7: row label: AFM 11 · Boundary · Mon 7 Dec
+PASS  pixel7: row label without identifier: AFM 12 · Mon 7 Dec
+PASS  pixel7: all sampler names shown (Jade Van Schalkwyk, Jerico Sanchez)
+PASS  pixel7: row 11 samplers from Podio samples: both names
+PASS  pixel7: done rows show Podio: Report sent; planned rows Podio: Planned
+PASS  pixel7: Podio link on a row goes to the AFM Event item (app_item_id 3322)
+PASS  pixel7: Perth Park-011 is in Next 7 days (next unfinished event Mon 7 Dec)
+PASS  pixel7: 0019438-001: 3 of 4 done (report generated counts as done), heading 0019438-001
+PASS  pixel7: 0018563: cancelled Oct / Nov events (finished, before this month) are off the card
+PASS  pixel7: 0018811 AFM 1: lab overdue flagged (3 days since samples went in, > 2)
+PASS  pixel7: 0018811 AFM 2: awaiting lab, not flagged (1 day), due Mon 7 Dec
+PASS  pixel7: 0018811 card shows the overdue flag (worst event), not just the current one
+PASS  pixel7: overdue flag on 0018811: card + AFM 1 row only (AFM 2 not flagged)
+PASS  pixel7: no separate 'awaiting lab' section was added
+PASS  pixel7: write-back OFF by default: no Change Podio status control
+PASS  pixel7: AFM event page shows Podio status + overdue lab line
+PASS  pixel7: 3310 event page shows its own Podio row (Report sent, AFM 2 work area)
+PASS  pixel7: no edge-function call and no Podio API call with write-back off
+PASS  pixel7: no page errors
+PASS  pixel7: old labels: heading stays 0017889, rows show the Podio reference
+PASS  pixel7: old labels: grouping / counts unchanged (10 of 13)
+PASS  pixel7: old labels: no page errors
+PASS  pixel7: 0019438-001 with its 7 Dec event cancelled: not in Next 7 days, 4 of 4 done
+PASS  pixel7: view missing: no Podio status chips (fails open)
+PASS  pixel7: view missing: planned AFM events still listed from the v48.5 pull, keyed by item id
+PASS  pixel7: view missing: no page errors
+PASS  pixel7: write ON: planned event offers coc_confirmed, coc_na, cancel only
+PASS  pixel7: write ON: report-sent event offers no change
+PASS  pixel7: offline: change queued on the device with the value the phone saw
+PASS  pixel7: offline: row shows 'Waiting to send to Podio'
+PASS  pixel7: offline: nothing reached the edge function
+PASS  pixel7: back online: one POST with item id, action, from/to, request id
+PASS  pixel7: applied: kept until Podio shows it (sentOk), no resend
+PASS  pixel7: applied: flush again sends nothing more
+PASS  pixel7: after the Podio copy shows the change, the queue is empty
+PASS  pixel7: conflict: change dropped, staff told Podio wins
+PASS  pixel7: server switch off: refused, nothing queued, staff told
+PASS  pixel7: cancel request carried both fields
+PASS  pixel7: the app never calls the Podio API directly
+PASS  pixel7: write ON: no page errors
+PASS  chromebook: Perth Park-011 card heading is 0017889-011
+PASS  chromebook: Perth Park-011: 10 of 13 events done (Podio report sent = done)
+PASS  chromebook: Perth Park-011: 13 event rows, all Podio items
+PASS  chromebook: 3309 and 3310 (same reference) are two separate rows, keyed by Podio item id
+PASS  chromebook: closed Burswood-010 AFM field event is not on the Perth Park-011 card
+PASS  chromebook: row label: AFM 11 · Boundary · Mon 7 Dec
+PASS  chromebook: row label without identifier: AFM 12 · Mon 7 Dec
+PASS  chromebook: all sampler names shown (Jade Van Schalkwyk, Jerico Sanchez)
+PASS  chromebook: row 11 samplers from Podio samples: both names
+PASS  chromebook: done rows show Podio: Report sent; planned rows Podio: Planned
+PASS  chromebook: Podio link on a row goes to the AFM Event item (app_item_id 3322)
+PASS  chromebook: Perth Park-011 is in Next 7 days (next unfinished event Mon 7 Dec)
+PASS  chromebook: 0019438-001: 3 of 4 done (report generated counts as done), heading 0019438-001
+PASS  chromebook: 0018563: cancelled Oct / Nov events (finished, before this month) are off the card
+PASS  chromebook: 0018811 AFM 1: lab overdue flagged (3 days since samples went in, > 2)
+PASS  chromebook: 0018811 AFM 2: awaiting lab, not flagged (1 day), due Mon 7 Dec
+PASS  chromebook: 0018811 card shows the overdue flag (worst event), not just the current one
+PASS  chromebook: overdue flag on 0018811: card + AFM 1 row only (AFM 2 not flagged)
+PASS  chromebook: no separate 'awaiting lab' section was added
+PASS  chromebook: write-back OFF by default: no Change Podio status control
+PASS  chromebook: AFM event page shows Podio status + overdue lab line
+PASS  chromebook: 3310 event page shows its own Podio row (Report sent, AFM 2 work area)
+PASS  chromebook: no edge-function call and no Podio API call with write-back off
+PASS  chromebook: no page errors
+PASS  chromebook: old labels: heading stays 0017889, rows show the Podio reference
+PASS  chromebook: old labels: grouping / counts unchanged (10 of 13)
+PASS  chromebook: old labels: no page errors
+PASS  chromebook: 0019438-001 with its 7 Dec event cancelled: not in Next 7 days, 4 of 4 done
+PASS  chromebook: view missing: no Podio status chips (fails open)
+PASS  chromebook: view missing: planned AFM events still listed from the v48.5 pull, keyed by item id
+PASS  chromebook: view missing: no page errors
+PASS  chromebook: write ON: planned event offers coc_confirmed, coc_na, cancel only
+PASS  chromebook: write ON: report-sent event offers no change
+PASS  chromebook: offline: change queued on the device with the value the phone saw
+PASS  chromebook: offline: row shows 'Waiting to send to Podio'
+PASS  chromebook: offline: nothing reached the edge function
+PASS  chromebook: back online: one POST with item id, action, from/to, request id
+PASS  chromebook: applied: kept until Podio shows it (sentOk), no resend
+PASS  chromebook: applied: flush again sends nothing more
+PASS  chromebook: after the Podio copy shows the change, the queue is empty
+PASS  chromebook: conflict: change dropped, staff told Podio wins
+PASS  chromebook: server switch off: refused, nothing queued, staff told
+PASS  chromebook: cancel request carried both fields
+PASS  chromebook: the app never calls the Podio API directly
+PASS  chromebook: write ON: no page errors
+ALL PASS (90)
