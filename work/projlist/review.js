@@ -145,8 +145,19 @@
       return ev;
     }
 
+    /* v48.23.8: a job with several active Podio projects is NOT pooled; each card lists only its own project's events
+       and Podio rows. A job with one active Podio project still pools its closed siblings / field duplicate (unchanged). */
+    const split = typeof window.envssSplitJob === "function" && window.envssSplitJob(p);
+    const itemId = split ? window.envssProjItemId(p) : "";
+    const mine = function (pick) {
+      return function (row) {
+        if (!split) return true;
+        const k = pick(row) || {};
+        return k.itemId ? String(k.itemId) === itemId : (!!k.code && k.code === codeOf(p));
+      };
+    };
     const projectIds = new Set([String(p.id)]);
-    if (typeof db !== "undefined" && db && job) {
+    if (!split && typeof db !== "undefined" && db && job) {
       (db.projects || []).forEach(function (x) { if (job7(x) === job) projectIds.add(String(x.id)); });
     }
     if (typeof db !== "undefined" && db) {
@@ -170,7 +181,7 @@
     }
 
     if (job) {
-      const rows = (hygCache()[job] || {}).rows || [];
+      const rows = ((hygCache()[job] || {}).rows || []).filter(mine(function (row) { const x = row.payload || row; return { itemId: x.projectItemId, code: x.fieldCode }; }));
       rows.forEach(function (row) {
         const pl = row.payload || row;
         const ev = {
@@ -186,8 +197,10 @@
         };
         put(ev, false);
       });
+      const afmMine = mine(function (row) { return { itemId: row.projectItemId }; });
       (afmCache().events || []).forEach(function (row) {
         if (!row || String(row.jobNumber || "") !== job) return;
+        if (!afmMine(row)) return;
         if (row.open === false) return;
         const names = uniqueNames(row.sampledBy) ;
         const fromSamples = samplersForAfmItem(row.itemId);
@@ -272,7 +285,13 @@
   const COLLAPSE_DEFAULT = { nodate: true, test: true };
 
   function shortName(p) {
-    return p.shortName || String(p.name || "").replace(/^\d{7}[-_ ]*/, "") || p.number;
+    return p.shortName || String(p.name || "").replace(/^\d{7}(?:-\d{3}(?!\d))?[-_ ]*/, "") || p.number;
+  }
+  /* v48.23.8: card heading = the full Podio title code (0019185-001), else the plain job number. */
+  function codeOf(p) {
+    if (typeof window.envssProjectCode === "function") return window.envssProjectCode(p) || "";
+    const m = /^(\d{7}-\d{3})(?!\d)/.exec(String(p && p.name || "").trim());
+    return m ? m[1] : String((p && p.number) || "");
   }
   function typeLab(t) { return t === "fibre" ? "AFM" : t === "fit" ? "Fit testing" : "Hygiene"; }
 
@@ -298,7 +317,7 @@
     const chev = n > 1 ? '<button type="button" class="btn ghost plr-chev" data-plr-expand="' + esc(p.id) + '" aria-label="Show events">' + (expanded ? "▴" : "▾") + "</button>" : "";
     return '<div class="card open-project plr-card" data-project="' + esc(p.id) + '" style="display:block;width:100%;text-align:left">'
       + '<div class="row"><div class="grow">'
-      + '<div class="brand-type" style="font-weight:700;color:var(--navy);font-size:18px">' + esc(p.number || "No job number") + "</div>"
+      + '<div class="brand-type" style="font-weight:700;color:var(--navy);font-size:18px">' + esc(codeOf(p) || "No job number") + "</div>"
       + '<div class="muted plr-title">' + esc(shortName(p) || "No title") + (p.client ? " · " + esc(p.client) : "") + "</div>"
       + (sub ? '<div class="muted">' + esc(sub) + "</div>" : "")
       + (sum ? '<div class="plr-sum">' + esc(sum) + "</div>" : "")
@@ -320,14 +339,31 @@
     if (p && p.name) r += 1;
     return r;
   }
+  /* v48.23.8: one card per Podio Occ Hygiene item. Real Podio projects (podio-<item id>) are never merged with each
+     other, even when they share a 7-digit job number. Everything else (field-made duplicates, AFM stubs, old-style rows)
+     still collapses to the single best row per job, and is dropped when the job has a real Podio project. */
+  function isRealPodio(p) {
+    return typeof window.envssRealPodio === "function" ? window.envssRealPodio(p) : false;
+  }
   function uniqueByJob(list) {
     const by = new Map();
+    const real = new Map();
     list.forEach(function (p) {
       const k = job7(p) || p.id;
+      if (isRealPodio(p)) { (real.get(k) || real.set(k, []).get(k)).push(p); return; }
       const prev = by.get(k);
       if (!prev || rankProject(p) > rankProject(prev)) by.set(k, p);
     });
-    return Array.from(by.values());
+    const out = [];
+    const seen = new Set();
+    list.forEach(function (p) {
+      const k = job7(p) || p.id;
+      if (isRealPodio(p)) { out.push(p); return; }
+      if (real.has(k) || seen.has(k) || by.get(k) !== p) return;
+      seen.add(k);
+      out.push(p);
+    });
+    return out;
   }
   function liveProjects() {
     const all = (typeof db !== "undefined" && db && db.projects) ? db.projects : [];
@@ -356,7 +392,7 @@
       if (hideNone && (it.g === "nodate" || it.g === "test")) return false;
       return true;
     });
-    items.sort((a, b) => a.nd.localeCompare(b.nd) || String(a.p.number).localeCompare(String(b.p.number)));
+    items.sort((a, b) => a.nd.localeCompare(b.nd) || codeOf(a.p).localeCompare(codeOf(b.p)));
     return { mode, today, items, projects };
   }
 
