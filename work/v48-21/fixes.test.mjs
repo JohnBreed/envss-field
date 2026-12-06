@@ -24,8 +24,8 @@ const TOMORROW = (() => {
 const html = fs.readFileSync(path.join(root, "field.html"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw-field.js"), "utf8");
 const nz = fs.readFileSync(path.join(root, "noise.js"), "utf8");
-check("APP_VERSION is 48.23.9", /const APP_VERSION = "48\.23\.9";/.test(html));
-check("sw-field.js is v48.23.9 with cache envss-field-v48-23-9", /const VERSION = "48\.23\.9";/.test(sw) && /const CACHE = "envss-field-v48-23-9";/.test(sw));
+check("APP_VERSION is 48.23.11", /const APP_VERSION = "48\.23\.11";/.test(html));
+check("sw-field.js is v48.23.11 with cache envss-field-v48-23-11", /const VERSION = "48\.23\.11";/.test(sw) && /const CACHE = "envss-field-v48-23-11";/.test(sw));
 check("noise.js reports 48.23.6", /const NOISE_VERSION = "48\.23\.6";/.test(nz));
 check("whoText prefers the signed-in session", /audit "who" comes from the signed-in Google account/.test(html) && /function sessionLogin\(\)/.test(html));
 check("photoTypeOf maps noiseScreen to meter (v48.23: noiseSpectrum has its own _spectrum_ name)", /field === "noiseScreen"\) return "meter"/.test(html) && /field === "noiseSpectrum"\) return "spectrum"/.test(html));
@@ -80,7 +80,7 @@ for (const vp of ["pixel7", "chromebook"]) {
   await seed(page, "2026-11-26");
 
   const ver = await page.evaluate(() => ({ app: APP_VERSION, title: document.title, head: (document.getElementById("appVersion") || {}).textContent, noise: ENVSS_NOISE && ENVSS_NOISE.version, today: todayAwst(), tom: addDaysAwst(todayAwst(), 1) }));
-  check(vp + ": running v48.23.9 (today/tomorrow helpers agree with AWST)", ver.app === "48.23.9" && ver.title === "ENVSS Field v48.23.9" && ver.head === "v48.23.9" && ver.noise === "48.23.6" && ver.today === TODAY && ver.tom === TOMORROW, JSON.stringify(ver));
+  check(vp + ": running v48.23.11 (today/tomorrow helpers agree with AWST)", /^48\.23\.11$/.test(ver.app) && ver.title === "ENVSS Field v" + ver.app && ver.head === "v" + ver.app && ver.noise === "48.23.6" && ver.today === TODAY && ver.tom === TOMORROW, JSON.stringify(ver));
 
   /* 2. who comes from the signed-in session, not a stale operator name in device storage */
   const who = await page.evaluate(() => {

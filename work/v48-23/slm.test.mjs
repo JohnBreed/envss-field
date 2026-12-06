@@ -20,8 +20,8 @@ const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth", ye
 const html = fs.readFileSync(path.join(root, "field.html"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw-field.js"), "utf8");
 const nzs = fs.readFileSync(path.join(root, "noise.js"), "utf8");
-check("APP_VERSION / title / header are 48.23.9", /const APP_VERSION = "48\.23\.9";/.test(html) && /<title>ENVSS Field v48\.23\.9<\/title>/.test(html) && /id="appVersion">v48\.23\.9</.test(html));
-check("sw-field.js is v48.23.9 with cache envss-field-v48-23-9", /const VERSION = "48\.23\.9";/.test(sw) && /const CACHE = "envss-field-v48-23-9";/.test(sw));
+check("APP_VERSION / title / header are 48.23.11", /const APP_VERSION = "48\.23\.11";/.test(html) && /<title>ENVSS Field v48\.23\.11<\/title>/.test(html) && /id="appVersion">v48\.23\.11</.test(html));
+check("sw-field.js is v48.23.11 with cache envss-field-v48-23-11", /const VERSION = "48\.23\.11";/.test(sw) && /const CACHE = "envss-field-v48-23-11";/.test(sw));
 check("noise.js reports 48.23.6; no ?v=48.22 left in field.html", /const NOISE_VERSION = "48\.23\.6";/.test(nzs) && !/\?v=48\.22/.test(html));
 check("spectrum photos are named _spectrum_, meter photos stay _meter_", /field === "noiseSpectrum"\) return "spectrum"/.test(html) && /field === "noiseScreen"\) return "meter"/.test(html));
 
@@ -94,7 +94,7 @@ for (const vp of ["pixel7", "chromebook"]) {
   await seed(page); await dismiss(page);
   const L = s => vp + ": " + s;
 
-  check(L("running v48.23.9 (app + noise.js)"), await page.evaluate(() => APP_VERSION === "48.23.9" && ENVSS_NOISE.version === "48.23.6"));
+  check(L("running v48.23.11 (app + noise.js)"), await page.evaluate(() => /^48\.23\.11$/.test(APP_VERSION) && ENVSS_NOISE.version === "48.23.6"));
   const mg = await page.evaluate(() => { const S = ENVSS_NOISE.slm, T = ["31.5 Hz 50.0 dB", "31.5 Hz 50.0 dB", "31.5 Hz 59.0 dB"];
     return { crop: S.mergeSpectrum(T, { "31.5": ["59.0", "59.0"] }), split: S.mergeSpectrum(T, { "31.5": ["59.0", "99.0"] }), none: S.mergeSpectrum(T), cv: [S.cropValue("59.0"), S.cropValue("590"), S.cropValue("5 9 . 0"), S.cropValue("9")] }; });
   check(L("spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority"), mg.crop.bands["31.5"] === "59.0" && !!mg.crop.unsure["31.5"] && mg.split.bands["31.5"] === "50.0" && mg.none.bands["31.5"] === "50.0" && !!mg.none.unsure["31.5"] && mg.cv.join() === "59.0,59.0,59.0,", JSON.stringify(mg));

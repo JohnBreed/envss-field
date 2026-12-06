@@ -1,0 +1,174 @@
+{
+ "when": "2026-12-06T04:00:26.771Z",
+ "fails": 0,
+ "results": [
+  {
+   "name": "pixel7: 0019406 button found",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 badge stage is Event complete (upload_ready)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 button is disabled",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 button text is Event completed 27 Nov",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 button looks grey, not bright green",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 button has no markEventUpload onclick",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406: clicking or calling markEventUpload does not add another audit or a dialog",
+   "ok": true
+  },
+  {
+   "name": "pixel7: open event button stays enabled and says Mark event complete",
+   "ok": true
+  },
+  {
+   "name": "pixel7: open event button is not greyed",
+   "ok": true
+  },
+  {
+   "name": "pixel7: complete event with no audit date says Event completed (no date)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: AFM complete button is disabled and says Event completed 2 Dec",
+   "ok": true
+  },
+  {
+   "name": "pixel7: fit-test complete button (#fitMarkComplete) is disabled and says Event completed 1 Dec",
+   "ok": true
+  },
+  {
+   "name": "pixel7: open fit-test button stays enabled and says Mark event complete",
+   "ok": true
+  },
+  {
+   "name": "pixel7: vent complete button is disabled and says Event completed 3 Dec",
+   "ok": true
+  },
+  {
+   "name": "pixel7: event ☰ menu has no reopen/undo-complete item",
+   "ok": true
+  },
+  {
+   "name": "pixel7: event ☰ menu still has Export or Create COC / Print",
+   "ok": true
+  },
+  {
+   "name": "pixel7: eventCompletedDay uses AWST (27 Nov 07:10Z -> 27 Nov)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: eventCompletedDay rolls 26 Nov 16:00Z to 27 Nov AWST",
+   "ok": true
+  },
+  {
+   "name": "pixel7: eventCompletedDay keeps 26 Nov 15:59Z as 26 Nov AWST",
+   "ok": true
+  },
+  {
+   "name": "pixel7: eventCompletedDay returns empty string for a missing stamp",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no page errors",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 button found",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 badge stage is Event complete (upload_ready)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 button is disabled",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 button text is Event completed 27 Nov",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 button looks grey, not bright green",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 button has no markEventUpload onclick",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406: clicking or calling markEventUpload does not add another audit or a dialog",
+   "ok": true
+  },
+  {
+   "name": "chromebook: open event button stays enabled and says Mark event complete",
+   "ok": true
+  },
+  {
+   "name": "chromebook: open event button is not greyed",
+   "ok": true
+  },
+  {
+   "name": "chromebook: complete event with no audit date says Event completed (no date)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: AFM complete button is disabled and says Event completed 2 Dec",
+   "ok": true
+  },
+  {
+   "name": "chromebook: fit-test complete button (#fitMarkComplete) is disabled and says Event completed 1 Dec",
+   "ok": true
+  },
+  {
+   "name": "chromebook: open fit-test button stays enabled and says Mark event complete",
+   "ok": true
+  },
+  {
+   "name": "chromebook: vent complete button is disabled and says Event completed 3 Dec",
+   "ok": true
+  },
+  {
+   "name": "chromebook: event ☰ menu has no reopen/undo-complete item",
+   "ok": true
+  },
+  {
+   "name": "chromebook: event ☰ menu still has Export or Create COC / Print",
+   "ok": true
+  },
+  {
+   "name": "chromebook: eventCompletedDay uses AWST (27 Nov 07:10Z -> 27 Nov)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: eventCompletedDay rolls 26 Nov 16:00Z to 27 Nov AWST",
+   "ok": true
+  },
+  {
+   "name": "chromebook: eventCompletedDay keeps 26 Nov 15:59Z as 26 Nov AWST",
+   "ok": true
+  },
+  {
+   "name": "chromebook: eventCompletedDay returns empty string for a missing stamp",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no page errors",
+   "ok": true
+  }
+ ]
+}

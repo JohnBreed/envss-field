@@ -89,7 +89,7 @@ for (const vp of vps) {
     await shot("project-0019185-003");
     await ctx.close(); continue;
   }
-  check(L("running v48.23.9"), await page.evaluate(() => APP_VERSION === "48.23.9"));
+  check(L("running v48.23.11"), await page.evaluate(() => /^48\.23\.11$/.test(APP_VERSION)));
   const cards = await page.evaluate(() => [...document.querySelectorAll(".plr-card")].map(el => ({ id: el.getAttribute("data-project"), code: (el.querySelector(".brand-type") || {}).textContent || "", title: (el.querySelector(".plr-title") || {}).textContent || "", text: el.innerText.replace(/\s+/g, " ").trim() })));
   const codes = cards.map(c => c.code).sort();
   const c185 = cards.filter(c => c.code.startsWith("0019185")).map(c => c.code).sort();
@@ -98,7 +98,16 @@ for (const vp of vps) {
   const c300 = cards.filter(c => c.code.startsWith("0019300")).map(c => c.code).sort();
   check(L("0019300 shows 2 cards: -001 Kewdale and -002 Hazelmere"), JSON.stringify(c300) === JSON.stringify(["0019300-001", "0019300-002"]), JSON.stringify(c300));
   check(L("card title line has no stray '001-' prefix"), cards.filter(c => c.code === "0019185-001").every(c => /^Construction Sciences-HYG-ACA NSED-Bunbury Laboratory/.test(c.title)), JSON.stringify(cards.filter(c => c.code === "0019185-001")));
-  check(L("single-project jobs keep one card and the plain job number: 0019321, 0017889, 0019219"), ["0019321", "0017889", "0019219"].every(j => cards.filter(c => c.code === j).length === 1) && cards.filter(c => /^(0019321|0017889|0019219)/.test(c.code)).length === 3, JSON.stringify(codes));
+  /* v48.24 draft: John chose the new short labels (6 Dec). 0017889's title ends in -011, so the heading is 0017889-011.
+     0019321 and 0019219 have no trailing -NNN and stay the plain job number. One card each, unchanged. */
+  check(L("single-project jobs keep one card: 0019321, 0017889-011 (new labels), 0019219"), ["0019321", "0017889-011", "0019219"].every(j => cards.filter(c => c.code === j).length === 1) && cards.filter(c => /^(0019321|0017889|0019219)/.test(c.code)).length === 3, JSON.stringify(codes));
+  /* old-labels variant (cheap in-session flip): heading reverts to the plain job number, as on v48.23.10. */
+  await page.evaluate(() => { window.ENVSS_AFM_LABELS = "old"; render(); });
+  await sleep(300);
+  const codesOld = await page.evaluate(() => [...document.querySelectorAll(".plr-card")].map(el => (el.querySelector(".brand-type") || {}).textContent || "").sort());
+  check(L("old labels: 0017889 heading is the plain job number (0019321 and 0019219 unchanged)"), ["0019321", "0017889", "0019219"].every(j => codesOld.filter(c => c === j).length === 1) && codesOld.filter(c => /^(0019321|0017889|0019219)/.test(c)).length === 3, JSON.stringify(codesOld));
+  await page.evaluate(() => { window.ENVSS_AFM_LABELS = "new"; render(); });
+  await sleep(300);
   check(L("every card is a different project (no job number repeated except split jobs)"), (() => { const n = cards.map(c => c.id); return new Set(n).size === n.length; })());
 
   /* events per card */
