@@ -1,0 +1,318 @@
+{
+ "when": "2026-12-06T04:04:32.012Z",
+ "fails": 0,
+ "results": [
+  {
+   "name": "pixel7: running v48.23.10.1 with lab-status.js",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 card: At lab · PHK2288 · due 8 Dec, no flag",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064 card: Report drafted (Podio project status Report Pending) + ⚠ lab check (sample 22 receipt typo)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0018637 (no field events, Podio Lab Results Pending): muted 'Lab results pending · Podio'",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019500 (field work only, no lab rows, no CoC): no lab chip at all",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019501 (3 events: awaiting / at lab / results in): 'Awaiting lab · 1 of 3 events' + ⚠ 5 days",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019502 (two events awaiting, CoCs 3 and 1 days old): 'Awaiting lab · 2 of 2 events' + ⚠ 3 days (oldest)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019507 (CoC 1 day ago): 'Awaiting lab · 3 samples', under the 2-day flag",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019503 (3 of 4 receipted): 'At lab · PHK3003 · 3/4 receipted' + ⚠ 1 sample not on receipt",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019504 (2 of 4 results): 'At lab · PHK3004 · 2/4 results'",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019505 (all results): 'Results in 3/3'",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019506 (Podio Report Pending, no app rows): 'Report drafted'",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019508 (Podio says lab pending, app has CoC but no rows): NOT 'Awaiting lab', shows the Podio-only chip",
+   "ok": true
+  },
+  {
+   "name": "pixel7: chips and flags stay inside their card",
+   "ok": true
+  },
+  {
+   "name": "pixel7: lab group holds exactly the 9 lab/report jobs",
+   "ok": true
+  },
+  {
+   "name": "pixel7: lab group sorted: overdue first, then least advanced (awaiting, at lab, results in, report)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: group header summary: ⚠ 1 over 2 days · 1 awaiting lab · 5 at lab · 3 report / results in",
+   "ok": true
+  },
+  {
+   "name": "pixel7: jobs outside the lab group keep their order and still get chips (0019502 awaiting, In Progress)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064 project header: Report drafted; line '1 event: 1 report drafted.'",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019064 event row still carries its own Report drafted chip",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019406 project header: At lab · PHK2288 · due 8 Dec; line '1 event: 1 at lab (PHK2288).'",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019500 (no lab rows) project header: nothing added",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019501 project header: chip, ⚠ 5 days and the per-stage line",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019503 project header: 3/4 receipted + flag",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0019506 header: Report drafted from Podio with an honest line",
+   "ok": true
+  },
+  {
+   "name": "pixel7: 0018637 header: Podio-only chip, line says the app has no rows",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no horizontal scroll",
+   "ok": true
+  },
+  {
+   "name": "pixel7: ENVSS_CONFIG.labProjectChips = false: no project chips, no group summary, original (job number) order; event chips stay",
+   "ok": true
+  },
+  {
+   "name": "pixel7: ENVSS_CONFIG.labChips = false: nothing painted anywhere",
+   "ok": true
+  },
+  {
+   "name": "pixel7: field stage badge and 'events done' line identical with the roll-up on and off (card set unchanged)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: ENVSS_CONFIG.labAwaitingFlagDays = 5 moves the flag threshold (0019502's 3 days no longer flagged)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no writes to envss_lab_status / envss_lab_events",
+   "ok": true
+  },
+  {
+   "name": "pixel7: lab tables only read with GET (no extra requests from the roll-up)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no lab data in db (device sync payloads)",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no lab data in the mocked envss_trains / envss_events / envss_projects payloads",
+   "ok": true
+  },
+  {
+   "name": "pixel7: offline reload: project chips from the device cache",
+   "ok": true
+  },
+  {
+   "name": "pixel7: no page errors",
+   "ok": true
+  },
+  {
+   "name": "pixel7: lab tables 404: no app-derived lab claims; only the Podio-status chips remain",
+   "ok": true
+  },
+  {
+   "name": "pixel7: lab tables 404: no page errors",
+   "ok": true
+  },
+  {
+   "name": "chromebook: running v48.23.10.1 with lab-status.js",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 card: At lab · PHK2288 · due 8 Dec, no flag",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064 card: Report drafted (Podio project status Report Pending) + ⚠ lab check (sample 22 receipt typo)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0018637 (no field events, Podio Lab Results Pending): muted 'Lab results pending · Podio'",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019500 (field work only, no lab rows, no CoC): no lab chip at all",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019501 (3 events: awaiting / at lab / results in): 'Awaiting lab · 1 of 3 events' + ⚠ 5 days",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019502 (two events awaiting, CoCs 3 and 1 days old): 'Awaiting lab · 2 of 2 events' + ⚠ 3 days (oldest)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019507 (CoC 1 day ago): 'Awaiting lab · 3 samples', under the 2-day flag",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019503 (3 of 4 receipted): 'At lab · PHK3003 · 3/4 receipted' + ⚠ 1 sample not on receipt",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019504 (2 of 4 results): 'At lab · PHK3004 · 2/4 results'",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019505 (all results): 'Results in 3/3'",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019506 (Podio Report Pending, no app rows): 'Report drafted'",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019508 (Podio says lab pending, app has CoC but no rows): NOT 'Awaiting lab', shows the Podio-only chip",
+   "ok": true
+  },
+  {
+   "name": "chromebook: chips and flags stay inside their card",
+   "ok": true
+  },
+  {
+   "name": "chromebook: lab group holds exactly the 9 lab/report jobs",
+   "ok": true
+  },
+  {
+   "name": "chromebook: lab group sorted: overdue first, then least advanced (awaiting, at lab, results in, report)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: group header summary: ⚠ 1 over 2 days · 1 awaiting lab · 5 at lab · 3 report / results in",
+   "ok": true
+  },
+  {
+   "name": "chromebook: jobs outside the lab group keep their order and still get chips (0019502 awaiting, In Progress)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064 project header: Report drafted; line '1 event: 1 report drafted.'",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019064 event row still carries its own Report drafted chip",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019406 project header: At lab · PHK2288 · due 8 Dec; line '1 event: 1 at lab (PHK2288).'",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019500 (no lab rows) project header: nothing added",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019501 project header: chip, ⚠ 5 days and the per-stage line",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019503 project header: 3/4 receipted + flag",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0019506 header: Report drafted from Podio with an honest line",
+   "ok": true
+  },
+  {
+   "name": "chromebook: 0018637 header: Podio-only chip, line says the app has no rows",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no horizontal scroll",
+   "ok": true
+  },
+  {
+   "name": "chromebook: ENVSS_CONFIG.labProjectChips = false: no project chips, no group summary, original (job number) order; event chips stay",
+   "ok": true
+  },
+  {
+   "name": "chromebook: ENVSS_CONFIG.labChips = false: nothing painted anywhere",
+   "ok": true
+  },
+  {
+   "name": "chromebook: field stage badge and 'events done' line identical with the roll-up on and off (card set unchanged)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: ENVSS_CONFIG.labAwaitingFlagDays = 5 moves the flag threshold (0019502's 3 days no longer flagged)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no writes to envss_lab_status / envss_lab_events",
+   "ok": true
+  },
+  {
+   "name": "chromebook: lab tables only read with GET (no extra requests from the roll-up)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no lab data in db (device sync payloads)",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no lab data in the mocked envss_trains / envss_events / envss_projects payloads",
+   "ok": true
+  },
+  {
+   "name": "chromebook: offline reload: project chips from the device cache",
+   "ok": true
+  },
+  {
+   "name": "chromebook: no page errors",
+   "ok": true
+  },
+  {
+   "name": "chromebook: lab tables 404: no app-derived lab claims; only the Podio-status chips remain",
+   "ok": true
+  },
+  {
+   "name": "chromebook: lab tables 404: no page errors",
+   "ok": true
+  }
+ ]
+}

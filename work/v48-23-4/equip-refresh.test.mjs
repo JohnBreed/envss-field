@@ -8,8 +8,8 @@ const results = [];
 function check(name, ok, detail) { results.push({ ok: !!ok, name }); console.log((ok ? "PASS" : "FAIL") + "  " + name + (detail != null && !ok ? " — " + String(detail).slice(0, 700) : "")); }
 const html = fs.readFileSync(path.join(root, "field.html"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw-field.js"), "utf8");
-check("APP_VERSION / title / header are 48.23.9", /const APP_VERSION = "48\.23\.9";/.test(html) && /<title>ENVSS Field v48\.23\.9<\/title>/.test(html) && /id="appVersion">v48\.23\.9</.test(html));
-check("sw-field.js v48.23.9 with new cache", /const VERSION = "48\.23\.9";/.test(sw) && /const CACHE = "envss-field-v48-23-9";/.test(sw) && /v48\.23\.4: rotameter/.test(sw));
+check("APP_VERSION / title / header are 48.23.9", /const APP_VERSION = "48\.23\.(9|10)(\.\d+)?";/.test(html) && /<title>ENVSS Field v48\.23\.(9|10)(\.\d+)?<\/title>/.test(html) && /id="appVersion">v48\.23\.(9|10)(\.\d+)?</.test(html));
+check("sw-field.js v48.23.9 with new cache", /const VERSION = "48\.23\.(9|10)(\.\d+)?";/.test(sw) && /const CACHE = "envss-field-v48-23-(9|10)(-\d+)?";/.test(sw) && /v48\.23\.4: rotameter/.test(sw));
 check("no Podio write and no new write path in the equipment code", !/podio\.com\/(item|app)/.test(html.slice(html.indexOf("var EQUIP_VIEWS"), html.indexOf("function refreshProjects"))) && /method:\s*"(POST|PATCH|PUT|DELETE)"/.test(html.slice(html.indexOf("var EQUIP_VIEWS"), html.indexOf("function refreshProjects"))) === false);
 
 const iso = m => new Date(Date.now() - m * 60000).toISOString();
