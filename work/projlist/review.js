@@ -129,14 +129,16 @@
     const job = job7(p);
     const byKey = new Map();
     function put(ev, prefer) {
-      const pid = ev.podioItemId ? "id:" + ev.podioItemId : "";
-      const code = ev.code ? "c:" + String(ev.code).toLowerCase() : "";
+      /* draft (6 Dec): AFM events are keyed by Podio item id only, never by the reference text (3309 / 3310 share one) */
+      const pid = ev.afmItemId ? "id:afm:" + ev.afmItemId : (ev.podioItemId ? "id:" + ev.podioItemId : "");
+      const code = (ev.code && !ev.afmItemId) ? "c:" + String(ev.code).toLowerCase() : "";
       const key = pid || code || ("x:" + (ev.date || "") + ":" + (ev.source || "") + ":" + (ev.type || ""));
       const prev = byKey.get(key) || (code && byKey.get(code)) || (pid && byKey.get(pid));
       if (prev && !prefer) {
         if (!prev.attendee && ev.attendee) prev.attendee = ev.attendee;
         if ((!prev.samplers || !prev.samplers.length) && ev.samplers && ev.samplers.length) prev.samplers = ev.samplers;
         if (!prev.date && ev.date) prev.date = ev.date;
+        if (!prev.afm && ev.afm) { prev.afm = ev.afm; prev.done = ev.done; if (!prev.code) prev.code = ev.code; }
         return prev;
       }
       byKey.set(key, ev);
@@ -156,6 +158,14 @@
         return k.itemId ? String(k.itemId) === itemId : (!!k.code && k.code === codeOf(p));
       };
     };
+    /* draft (6 Dec): with v_field_afm_status on the device, AFM events come from Podio by PROJECT item id (not job
+       pooling): all of this project's events in the current month, plus any earlier event not yet done (report generated,
+       report sent or cancelled = done). Events of closed projects are not in the view, so they drop off. */
+    const S = window.envssAfmStatus;
+    const projItem = typeof window.envssProjItemId === "function" ? window.envssProjItemId(p) : "";
+    const useStatus = !!(S && S.ready() && projItem && isRealPodio(p));
+    const statusRows = useStatus ? S.forProject(projItem) : [];
+    const statusIds = new Set(statusRows.map(r => r.itemId));
     const projectIds = new Set([String(p.id)]);
     if (!split && typeof db !== "undefined" && db && job) {
       (db.projects || []).forEach(function (x) { if (job7(x) === job) projectIds.add(String(x.id)); });
@@ -164,6 +174,8 @@
       (db.events || []).forEach(function (e) {
         if (!e || !projectIds.has(String(e.projectId || ""))) return;
         const fibre = (typeof isFibreEvent === "function") ? isFibreEvent(e) : (e.type === "fibre");
+        const afmId = fibre && e.podioAfmItemId ? String(e.podioAfmItemId) : "";
+        if (useStatus && afmId && !statusIds.has(afmId)) return;   /* another (or a closed) project's AFM event */
         const st = stageLabel(typeof deriveEventStage === "function" ? deriveEventStage(e) : e.stage);
         const ev = {
           code: e.code || e.podioReference || "",
@@ -174,7 +186,8 @@
           attendee: e.attendedBy || "",
           samplers: fibre ? uniqueNames(e.sampledBy || (e.podioAfm && e.podioAfm.sampledBy) || "") : null,
           source: fibre ? "field" : "field",
-          podioItemId: e.podioItemId ? String(e.podioItemId) : ""
+          podioItemId: e.podioItemId ? String(e.podioItemId) : "",
+          afmItemId: afmId
         };
         put(ev, true);
       });
@@ -198,7 +211,15 @@
         put(ev, false);
       });
       const afmMine = mine(function (row) { return { itemId: row.projectItemId }; });
-      (afmCache().events || []).forEach(function (row) {
+      statusRows.forEach(function (r) {
+        const fromSamples = samplersForAfmItem(r.itemId);
+        put({
+          code: r.reference, date: r.date, type: "fibre", stage: "Planned", done: S.isDone(r), attendee: "",
+          samplers: uniqueNames((r.samplers || []).concat(fromSamples)), source: "afm",
+          podioItemId: r.itemId, afmItemId: r.itemId, afm: r
+        }, false);
+      });
+      (useStatus ? [] : (afmCache().events || [])).forEach(function (row) {
         if (!row || String(row.jobNumber || "") !== job) return;
         if (!afmMine(row)) return;
         if (row.open === false) return;
@@ -213,18 +234,29 @@
           attendee: "",
           samplers: (fromSamples.length ? fromSamples : names),
           source: "afm",
-          podioItemId: row.itemId ? String(row.itemId) : ""
+          podioItemId: row.itemId ? String(row.itemId) : "",   /* kept for callers; the key is afmItemId */
+          afmItemId: row.itemId ? String(row.itemId) : ""
         };
         put(ev, false);
       });
     }
 
+    const month = todayYmd().slice(0, 7);
     const evs = [];
     const seen = new Set();
     byKey.forEach(function (ev, k) {
       if (k.indexOf("id:") === 0 || k.indexOf("c:") === 0 || k.indexOf("x:") === 0) {
         if (seen.has(ev)) return;
         seen.add(ev);
+        if (useStatus && ev.afmItemId) {
+          const r = S.byItem(ev.afmItemId);
+          if (!r || r.projectItemId !== projItem) return;
+          ev.afm = r;
+          ev.done = S.isDone(r);
+          if (!ev.code) ev.code = r.reference;
+          if (!ev.samplers || !ev.samplers.length) ev.samplers = r.samplers;
+          if (ev.done && String(ev.date || "").slice(0, 7) !== month && (ev.date || "") < todayYmd()) return;   /* finished, before this month */
+        }
         evs.push(ev);
       }
     });
@@ -243,12 +275,12 @@
     if (!evs.length) return null;
     const running = evs.find(e => e.stage === "Running");
     if (running) return running;
-    const onToday = evs.filter(e => e.date === today);
+    const onToday = evs.filter(e => e.date === today && !(e.afm && e.done));
     if (onToday.length) {
       const open = onToday.find(e => !e.done && e.stage !== "Planned") || onToday.find(e => !e.done) || onToday[0];
       return open;
     }
-    const future = evs.filter(e => e.date && e.date > today).sort((a, b) => a.date.localeCompare(b.date));
+    const future = evs.filter(e => e.date && e.date > today && !e.done).sort((a, b) => a.date.localeCompare(b.date));
     if (future.length) return future[0];
     const open = evs.filter(e => !e.done && e.stage !== "Planned");
     if (open.length) return open.sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
@@ -257,15 +289,15 @@
   }
   function nextDate(p, evs, today) {
     const cur = pickCurrent(evs, today);
-    if (cur && cur.date && cur.date >= today) return cur.date;
-    const future = evs.filter(e => e.date && e.date >= today).map(e => e.date).sort();
+    if (cur && cur.date && cur.date >= today && !cur.done) return cur.date;
+    const future = evs.filter(e => e.date && e.date >= today && !e.done).map(e => e.date).sort();
     return future[0] || "";
   }
   function groupOf(p, evs, today) {
     if (isTestProject(p)) return "test";
     const nd = nextDate(p, evs, today);
     const week = addDays(today, 7);
-    if (evs.some(e => e.stage === "Running" || e.date === today) || nd === today) return "today";
+    if (evs.some(e => e.stage === "Running" || (e.date === today && !(e.afm && e.done))) || nd === today) return "today";
     if (nd && nd > today && nd <= week) return "week";
     if (nd && nd > week) return "later";
     const lab = /lab results pending|report pending|report in review/i.test(p.status || "");
@@ -295,9 +327,15 @@
   }
   function typeLab(t) { return t === "fibre" ? "AFM" : t === "fit" ? "Fit testing" : "Hygiene"; }
 
+  /* draft (6 Dec): the card shows an overdue lab flag if ANY of its AFM events is overdue, else the current event's status */
+  function worstLab(evs, cur, today) {
+    const S = window.envssAfmStatus;
+    const over = S && evs.find(e => e.afm && !e.done && (S.labLine(e.afm, today) || {}).flag);
+    return over ? over.afm : cur.afm;
+  }
   function cardHtml(p, evs, today, expanded) {
     const cur = pickCurrent(evs, today);
-    const nd = cur && cur.date ? cur.date : nextDate(p, evs, today);
+    const nd = cur && cur.date && !(cur.done && cur.date >= today) ? cur.date : nextDate(p, evs, today);
     const dateCls = !nd ? "none" : nd === today ? "today" : "";
     const done = evs.filter(e => e.done).length;
     const n = evs.length;
@@ -307,12 +345,21 @@
     else sum = "No field events yet";
     const who = nameOf(cur, p);
     const sub = [who.text, p.status || ""].filter(Boolean).join(" · ");
+    const S = window.envssAfmStatus;
+    const newLabels = !!(S && S.labelsNew());
     const evBlock = (expanded && n) ? '<div class="plr-ev">' + evs.map(e => {
       const w = nameOf(e, p);
-      return '<div class="plr-evrow"><div><div class="brand-type" style="font-weight:700;font-size:14px">' + esc(e.code) + "</div>"
-        + '<div class="muted">' + esc(typeLab(e.type) + " · " + niceDate(e.date, today)) + "</div>"
-        + '<div class="muted' + (w.fallback ? " plr-fallback" : "") + '">' + esc(w.text) + "</div></div>"
-        + badgeFor(e.stage) + "</div>";
+      const r = e.afm || null;
+      const head = (r && newLabels)
+        ? '<div class="brand-type plr-afm-label" style="font-weight:700;font-size:14px" title="' + esc(e.code) + '">' + esc(S.rowLabel(r)) + "</div>"
+        : '<div class="brand-type" style="font-weight:700;font-size:14px">' + esc(e.code) + "</div>"
+          + '<div class="muted">' + esc(typeLab(e.type) + " · " + niceDate(e.date, today)) + "</div>";
+      const url = r ? S.podioUrl(r) : "";
+      return '<div class="plr-evrow" data-afm-row="' + esc(r ? r.itemId : "") + '"><div>' + head
+        + '<div class="muted' + (w.fallback ? " plr-fallback" : "") + '">' + esc(w.text) + "</div>"
+        + (r ? '<div class="plr-afm">' + S.chipHtml(r, today) + (url ? ' <a class="afm-link" href="' + esc(url) + '" target="_blank" rel="noopener" data-plr-stop="1">Podio ↗</a>' : "") + "</div>" + S.actionsHtml(r) : "")
+        + "</div>"
+        + (r && e.stage === "Planned" ? "" : badgeFor(e.stage)) + "</div>";
     }).join("") + "</div>" : "";
     const chev = n > 1 ? '<button type="button" class="btn ghost plr-chev" data-plr-expand="' + esc(p.id) + '" aria-label="Show events">' + (expanded ? "▴" : "▾") + "</button>" : "";
     return '<div class="card open-project plr-card" data-project="' + esc(p.id) + '" style="display:block;width:100%;text-align:left">'
@@ -323,7 +370,7 @@
       + (sum ? '<div class="plr-sum">' + esc(sum) + "</div>" : "")
       + "</div><div class=\"plr-right\">"
       + '<div class="plr-date ' + dateCls + '">' + esc(niceDate(nd, today)) + "</div>"
-      + (cur ? badgeFor(cur.stage) : "")
+      + (cur ? (cur.afm && cur.stage === "Planned" && S ? S.chipHtml(worstLab(evs, cur, today), today).replace(/ <span class="afm-pend[\s\S]*$/, "") : badgeFor(cur.stage)) : "")
       + chev
       + "</div></div>"
       + evBlock
