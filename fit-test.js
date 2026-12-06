@@ -2431,8 +2431,13 @@
       + (reps.some(flaggedToOffice) ? "<p class=\"fit-chk fit-chk-warn\" id=\"fitFlagged\">⚑ " + reps.filter(flaggedToOffice).length + " report" + (reps.filter(flaggedToOffice).length === 1 ? "" : "s") + " flagged to the office (warnings you acknowledged, changed values with a reason, or a FAIL).</p>" : "")
       + rows
       + "<h3 class=\"brand-type\" id=\"fitStep4\" style=\"margin:14px 0 2px\">Step 4 · Complete the event</h3>"
-      + "<div class=\"fit-actions\"><div class=\"fit-action\"><button type=\"button\" class=\"btn green\" id=\"fitMarkComplete\">Mark event complete</button>"
-      + "<p class=\"help fit-action-help\">Once all fit tests are done and every report is signed. There is no laboratory chain of custody for fit testing.</p></div></div>"
+      + (function () {
+        const done = !!ev.uploadReady;
+        const label = (root.eventCompletedButtonLabel ? root.eventCompletedButtonLabel(ev) : (done ? "Event completed" : "Mark event complete"));
+        const help = done ? "This event is already marked complete. There is no laboratory chain of custody for fit testing." : "Once all fit tests are done and every report is signed. There is no laboratory chain of custody for fit testing.";
+        return "<div class=\"fit-actions\"><div class=\"fit-action\"><button type=\"button\" class=\"btn green\" id=\"fitMarkComplete\"" + (done ? " disabled aria-disabled=\"true\"" : "") + ">" + esc(label) + "</button>"
+          + "<p class=\"help fit-action-help\">" + help + "</p></div></div>";
+      })()
       + "<p class=\"help\" id=\"fitHowTo\"><a href=\"help/fit-test.html\" target=\"_blank\" rel=\"noopener\">How to record a fit test (video and step-by-step guide)</a></p>"
       + "<p class=\"help\">ENVSS Field v" + (root.APP_VERSION || VERSION) + " · Status follows signed reports, not samples. There is no laboratory COC for fit testing.</p>"
       + "</div>";
@@ -3704,7 +3709,7 @@
       const recheck = document.getElementById("fitRecheck");
       if (recheck) recheck.onclick = () => { const r = reportById(view.fitReportId); if (!r) return; collectForm(r); saveQuiet(); openConfirm(r); };
       const mark = document.getElementById("fitMarkComplete");
-      if (mark) mark.onclick = () => root.markEventUpload(ev.id);
+      if (mark && !mark.disabled) mark.onclick = () => root.markEventUpload(ev.id);
       const zip = document.getElementById("fitZip");
       if (zip) zip.onclick = () => zipAll(ev).catch(e => alert(e.message || String(e)));
       document.querySelectorAll("[data-fit-open]").forEach(row => {
