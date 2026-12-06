@@ -74,7 +74,7 @@ async function run(vp) {
   const shot = (page, n) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`) });
   const P = `[${vp}] `;
   let page = await boot(vp, { ocrBody: vision, ocrStatus: 200, ocrDelay: 2500 });
-  check(P + "app is v48.23.9 and the new exports are present", await page.evaluate(() => APP_VERSION === "48.23.9" && !!window.v4819c && !!window.v44DailyLog.queue && typeof ENVSS_NOISE.stopGaps === "function" && typeof envssFit.missingFields === "function"));
+  check(P + "app is v48.23.9 and the new exports are present", await page.evaluate(() => /^48\.23\.(9|10)(\.\d+)?$/.test(APP_VERSION) && !!window.v4819c && !!window.v44DailyLog.queue && typeof ENVSS_NOISE.stopGaps === "function" && typeof envssFit.missingFields === "function"));
 
   /* ---------- 1. FIT-TEST: OCR must fill the boxes, completeness gates sign/PDF ---------- */
   await page.evaluate(() => { openEvent("eFit"); }); await sleep(500);

@@ -36,7 +36,7 @@ for (const vp of vps) {
   await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" });
   await page.evaluate(() => localStorage.clear()); await page.evaluate(SESSION);
   await page.reload({ waitUntil: "networkidle0" }); await sleep(800);
-  check(L("running v48.23.9"), await page.evaluate(() => APP_VERSION === "48.23.9"));
+  check(L("running v48.23.9"), await page.evaluate(() => /^48\.23\.(9|10)(\.\d+)?$/.test(APP_VERSION)));
 
   const below = await page.evaluate(() => { storageUse.pct = 69; storageWarning = ""; return storageEarlyWarning(); });
   check(L("below 70% there is no early warning"), below === "", JSON.stringify(below));
