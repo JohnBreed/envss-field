@@ -1,0 +1,57 @@
+PASS  pixel7: running v48.23.9
+PASS  pixel7: 0019185 shows 5 separate cards: 0019185, -001, -002, -003, -004
+PASS  pixel7: 0019185 cards are the 5 distinct projects (ids)
+PASS  pixel7: 0019300 shows 2 cards: -001 Kewdale and -002 Hazelmere
+PASS  pixel7: card title line has no stray '001-' prefix
+PASS  pixel7: single-project jobs keep one card and the plain job number: 0019321, 0017889, 0019219
+PASS  pixel7: every card is a different project (no job number repeated except split jobs)
+PASS  pixel7: 0019185-001 lists only its own event (3397412481)
+PASS  pixel7: 0019185-002 lists only its own event (3398823278)
+PASS  pixel7: 0019185-003 lists only its own event (3401021937)
+PASS  pixel7: 0019185-004 has no events (none belong to it)
+PASS  pixel7: bare 0019185 lists only its own hand-made event
+PASS  pixel7: 0019300-001 lists its two events, -002 lists its one
+PASS  pixel7: single 0019321 unchanged: its 2 events + 1 planned Podio event
+PASS  pixel7: 0017889 (one active project) still pools its closed sibling's event and AFM rows
+PASS  pixel7: 0019219 field project still pools the closed Podio duplicate's event
+PASS  pixel7: AFM Podio rows in a split job go to their own project only
+PASS  pixel7: 'My jobs' filter keeps -003 / -004 as their own cards with the same events
+PASS  pixel7: unlinked Podio rows: hidden in a split job (matched by code if the reference is the code); all shown in a single-project job
+PASS  pixel7: project page 0019185-003: header code and only its own events
+PASS  pixel7: project page 0019185-003 'Planned in Podio' shows only Port Hedland (3401021937)
+PASS  pixel7: project page 0019185-001: header code, Bunbury only (not Belmont / Port Hedland)
+PASS  pixel7: project page 0019185-004 (Newman): no planned events of its own, says so, lists none of the others
+PASS  pixel7: bare 0019185 project page: header is the plain job number
+PASS  pixel7: single project 0019321 page unchanged: plain job number, shows its planned Podio event
+PASS  pixel7: 0019300-002 page: header code and only Hazelmere's event
+PASS  pixel7: no writes to envss_projects, no Podio calls
+PASS  pixel7: no page errors
+PASS  chromebook: running v48.23.9
+PASS  chromebook: 0019185 shows 5 separate cards: 0019185, -001, -002, -003, -004
+PASS  chromebook: 0019185 cards are the 5 distinct projects (ids)
+PASS  chromebook: 0019300 shows 2 cards: -001 Kewdale and -002 Hazelmere
+PASS  chromebook: card title line has no stray '001-' prefix
+PASS  chromebook: single-project jobs keep one card and the plain job number: 0019321, 0017889, 0019219
+PASS  chromebook: every card is a different project (no job number repeated except split jobs)
+PASS  chromebook: 0019185-001 lists only its own event (3397412481)
+PASS  chromebook: 0019185-002 lists only its own event (3398823278)
+PASS  chromebook: 0019185-003 lists only its own event (3401021937)
+PASS  chromebook: 0019185-004 has no events (none belong to it)
+PASS  chromebook: bare 0019185 lists only its own hand-made event
+PASS  chromebook: 0019300-001 lists its two events, -002 lists its one
+PASS  chromebook: single 0019321 unchanged: its 2 events + 1 planned Podio event
+PASS  chromebook: 0017889 (one active project) still pools its closed sibling's event and AFM rows
+PASS  chromebook: 0019219 field project still pools the closed Podio duplicate's event
+PASS  chromebook: AFM Podio rows in a split job go to their own project only
+PASS  chromebook: 'My jobs' filter keeps -003 / -004 as their own cards with the same events
+PASS  chromebook: unlinked Podio rows: hidden in a split job (matched by code if the reference is the code); all shown in a single-project job
+PASS  chromebook: project page 0019185-003: header code and only its own events
+PASS  chromebook: project page 0019185-003 'Planned in Podio' shows only Port Hedland (3401021937)
+PASS  chromebook: project page 0019185-001: header code, Bunbury only (not Belmont / Port Hedland)
+PASS  chromebook: project page 0019185-004 (Newman): no planned events of its own, says so, lists none of the others
+PASS  chromebook: bare 0019185 project page: header is the plain job number
+PASS  chromebook: single project 0019321 page unchanged: plain job number, shows its planned Podio event
+PASS  chromebook: 0019300-002 page: header code and only Hazelmere's event
+PASS  chromebook: no writes to envss_projects, no Podio calls
+PASS  chromebook: no page errors
+56/56 passed

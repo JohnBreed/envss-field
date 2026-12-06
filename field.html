@@ -10208,6 +10208,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     const v487 = window.envssAuto && envssAuto.card ? envssAuto.card(p) : null;   /* v48.7: Open / link offer / review instead of Start fieldwork */
     return '<div class="card podio-ev" data-podio-item="' + esc(p.itemId) + '"><div class="brand-type" style="font-weight:700">' + esc(p.fieldCode || p.reference || "Podio event") + "</div>"
       + '<div class="muted">' + esc(bits) + "</div>"
+      + (p.projectTitle && p.projectTitle !== (p.fieldCode || p.reference) ? '<p class="help" data-podio-project="' + esc(p.projectItemId || "") + '">Podio project: ' + esc(p.projectTitle) + "</p>" : "")   /* v48.23.9a: the Podio project this event is linked to; the heading above can be the event's own free-text reference, which can be out of date */
       + (p.siteContact ? '<p class="help">Site contact: ' + esc(p.siteContact) + "</p>" : "")
       + (who || poc.company ? '<p class="help">POC: ' + esc([who, poc.role, poc.company, poc.phone, poc.email].filter(Boolean).join(" · ")) + "</p>" : "")
       + (p.task ? (String(p.task).length > 320   /* v48.14: long notes (forwarded emails) collapsed, as on the event screen */

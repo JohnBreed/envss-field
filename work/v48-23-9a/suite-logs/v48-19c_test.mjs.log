@@ -1,0 +1,75 @@
+=== pixel7
+PASS  [pixel7] app is v48.23.9 and the new exports are present
+PASS  [pixel7] (fit) photo opens the confirm screen in a 'reading' state with Continue off while Vision works
+PASS  [pixel7] (fit) forcing Continue while reading does not leave the confirm screen
+PASS  [pixel7] (fit) after the read, company / model / protocol / pass-fail are filled on screen AND on the record
+PASS  [pixel7] (fit) Continue to signature keeps the OCR values (no blank write-back) and opens the sign screen
+PASS  [pixel7] (fit) RETAKE refills company/model/protocol/pass-fail from the new photo (0019389 bug)
+PASS  [pixel7] (fit) a blank OCR value never blanks a filled field; the 'missing' check lists result, company, model, protocol
+PASS  [pixel7] (fit) a report with blanks shows the 'Still to fill in' panel naming the blanks
+PASS  [pixel7] (fit) Continue to signature is refused until pass/fail, company, model and protocol are filled
+PASS  [pixel7] (fit) the sign screen shows 'Not complete: ...' and Sign / PDF does nothing while fields are blank
+PASS  [pixel7] (fit) 'Enter manually' then Save draft with nothing typed creates NO report (no blank report saved)
+PASS  [pixel7] (fit) the report is added only once something is typed
+PASS  [pixel7] (fit) an already-saved empty report is recognised as empty and labelled in the list (not deleted)
+PASS  [pixel7] (fit) Mark complete is refused while a signed report still has blanks
+PASS  [pixel7] (fit) no page errors in the fit flow
+PASS  [pixel7] (end flow) the STOP question asks the tech to read the rotameter; the button says 'Rotameter reads 2.0 L/min: confirm'
+PASS  [pixel7] (end flow) the sample is NOT stopped until the tech taps
+PASS  [pixel7] (end flow) confirm stops the sample, flags endFlowBasis=confirmed_equal and audits 'End flow confirmed equal to start'
+PASS  [pixel7] (respirator, v48.23.6) single airborne STOP then asks Respirator worn?
+PASS  [pixel7] (end flow) a typed, different reading is recorded as measured and not flagged equal
+PASS  [pixel7] (end flow) typing exactly the start value is flagged 'confirmed equal' (typed_equal)
+PASS  [pixel7] (daily log) five stops in a row (S13-S17 pattern) all stopped and ALL five are queued for the daily-log prompt
+PASS  [pixel7] (daily log) the prompt does not close itself after 20 s
+PASS  [pixel7] (daily log) the queue survives a reload
+PASS  [pixel7] (daily log) answering each one clears the queue and every sample has a daily-log status
+PASS  [pixel7] (daily log) samples already stopped before this version are not queued
+PASS  [pixel7] (noise) STOP records the end time straight away (no readings needed)
+PASS  [pixel7] (noise) then asks for LAeq, LCpeak and hearing protection, with Later
+PASS  [pixel7] (noise) Save readings with nothing entered is refused with a message (sample stays stopped)
+PASS  [pixel7] (noise) readings saved on the stopped sample; no 'Needs noise readings'
+PASS  [pixel7] (noise) Later: stopped anyway, shown as 'Needs noise readings' with an Enter readings button
+PASS  [pixel7] (noise) event list row says 'Needs noise readings'
+PASS  [pixel7] (noise) Enter readings reopens the readings form
+PASS  [pixel7] (noise) a sample that already has LAeq, LCpeak and hearing protection stops with no readings prompt
+PASS  [pixel7] (noise) an already-stopped sample is not changed by opening it
+PASS  [pixel7] (noise) no page errors
+=== chromebook
+PASS  [chromebook] app is v48.23.9 and the new exports are present
+PASS  [chromebook] (fit) photo opens the confirm screen in a 'reading' state with Continue off while Vision works
+PASS  [chromebook] (fit) forcing Continue while reading does not leave the confirm screen
+PASS  [chromebook] (fit) after the read, company / model / protocol / pass-fail are filled on screen AND on the record
+PASS  [chromebook] (fit) Continue to signature keeps the OCR values (no blank write-back) and opens the sign screen
+PASS  [chromebook] (fit) RETAKE refills company/model/protocol/pass-fail from the new photo (0019389 bug)
+PASS  [chromebook] (fit) a blank OCR value never blanks a filled field; the 'missing' check lists result, company, model, protocol
+PASS  [chromebook] (fit) a report with blanks shows the 'Still to fill in' panel naming the blanks
+PASS  [chromebook] (fit) Continue to signature is refused until pass/fail, company, model and protocol are filled
+PASS  [chromebook] (fit) the sign screen shows 'Not complete: ...' and Sign / PDF does nothing while fields are blank
+PASS  [chromebook] (fit) 'Enter manually' then Save draft with nothing typed creates NO report (no blank report saved)
+PASS  [chromebook] (fit) the report is added only once something is typed
+PASS  [chromebook] (fit) an already-saved empty report is recognised as empty and labelled in the list (not deleted)
+PASS  [chromebook] (fit) Mark complete is refused while a signed report still has blanks
+PASS  [chromebook] (fit) no page errors in the fit flow
+PASS  [chromebook] (end flow) the STOP question asks the tech to read the rotameter; the button says 'Rotameter reads 2.0 L/min: confirm'
+PASS  [chromebook] (end flow) the sample is NOT stopped until the tech taps
+PASS  [chromebook] (end flow) confirm stops the sample, flags endFlowBasis=confirmed_equal and audits 'End flow confirmed equal to start'
+PASS  [chromebook] (respirator, v48.23.6) single airborne STOP then asks Respirator worn?
+PASS  [chromebook] (end flow) a typed, different reading is recorded as measured and not flagged equal
+PASS  [chromebook] (end flow) typing exactly the start value is flagged 'confirmed equal' (typed_equal)
+PASS  [chromebook] (daily log) five stops in a row (S13-S17 pattern) all stopped and ALL five are queued for the daily-log prompt
+PASS  [chromebook] (daily log) the prompt does not close itself after 20 s
+PASS  [chromebook] (daily log) the queue survives a reload
+PASS  [chromebook] (daily log) answering each one clears the queue and every sample has a daily-log status
+PASS  [chromebook] (daily log) samples already stopped before this version are not queued
+PASS  [chromebook] (noise) STOP records the end time straight away (no readings needed)
+PASS  [chromebook] (noise) then asks for LAeq, LCpeak and hearing protection, with Later
+PASS  [chromebook] (noise) Save readings with nothing entered is refused with a message (sample stays stopped)
+PASS  [chromebook] (noise) readings saved on the stopped sample; no 'Needs noise readings'
+PASS  [chromebook] (noise) Later: stopped anyway, shown as 'Needs noise readings' with an Enter readings button
+PASS  [chromebook] (noise) event list row says 'Needs noise readings'
+PASS  [chromebook] (noise) Enter readings reopens the readings form
+PASS  [chromebook] (noise) a sample that already has LAeq, LCpeak and hearing protection stops with no readings prompt
+PASS  [chromebook] (noise) an already-stopped sample is not changed by opening it
+PASS  [chromebook] (noise) no page errors
+72/72 passed

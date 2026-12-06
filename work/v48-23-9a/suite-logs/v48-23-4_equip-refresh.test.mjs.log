@@ -1,0 +1,45 @@
+PASS  APP_VERSION / title / header are 48.23.9
+PASS  sw-field.js v48.23.9 with new cache
+PASS  no Podio write and no new write path in the equipment code
+PASS  pixel7: view missing (404): app keeps the built-in rotameter list (15 incl. Chek-Mate), error only noted in sync state
+PASS  pixel7: built-in list has the Chek-Mate: SKC, Chek-Mate 375-0550 0-5 L/min, due 2027-03-30
+PASS  pixel7: built-in list leaves out the decommissioned LF2.5-03
+PASS  pixel7: pump list pulled from v_field_pumps on open (2 live rows cached)
+PASS  pixel7: no page errors on load
+PASS  pixel7: sample screen rotameter picker lists the Chek-Mate and keeps the label Rotameter
+PASS  pixel7: view live: list is the Podio rows plus the Chek-Mate extra (4 items), changed due date shows
+PASS  pixel7: view live: an item Podio no longer lists (e.g. 0935, LF2.5-03) disappears from the picker
+PASS  pixel7: sample screen picker now shows live list + Chek-Mate
+PASS  pixel7: Podio record for the Chek-Mate replaces the built-in extra (one entry, Podio's name)
+PASS  pixel7: a second check inside 15 min makes no request
+PASS  pixel7: after 16 min a check fetches both lists again
+PASS  pixel7: Refresh projects also refreshes both lists straight away
+PASS  pixel7: pump picker uses the live Podio rows (not the snapshot) and still lists the Out Of Service pump
+PASS  pixel7: an Out Of Service pump is still warned when picked
+PASS  pixel7: pump picker list entry for an Out Of Service pump is labelled Out Of Service
+PASS  pixel7: offline reload: rotameter + pump lists come from the device cache
+PASS  pixel7: fresh device, offline: built-in snapshot has 15 rotameters and 107 pumps, none decommissioned, Out Of Service pump 84274 still listed
+PASS  pixel7: fresh device, offline: no page errors
+PASS  pixel7: no page errors in the whole run
+PASS  chromebook: view missing (404): app keeps the built-in rotameter list (15 incl. Chek-Mate), error only noted in sync state
+PASS  chromebook: built-in list has the Chek-Mate: SKC, Chek-Mate 375-0550 0-5 L/min, due 2027-03-30
+PASS  chromebook: built-in list leaves out the decommissioned LF2.5-03
+PASS  chromebook: pump list pulled from v_field_pumps on open (2 live rows cached)
+PASS  chromebook: no page errors on load
+PASS  chromebook: sample screen rotameter picker lists the Chek-Mate and keeps the label Rotameter
+PASS  chromebook: view live: list is the Podio rows plus the Chek-Mate extra (4 items), changed due date shows
+PASS  chromebook: view live: an item Podio no longer lists (e.g. 0935, LF2.5-03) disappears from the picker
+PASS  chromebook: sample screen picker now shows live list + Chek-Mate
+PASS  chromebook: Podio record for the Chek-Mate replaces the built-in extra (one entry, Podio's name)
+PASS  chromebook: a second check inside 15 min makes no request
+PASS  chromebook: after 16 min a check fetches both lists again
+PASS  chromebook: Refresh projects also refreshes both lists straight away
+PASS  chromebook: pump picker uses the live Podio rows (not the snapshot) and still lists the Out Of Service pump
+PASS  chromebook: an Out Of Service pump is still warned when picked
+PASS  chromebook: pump picker list entry for an Out Of Service pump is labelled Out Of Service
+PASS  chromebook: offline reload: rotameter + pump lists come from the device cache
+PASS  chromebook: fresh device, offline: built-in snapshot has 15 rotameters and 107 pumps, none decommissioned, Out Of Service pump 84274 still listed
+PASS  chromebook: fresh device, offline: no page errors
+PASS  chromebook: no page errors in the whole run
+
+43/43 passed
