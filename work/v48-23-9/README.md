@@ -22,3 +22,10 @@ Since v48.20 the project ☰ menu was omitted entirely when both "Add event not 
 `ROOT=<worktree> node work/v48-23-9/hide-create.test.mjs [pixel7|chromebook]` (30 checks). SHOTS=<dir> writes screenshots. Supabase is mocked; Podio is never called.
 
 Screenshots: `work/v48-23-9/shots/before` (v48.23.8, New project visible) and `shots/after`.
+
+## Storage early warning wording (John t1022u)
+The 70% early warning no longer always says "Tap Sync now when you have signal".
+- Online, nothing pending: "Device storage N% used. Older synced copies are being tidied automatically; nothing for you to do."
+- Something waiting, online: same tidy note, then "Tap Sync now."
+- Something waiting, offline: "Tap Sync now when you have signal."
+Threshold and tidy logic are unchanged. Test: `work/v48-23-9/storage-warning.test.mjs` (14 checks). Screenshots: `shots/after/storage-online-idle-*`, `storage-online-pending-*`, `storage-offline-pending-*`.
