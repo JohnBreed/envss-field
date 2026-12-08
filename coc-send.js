@@ -59,18 +59,20 @@
 
   const isVentT = t => !!t && t.trainKind === "vent";   /* v48.19 release: vent survey measurements (vent.js) never go on a CoC */
   /* ---------- gather the event's samples (independent of the spreadsheet builder) ---------- */
-  function codesOf(s) {
+  function codesOf(s) {   /* same rule as the builder: a voided / rejected / not-used sample requests nothing (no X) */
+    if (typeof cocTickCodes === "function") return tryR(() => cocTickCodes(s), []);
     let codes = (s.analyses || []).map(a => String(a.code || "").toUpperCase()).filter(Boolean);
     if (!codes.length) { const c = tryR(() => contam(s.contaminantId)); if (c) codes = [String(c.code).toUpperCase()]; }
     return Array.from(new Set(codes));
   }
+  const isGasOnly = s => typeof cocDirectReadOnly === "function" && !!tryR(() => cocDirectReadOnly(s), false);   /* gas monitor readings are not lab samples */
   function gather(ev) {
     const p = project(ev.projectId) || {};
     const all = (db.trains || []).filter(t => t.eventId === ev.id && !isNoise(t) && !isVentT(t));
-    const used = all.filter(t => t.status !== "not_used");
+    const used = all.filter(t => t.status !== "not_used" && !isGasOnly(t));
     let rows;
     window._v483CocScope = true;
-    try { rows = trainsOf(ev.id).filter(t => !isNoise(t) && !isVentT(t)).sort((a, b) => sampleNoOf(a) - sampleNoOf(b)); } finally { window._v483CocScope = false; }
+    try { rows = trainsOf(ev.id).filter(t => !isNoise(t) && !isVentT(t) && !isGasOnly(t)).sort((a, b) => sampleNoOf(a) - sampleNoOf(b)); } finally { window._v483CocScope = false; }
     const raw = rows.map(s => {
       const blank = isBlank(s);
       return { key: s.id, label: displayNo(s), no: sampleNoOf(s), id: (typeof labSampleId === "function" ? labSampleId(s) : String(s.mediaId || s.badgeId || "").trim()), blank, passive: typeof isPassive === "function" && isPassive(s), rejected: !!cocRejected(s), rejectCode: s.rejectCode || "", rejectReason: s.rejectReason || "", status: s.status || "",
@@ -86,16 +88,35 @@
   async function readBack(buf, out) {
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
     const ws = wb.getWorksheet("Client") || wb.worksheets[0];
+    /* ExcelJS does not read page breaks back from a file; the builder says where it put them, and the page drawing needs them */
+    if (Array.isArray(out.pageBreaks) && out.pageBreaks.length) ws.rowBreaks = out.pageBreaks.map(id => ({ id, max: 16383, man: 1 }));
     const strings = [], stringAddr = []; ws.eachRow({ includeEmpty: false }, row => row.eachCell({ includeEmpty: false }, cell => { if (cell.isMerged && cell.master !== cell) return; const t = cellText(cell.value).trim(); if (t) { strings.push(t); stringAddr.push(cell.address); } }));
     const FIRST = 6, kA = out.analytes.length, cRun = FIRST + kA, cVol = cRun + 1, cCom = cRun + 2;
-    let foot = 18; while (foot < 200 && !/^Please tick/i.test(cellText(ws.getCell(foot, 2).value))) foot++;
-    const rows = [];
-    for (let r = 18; r < foot; r++) {
-      const an = []; for (let i = 0; i < kA; i++) if (/^x$/i.test(cellText(ws.getCell(r, FIRST + i).value).trim())) an.push(out.analyteNames[i]);
-      const val = c => { const v = ws.getCell(r, c).value; return typeof v === "number" ? v : cellText(v).trim(); };
-      rows.push({ id: cellText(ws.getCell(r, 2).value).trim(), date: cellText(ws.getCell(r, 4).value).trim(), type: cellText(ws.getCell(r, 5).value).trim(), analytes: an, run: val(cRun), vol: val(cVol), comment: cellText(ws.getCell(r, cCom).value).trim() });
+    let foot = 18; while (foot < 5000 && !/^Please tick/i.test(cellText(ws.getCell(foot, 2).value))) foot++;
+    const rows = [], headers = [];
+    if (Array.isArray(out.rowMap) && Array.isArray(out.blocks)) {
+      /* v48.23.12: the builder can lay the analytes over several parts / pages. Read every row it wrote back and join the
+         parts of one sample: ticks from all parts, the sample details from its first row. */
+      const kP = out.columnsPerPage != null ? out.columnsPerPage : Math.max.apply(null, [0].concat(out.blocks.map(b => b.codes.length)));
+      const rRun = FIRST + kP, rVol = rRun + 1, rCom = rRun + 2, bySample = {};
+      out.rowMap.forEach(m => {
+        const r = m.r, names = out.blocks[m.block].names, an = [];
+        for (let j = 0; j < names.length; j++) if (/^x$/i.test(cellText(ws.getCell(r, FIRST + j).value).trim())) an.push(names[j]);
+        const val = c => { const v = ws.getCell(r, c).value; return typeof v === "number" ? v : cellText(v).trim(); };
+        const row = bySample[m.sampleIndex];
+        if (row) { row.analytes = row.analytes.concat(an); row.pages++; }
+        else bySample[m.sampleIndex] = { id: cellText(ws.getCell(r, 2).value).trim(), date: cellText(ws.getCell(r, 4).value).trim(), type: cellText(ws.getCell(r, 5).value).trim(), analytes: an, run: val(rRun), vol: val(rVol), comment: cellText(ws.getCell(r, rCom).value).trim(), pages: 1 };
+      });
+      Object.keys(bySample).map(Number).sort((a, b) => a - b).forEach(i => rows.push(bySample[i]));
+      out.blocks.forEach(b => b.names.forEach(n => headers.push(n)));
+    } else {
+      for (let r = 18; r < foot; r++) {
+        const an = []; for (let i = 0; i < kA; i++) if (/^x$/i.test(cellText(ws.getCell(r, FIRST + i).value).trim())) an.push(out.analyteNames[i]);
+        const val = c => { const v = ws.getCell(r, c).value; return typeof v === "number" ? v : cellText(v).trim(); };
+        rows.push({ id: cellText(ws.getCell(r, 2).value).trim(), date: cellText(ws.getCell(r, 4).value).trim(), type: cellText(ws.getCell(r, 5).value).trim(), analytes: an, run: val(cRun), vol: val(cVol), comment: cellText(ws.getCell(r, cCom).value).trim() });
+      }
+      for (let i = 0; i < kA; i++) headers.push(cellText(ws.getCell(17, FIRST + i).value).trim());
     }
-    const headers = []; for (let i = 0; i < kA; i++) headers.push(cellText(ws.getCell(17, FIRST + i).value).trim());
     const txtAt = a => cellText(ws.getCell(a).value).trim();
     const who = { contact: txtAt("B5"), projectMgr: txtAt("B6"), sampler: txtAt("B7"), printName: txtAt("B" + (foot + 2)), signature: txtAt("B" + (foot + 4)) };
     const res = { rows, strings, stringAddr, who, namedCells: ["B5", "B6", "B7", "B" + (foot + 2), "B" + (foot + 4)], analyteHeaders: headers, esdatTick: /^x$/i.test(cellText(ws.getCell("K12").value).trim()), resultsTo: cellText(ws.getCell("B12").value).trim(), invoiceTo: cellText(ws.getCell("B14").value).trim(), phone: cellText(ws.getCell("B11").value).trim() };
@@ -108,7 +129,7 @@
     const g = gather(ev); g.xlsx = null; g.out = null; g.xl = null; g.genError = "";
     g.libs = { excel: typeof ExcelJS !== "undefined", pdf: await ensurePdf() };
     if (isFibreEvent(ev)) { g.genError = "AFM events go to Lifetree, not Envirolab."; return g; }
-    if (!g.libs.excel || !g.raw.length || g.raw.length > K().maxRows) return g;
+    if (!g.libs.excel || !g.raw.length) return g;   /* no row limit: more samples or analytes just means more pages */
     try {
       window._v483CocScope = true;
       let out; try { out = await buildCocV45c(ev, { turnaround: tat || ev.turnaround || "standard" }); } finally { window._v483CocScope = false; }

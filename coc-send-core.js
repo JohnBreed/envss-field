@@ -148,7 +148,7 @@
     if (!k.labTo || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k.labTo) || !k.fromAddress) add("block", "app", "recipient_config", "The lab recipient or the sender address is not set in the app configuration.");
 
     if (!raw.length) add("block", "tech", "no_samples", "This event has no lab samples to send.");
-    if (raw.length > k.maxRows) add("block", "app", "too_many_rows", "Form 302 holds " + k.maxRows + " samples and this event has " + raw.length + ". Split the event first.", { value: raw.length });
+    /* v48.23.12: no row limit. More than ~25 samples or 15 analytes run onto further pages of the same CoC. */
     (inp.unfinished || []).forEach(u => add("block", "tech", "unfinished", u.label + " is not finished: " + u.why + ".", { sample: u.label, sampleId: u.id }));
 
     /* per-sample data */
@@ -160,7 +160,7 @@
       else { (idSeen[id.toLowerCase()] = idSeen[id.toLowerCase()] || []).push(L); }
       (noSeen[s.no] = noSeen[s.no] || []).push(L);
       if (!s.dateSampled) add("block", "tech", "date_missing", L + " has no date sampled.", has(""));
-      if (!s.codes.length) add("block", "tech", "no_analysis", L + " has no analysis requested.", has(""));
+      if (!s.codes.length && !s.rejected) add("block", "tech", "no_analysis", L + " has no analysis requested.", has(""));
       if (s.rejected && !String(s.rejectCode || "").trim() && !String(s.rejectReason || "").trim()) add("block", "tech", "reject_reason", L + " is rejected but has no reason recorded.", has(""));
       if (s.blank) {
         if (num(s.startFlow) != null || s.startAt || s.endAt) add("warn", "tech", "blank_has_data", L + " is a field blank but has flow or times entered. The CoC will still show N/A for run time and volume.", has("data entered"));
@@ -331,7 +331,9 @@
     const pages = []; let cur = []; let h = 0; let started = 1;
     const titleRows = titles ? Array.from({ length: titles[1] - titles[0] + 1 }, (_, i) => titles[0] + i) : [];
     const thH = titleRows.reduce((a, r) => a + rowH[r], 0);
+    const brk = {}; (ws.rowBreaks || []).forEach(b => { if (b && b.id) brk[b.id] = 1; });   /* manual page breaks (after row id), as the builder sets for multi-page CoCs */
     for (let r = r1; r <= r2; r++) {
+      if (brk[r - 1] && cur.length) { pages.push(cur); cur = titles && r > titles[1] ? titleRows.slice() : []; h = cur.reduce((a, q) => a + rowH[q], 0); }
       if (h + rowH[r] > availH && cur.length) {
         let k = cur.length; let rr = r;
         while (k > 1 && masterOf[(rr) + "," + c1] && masterOf[rr + "," + c1].r1 < rr) { rr--; k--; }

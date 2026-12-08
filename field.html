@@ -4557,6 +4557,18 @@ function cocDate(iso) {
   return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
 }
 function cocRejected(t) { return t.status === "rejected" || t.status === "fault" || t.rejectAsked === "yes" || !!t.rejectCode || !!t.rejected; }
+/* v48.23.12 (John, 8 Dec 2026): analyses requested on a sample = its analyses list, else its contaminant. */
+function cocAnalysisCodes(s) {
+  let codes = (s.analyses || []).map(a => String(a && a.code || "").toUpperCase()).filter(Boolean);
+  if (!codes.length) { const c = contam(s.contaminantId); if (c) codes = [String(c.code).toUpperCase()]; }
+  return Array.from(new Set(codes));
+}
+/* A voided / rejected / not-used sample is listed on the CoC (with its note) but gets no X: nothing is to be analysed. */
+function cocTickCodes(s) { return cocRejected(s) ? [] : cocAnalysisCodes(s); }
+/* Gas-only direct-reading results (e.g. a Ventis / Entis CO2 reading entered as a static sample) are not lab samples:
+   a filter, tube or badge goes to Envirolab, a gas monitor reading does not. They are left off the CoC and Form 302 never gets a CO2 column. */
+const COC_DIRECT_ONLY = ["CO2", "CO", "O2", "LEL", "CH4"];
+function cocDirectReadOnly(s) { const c = cocAnalysisCodes(s); return c.length > 0 && c.every(x => COC_DIRECT_ONLY.indexOf(x) >= 0); }
 function operatorName(who) { return String(who || "").split(" <")[0].split(" · ")[0].trim(); }
 /* ===== COC Form 302 v45c layout (preview; to be ported into field.html createCoc) =====
    John's changes, 5 Nov 2026 (t214u/t215u):
@@ -4582,11 +4594,7 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
   const initials = name => String(name || "").split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).join("");
   const pad2 = n => String(n).padStart(2, "0");
   function nowStamp(d) { return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
-  function codesOf(s) {
-    let codes = (s.analyses || []).map(a => String(a.code || "").toUpperCase()).filter(Boolean);
-    if (!codes.length) { const c = contam(s.contaminantId); if (c) codes = [String(c.code).toUpperCase()]; }
-    return Array.from(new Set(codes));
-  }
+  function codesOf(s) { return cocTickCodes(s); }   /* v48.23.12: a voided / rejected / not-used sample gets no X */
   function analyteName(code, rows) {
     if (SHORT[code]) return SHORT[code];
     const c = contam(code); if (c && c.name) return c.name;
@@ -4601,7 +4609,8 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
     const widths = (names || []).map(name => {
       const n = String(name || "").length;
       const twoLine = Math.ceil(n / 2 / 1.25);
-      return Math.max(COL_FLOOR, Math.min(COL_CAP, twoLine || COL_FLOOR));
+      const longest = String(name || "").split(/\s+/).reduce((a, w) => Math.max(a, w.length), 0);   /* never break a word in two ("Hydroge n chloride") */
+      return Math.max(COL_FLOOR, Math.min(COL_CAP, Math.max(twoLine || COL_FLOOR, Math.ceil(longest * 1.15) + 1)));
     });
     if (!widths.length) return widths;
     const sum = widths.reduce((a, b) => a + b, 0);
@@ -4649,15 +4658,25 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
     opts = opts || {};
     const p = ev && project(ev.projectId);
     if (!ev || !p) throw new Error("Open an event, then use Create COC.");
-    const rows = trainsOf(ev.id).filter(t => !isNoise(t)).sort((a, b) => sampleNoOf(a) - sampleNoOf(b));
-    if (!rows.length) throw new Error("No lab samples on this event.");
-    /* analytes actually requested, in a sensible order (standard dusts, welding fume then its metals, then the rest as first seen) */
+    const allRows = trainsOf(ev.id).filter(t => !isNoise(t)).sort((a, b) => sampleNoOf(a) - sampleNoOf(b));
+    const excluded = allRows.filter(cocDirectReadOnly);                 /* gas-monitor readings: not lab samples, left off */
+    const rows = allRows.filter(t => !cocDirectReadOnly(t));
+    if (!rows.length) throw new Error(allRows.length ? "This event only has direct-reading gas samples, so there is nothing to send to the lab." : "No lab samples on this event.");
+    /* analytes actually requested (voided samples request nothing), in a sensible order (standard dusts, welding fume then its metals, then the rest as first seen) */
+    const ticks = rows.map(s => codesOf(s));
     const seen = [];
-    rows.forEach(s => codesOf(s).forEach(c => { if (seen.indexOf(c) === -1) seen.push(c); }));
+    ticks.forEach(cs => cs.forEach(c => { if (seen.indexOf(c) === -1) seen.push(c); }));
+    if (!seen.length) rows.forEach(s => cocAnalysisCodes(s).forEach(c => { if (seen.indexOf(c) === -1) seen.push(c); }));
     const analytes = seen.filter(c => ORDER.indexOf(c) >= 0).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).concat(seen.filter(c => ORDER.indexOf(c) < 0));
     const FIRST = 6, LASTCOL = 23;                       /* F .. W */
-    const k = analytes.length;
-    if (k > LASTCOL - FIRST - 2) throw new Error("Form 302 has room for " + (LASTCOL - FIRST - 2) + " analytes; this event has " + k + ".");
+    /* Form 302 has room for 15 analyte columns on a page. More than that never blocks the COC: the analytes are split into
+       equal parts and each part is its own set of pages in the same file (same header, same Sample ID column), under one
+       relinquished / received block at the very end. */
+    const MAXCOLS = LASTCOL - FIRST - 2;
+    const nBlocks = Math.max(1, Math.ceil(analytes.length / MAXCOLS));
+    const perBlock = Math.max(1, Math.ceil(analytes.length / nBlocks));
+    const blockCodes = Array.from({ length: nBlocks }, (_, b) => analytes.slice(b * perBlock, (b + 1) * perBlock));
+    const k = Math.max.apply(null, [0].concat(blockCodes.map(b => b.length)));      /* analyte columns per page */
     const cRun = FIRST + k, cVol = FIRST + k + 1, cCom = FIRST + k + 2;
 
     const book = new ExcelJS.Workbook();
@@ -4712,55 +4731,111 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
     const put = (r, c, v, style) => { const cell = ws.getCell(r, c); cell.style = clone(style); if (v !== undefined) cell.value = v; return cell; };
     const box = (r1, c1, r2, c2) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) ws.getCell(r, c).border = clone(BOX); };
 
-    /* row 16: section bands */
-    const R16 = 16, R17 = 17;
-    for (let c = 1; c <= LASTCOL; c++) put(R16, c, null, bandStyle);
-    ws.getCell(R16, 1).value = "Sample information"; ws.mergeCells(R16, 1, R16, 5);
-    ws.getCell(R16, FIRST).value = "Tests Required"; if (k > 1) ws.mergeCells(R16, FIRST, R16, FIRST + k - 1);
-    const testsCell = ws.getCell(R16, FIRST);
-    testsCell.alignment = Object.assign({}, testsCell.alignment || {}, { horizontal: "center", vertical: "center", wrapText: false, textRotation: 0 });
-    ws.mergeCells(R16, cRun, R16, cVol);
-    ws.getCell(R16, cCom).value = "Comments"; if (cCom < LASTCOL) ws.mergeCells(R16, cCom, R16, LASTCOL);
-    ws.getRow(R16).height = 18;
-
-    /* row 17: column headers */
-    put(R17, 1, "Envirolab \nSample ID\n(Lab use only)", labStyle);
-    put(R17, 2, "Client Sample ID  or Information", hdrStyle);
-    put(R17, 3, "Depth", hdrStyle); put(R17, 4, "Date Sampled", hdrStyle); put(R17, 5, "Type of Sample", hdrStyle);
+    /* ---- pages ----
+       One block of pages per analyte part (a single part when the event has 15 analytes or fewer). Every page has the same
+       Form 302 table: Envirolab Sample ID, Client Sample ID, date, type, that part's analyte columns, run time, volume, comments.
+       A part lists only the samples that need at least one of its analytes (voided samples, which need none, sit in part 1).
+       Pages after the first start with a "continued" line carrying the job number. Page numbers are the form's own "Page x of y" footer.
+       Page breaks are set here, so the pages are the same in Excel, Google Sheets, LibreOffice and the app's PDF. */
+    const R16 = 16;
+    const blockNames = blockCodes.map(cs => cs.map(code => analyteName(code, rows)));
     const analyteNames = analytes.map(code => analyteName(code, rows));
-    const analyteWidths = analyteColWidths(analyteNames);
-    const headStyle = analyteHeaderStyle(rotStyle);
-    analyteNames.forEach((name, i) => put(R17, FIRST + i, name, headStyle));
-    put(R17, cRun, "Run Time (min)", hdrStyle); put(R17, cVol, "Volume (L)", hdrStyle);
-    put(R17, cCom, "Provide as much information about the sample as you can", hdrStyle);
-    for (let c = cCom + 1; c <= LASTCOL; c++) put(R17, c, null, hdrStyle);
-    if (cCom < LASTCOL) ws.mergeCells(R17, cCom, R17, LASTCOL);
-    const nameLines = Math.max.apply(null, analyteNames.map((name, i) => analyteHeaderLines(name, analyteWidths[i])).concat([2]));
-    ws.getRow(R17).height = Math.min(78, Math.max(36, nameLines * 15 + 8));
-
-    /* sample rows */
-    rows.forEach((s, n) => {
-      const r = 18 + n, blank = isBlank(s), codes = codesOf(s);
-      for (let c = 1; c <= LASTCOL; c++) put(r, c, null, dataStyle);
-      ws.getCell(r, 2).value = labSampleId(s);
-      ws.getCell(r, 3).value = "N/A";
-      ws.getCell(r, 4).value = blank ? (cocDate(s.shiftDate) || cocDate(ev.date)) : (cocDate(s.startAt) || cocDate(s.shiftDate) || cocDate(ev.date));
-      ws.getCell(r, 5).value = typeOfSample(s);
-      analytes.forEach((code, i) => { if (codes.indexOf(code) >= 0) tickCell(ws.getCell(r, FIRST + i), 10); });
-      if (blank) { ws.getCell(r, cRun).value = "N/A"; ws.getCell(r, cVol).value = "N/A"; }
-      else {
-        const mins = runtimeMinutes(s), vol = volumeLitres(s);
-        if (mins != null && isFinite(mins) && mins > 0) ws.getCell(r, cRun).value = Math.round(mins);
-        if (isPassive(s)) ws.getCell(r, cVol).value = "N/A";
-        else if (vol != null && isFinite(vol) && vol > 0) { ws.getCell(r, cVol).value = round1(vol); ws.getCell(r, cVol).numFmt = "0.0"; }
+    /* one width per analyte column (the widest name any part puts there), so every page lines up */
+    const analyteWidths = [];
+    blockNames.forEach(ns => analyteColWidths(ns).forEach((w, i) => { analyteWidths[i] = Math.max(analyteWidths[i] || 0, w); }));
+    const nameLines = Math.max.apply(null, blockNames.reduce((a, ns) => a.concat(ns.map((name, i) => analyteHeaderLines(name, analyteWidths[i]))), []).concat([2]));
+    const hdrH = Math.min(78, Math.max(36, nameLines * 15 + 8));
+    const BAND_H = 18, STRIP_H = 22, ROW_H = 15.75;
+    const defH = (ws.properties && ws.properties.defaultRowHeight) || 15;
+    const headRows = (() => { let h = 0; for (let r = 1; r < R16; r++) h += ws.getRow(r).height || defH; return h; })();
+    const footH = foot.reduce((a, fr) => a + (fr.h || ROW_H), 0);
+    /* page size: A4 landscape, 0.4" side margins, 0.5" top, 0.6" bottom; width scaled to fit, as the form always was */
+    const colPt = w => Math.round(w * 7 + 5) * 0.75;
+    let sheetW = 0;
+    for (let c = 1; c <= LASTCOL; c++) {
+      const w = c <= 5 ? (ws.getColumn(c).width || 8.43) : c < cRun ? analyteWidths[c - FIRST] : c === cRun ? 13 : c === cVol ? 11 : c < LASTCOL ? 4.63 : 20;
+      sheetW += colPt(w);
+    }
+    const scale = Math.min(1, (841.89 - 0.8 * 72) / sheetW);
+    const usable = (595.28 - 1.1 * 72) / scale * 0.94;                 /* 6% spare, so no page is split again by the viewer */
+    const capacity = (hdr, withFooter) => Math.max(1, Math.floor((usable - hdr - (withFooter ? footH : 0)) / ROW_H));
+    const H1 = headRows + BAND_H + hdrH, HC = STRIP_H + BAND_H + hdrH;
+    const blockSamples = blockCodes.map((cs, b) => ticks.map((tk, i) => i).filter(i => ticks[i].some(c => cs.indexOf(c) >= 0) || (b === 0 && !ticks[i].some(c => analytes.indexOf(c) >= 0))));
+    const pages = [];
+    blockSamples.forEach((idxs, b) => {
+      const rem = idxs.slice(); let first = true;
+      while (rem.length) {
+        const hdr = pages.length ? HC : H1, lastBlock = b === nBlocks - 1;
+        const cap = capacity(hdr, false), capF = capacity(hdr, true);
+        let n = Math.min(cap, rem.length);
+        if (lastBlock && rem.length <= capF) n = rem.length;
+        else if (lastBlock && rem.length <= cap) n = Math.max(1, rem.length - Math.min(3, rem.length - 1));   /* keep the signature block off a page of its own */
+        pages.push({ b, idx: rem.splice(0, n), partStart: first }); first = false;
       }
-      const sampleNote = cocSampleComment(s);
-      if (sampleNote) ws.getCell(r, cCom).value = sampleNote;
-      if (cCom < LASTCOL) ws.mergeCells(r, cCom, r, LASTCOL);
-      ws.getRow(r).height = 15.75;
     });
-    const lastSample = 17 + rows.length;
-    box(R16, 1, lastSample, LASTCOL);
+    const jobNo = String(p.number || "");
+    const rowMap = [], pageBreaks = [];
+    let r = R16;
+    const sampleNote = cocSampleComment;
+    pages.forEach((pg, pi) => {
+      const codesB = blockCodes[pg.b], namesB = blockNames[pg.b];
+      const partTxt = nBlocks > 1 ? " \u2014 part " + (pg.b + 1) + " of " + nBlocks : "";
+      if (pi > 0) {                                   /* continuation line: job number, then the same table header */
+        for (let c = 1; c <= LASTCOL; c++) put(r, c, null, bandStyle);
+        ws.getCell(r, 1).value = "Chain of custody (continued) \u00b7 Job " + jobNo + (nBlocks > 1 ? " \u00b7 tests required, part " + (pg.b + 1) + " of " + nBlocks : "");
+        ws.getCell(r, 1).font = Object.assign({}, ws.getCell(r, 1).font || {}, { name: "Arial", size: 11, bold: true });
+        ws.getCell(r, 1).alignment = { horizontal: "left", vertical: "middle" };
+        ws.mergeCells(r, 1, r, LASTCOL); ws.getRow(r).height = STRIP_H;
+        r++;
+      }
+      const rBand = r, rHdr = r + 1;
+      for (let c = 1; c <= LASTCOL; c++) put(rBand, c, null, bandStyle);
+      ws.getCell(rBand, 1).value = "Sample information"; ws.mergeCells(rBand, 1, rBand, 5);
+      ws.getCell(rBand, FIRST).value = "Tests Required" + partTxt; if (k > 1) ws.mergeCells(rBand, FIRST, rBand, FIRST + k - 1);
+      const testsCell = ws.getCell(rBand, FIRST);
+      testsCell.alignment = Object.assign({}, testsCell.alignment || {}, { horizontal: "center", vertical: "center", wrapText: false, textRotation: 0 });
+      ws.mergeCells(rBand, cRun, rBand, cVol);
+      ws.getCell(rBand, cCom).value = "Comments"; if (cCom < LASTCOL) ws.mergeCells(rBand, cCom, rBand, LASTCOL);
+      ws.getRow(rBand).height = BAND_H;
+      /* column headers */
+      put(rHdr, 1, "Envirolab \nSample ID\n(Lab use only)", labStyle);
+      put(rHdr, 2, "Client Sample ID  or Information", hdrStyle);
+      put(rHdr, 3, "Depth", hdrStyle); put(rHdr, 4, "Date Sampled", hdrStyle); put(rHdr, 5, "Type of Sample", hdrStyle);
+      const headStyle = analyteHeaderStyle(rotStyle);
+      for (let j = 0; j < k; j++) put(rHdr, FIRST + j, j < namesB.length ? namesB[j] : null, headStyle);
+      put(rHdr, cRun, "Run Time (min)", hdrStyle); put(rHdr, cVol, "Volume (L)", hdrStyle);
+      put(rHdr, cCom, "Provide as much information about the sample as you can", hdrStyle);
+      for (let c = cCom + 1; c <= LASTCOL; c++) put(rHdr, c, null, hdrStyle);
+      if (cCom < LASTCOL) ws.mergeCells(rHdr, cCom, rHdr, LASTCOL);
+      ws.getRow(rHdr).height = hdrH;
+      r = rHdr + 1;
+      /* sample rows */
+      pg.idx.forEach(i => {
+        const s = rows[i], blank = isBlank(s), codes = ticks[i];
+        for (let c = 1; c <= LASTCOL; c++) put(r, c, null, dataStyle);
+        ws.getCell(r, 2).value = labSampleId(s);
+        ws.getCell(r, 3).value = "N/A";
+        ws.getCell(r, 4).value = blank ? (cocDate(s.shiftDate) || cocDate(ev.date)) : (cocDate(s.startAt) || cocDate(s.shiftDate) || cocDate(ev.date));
+        ws.getCell(r, 5).value = typeOfSample(s);
+        codesB.forEach((code, j) => { if (codes.indexOf(code) >= 0) tickCell(ws.getCell(r, FIRST + j), 10); });
+        if (blank) { ws.getCell(r, cRun).value = "N/A"; ws.getCell(r, cVol).value = "N/A"; }
+        else {
+          const mins = runtimeMinutes(s), vol = volumeLitres(s);
+          if (mins != null && isFinite(mins) && mins > 0) ws.getCell(r, cRun).value = Math.round(mins);
+          if (isPassive(s)) ws.getCell(r, cVol).value = "N/A";
+          else if (vol != null && isFinite(vol) && vol > 0) { ws.getCell(r, cVol).value = round1(vol); ws.getCell(r, cVol).numFmt = "0.0"; }
+        }
+        const note = sampleNote(s);
+        if (note) ws.getCell(r, cCom).value = note;
+        if (cCom < LASTCOL) ws.mergeCells(r, cCom, r, LASTCOL);
+        ws.getRow(r).height = ROW_H;
+        rowMap.push({ sampleIndex: i, block: pg.b, r });
+        r++;
+      });
+      box(pi > 0 ? rBand - 1 : rBand, 1, r - 1, LASTCOL);
+      if (pi < pages.length - 1) { ws.getRow(r - 1).addPageBreak(); pageBreaks.push(r - 1); }     /* the next page starts here */
+    });
+    const lastSample = r - 1;
 
     /* footer, straight after the last sample */
     const F0 = lastSample + 1, shift = F0 - FOOT_FROM;
@@ -4792,10 +4867,15 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
     ws.getColumn(LASTCOL).width = 20;
 
     const lastRow = F0 + foot.length - 1;
-    /* A4 landscape, one page wide, as many pages tall as needed; the table header (rows 16-17) repeats on every page */
-    Object.assign(ws.pageSetup, { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, scale: 100,
-      horizontalCentered: true, printTitlesRow: "16:17", printArea: "A1:" + colL(LASTCOL) + lastRow,
+    /* A4 landscape, one page wide. One page: fit to width, as the form always was. More than one page: the pages and their
+       headers are laid out above, so use a fixed scale (a fit-to-page setting can make Excel ignore the page breaks) and no repeated title rows. */
+    const multiPage = pages.length > 1;
+    Object.assign(ws.pageSetup, { paperSize: 9, orientation: "landscape", fitToPage: !multiPage, fitToWidth: 1, fitToHeight: 0,
+      scale: multiPage ? Math.max(10, Math.floor(scale * 100) - 1) : 100,
+      horizontalCentered: true, printTitlesRow: multiPage ? undefined : "16:17", printArea: "A1:" + colL(LASTCOL) + lastRow,
       margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.2, footer: 0.25 } });
+    /* the template footer says "Page  of &P" (page number missing, total in the wrong place): make it "Page x of y" */
+    ws.headerFooter = Object.assign({}, ws.headerFooter || {}, { oddFooter: "&L Form 302_V007&C Issue date:  21 April 2021&R Page &P of &N" });
     /* drop the now-empty rows below the footer from the file */
     for (let r = lastRow + 1; r <= OLD_LAST + 5; r++) { const row = ws.getRow(r); row.height = undefined; }
     if (Array.isArray(ws._rows)) ws._rows.length = lastRow;
@@ -4806,7 +4886,9 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
     if (ws.properties) delete ws.properties.outlineProperties;
     let buf = await book.xlsx.writeBuffer();
     buf = await cocXlsxTidy(buf);
-    return { buf, name: ev.code + "_Laboratory_COC.xlsx", analytes, analyteNames, analyteWidths, samplers, rows: rows.length, lastRow, turnaround: tat };
+    return { buf, name: ev.code + "_Laboratory_COC.xlsx", analytes, analyteNames, analyteWidths, samplers, rows: rows.length, lastRow, turnaround: tat,
+      pages: pages.length, parts: nBlocks, columnsPerPage: k, rowMap, pageBreaks, blocks: blockCodes.map((cs, b) => ({ codes: cs, names: blockNames[b] })),
+      excluded: excluded.map(s => ({ label: displayNo(s), id: labSampleId(s), why: "direct-reading gas sample (not a lab sample)" })) };
   };
 })();
 
@@ -4837,15 +4919,15 @@ createCoc = async function () {
   if (typeof ExcelJS === "undefined") { alert("The spreadsheet library has not loaded. Go online once, then try again."); return false; }
   const rows = trainsOf(ev.id).filter(t => !isNoise(t));
   if (!rows.length) { alert("No lab samples on this event."); return false; }
-  if (rows.length > 58) { alert("Form 302 holds 58 rows; this event has " + rows.length + ". Split the event first."); return false; }
   const tat = await askCocTurnaround(ev);
   if (!tat) return false;
   if (ev.turnaround !== tat) { ev.turnaround = tat; saveQuiet(); }
   let out;
   try { out = await buildCocV45c(ev, { turnaround: tat }); } catch (e) { alert(e.message || String(e)); return false; }
   const blob = new Blob([out.buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-  window._v34LastCoc = { event: ev.code, rows: rows.length, analytes: out.analytes, turnaround: tat, size: blob.size };
+  window._v34LastCoc = { event: ev.code, rows: rows.length, analytes: out.analytes, turnaround: tat, size: blob.size, pages: out.pages, parts: out.parts };
   download(blob, out.name);
+  if (out.excluded && out.excluded.length) { try { alert("Left off the CoC (gas monitor readings, not lab samples): " + out.excluded.map(x => x.label).join(", ") + "."); } catch (e) {} }
   return true;
 };
 window.createCoc = createCoc;
