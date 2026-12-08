@@ -33,7 +33,7 @@ for (const vp of ["pixel7", "chromebook"]) {
   page.on("dialog", d => { dialogs.push(d.type() + ": " + d.message()); if (d.type() === "confirm") return confirmYes ? d.accept() : d.dismiss(); return d.accept(); });
   await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(SESSION);
   await page.reload({ waitUntil: "networkidle0" }); await sleep(800);
-  check(P + "running v48.23.11 (app + noise.js)", await page.evaluate(() => /^48\.23\.11$/.test(APP_VERSION) && ENVSS_NOISE.version === "48.23.6"));
+  check(P + "running v48.23.12 (app + noise.js)", await page.evaluate(() => /^48\.23\.12$/.test(APP_VERSION) && ENVSS_NOISE.version === "48.23.6"));
   await page.evaluate(TODAY => {
     db.projects = [{ id: "p1", number: "0099001", name: "probe", source: "field", site: "Test site" }];
     db.events = [{ id: "e1", projectId: "p1", code: "0099001-001", type: "hygiene", date: TODAY, stage: "planned", minesAct: "no", multiDay: "no", audit: [], noiseCal: { [TODAY]: { start: { ref: "94.0", calOk: "yes" } } } }];
