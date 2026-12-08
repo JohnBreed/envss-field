@@ -1,6 +1,6 @@
 {
- "when": "2026-12-08T08:32:26.153Z",
- "out": "/tmp/suite-465480-coc-xlsx_coc-xlsx.test.mjs",
+ "when": "2026-11-30T13:13:25.539Z",
+ "out": "/tmp/t22/cocx",
  "fails": 0,
  "results": [
   {
@@ -69,6 +69,11 @@
    "info": ""
   },
   {
+   "name": "after: Open XML SDK validator (Office 2010 + 2019) clean",
+   "ok": true,
+   "info": ""
+  },
+  {
    "name": "no-JSZip fallback: tidy skipped, file still made",
    "ok": true,
    "info": "skipped"
@@ -107,6 +112,56 @@
    "name": "after-nojszip: LibreOffice converts",
    "ok": true,
    "info": ""
+  },
+  {
+   "name": "after-nojszip: Open XML SDK validator still flags font order / editAs (JSZip missing)",
+   "ok": true,
+   "info": "errors 18/18"
+  },
+  {
+   "name": "before: zip signature",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: unzip -t",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: content types",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: no control characters in XML",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: sheetPr out of order (bug reproduced)",
+   "ok": true,
+   "info": "<sheetPr><pageSetUpPr fitToPage=\"1\"/><outlinePr summaryBelow=\"1\" summaryRight=\"1\"/></sheetPr>"
+  },
+  {
+   "name": "before: openpyxl load (logo dropped: editAs on oneCellAnchor)",
+   "ok": true,
+   "info": "images 0"
+  },
+  {
+   "name": "before: LibreOffice converts",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "before: Open XML SDK validator flags the bug",
+   "ok": true,
+   "info": "errors 19/19"
+  },
+  {
+   "name": "before vs after: same cells, styles, merges, widths, heights, print setup (logo now readable)",
+   "ok": true,
+   "info": "images differs: 0 | 1 | DIFF 587 cells, 60 merges"
   }
  ]
 }
