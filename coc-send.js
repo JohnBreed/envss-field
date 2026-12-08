@@ -76,7 +76,7 @@
       return { key: s.id, label: displayNo(s), no: sampleNoOf(s), id: (typeof labSampleId === "function" ? labSampleId(s) : String(s.mediaId || s.badgeId || "").trim()), blank, passive: typeof isPassive === "function" && isPassive(s), rejected: !!cocRejected(s), rejectCode: s.rejectCode || "", rejectReason: s.rejectReason || "", status: s.status || "",
         startAt: s.startAt || "", endAt: s.endAt || "", startFlow: s.startFlow == null ? "" : String(s.startFlow), endFlow: s.endFlow == null ? "" : String(s.endFlow),
         dateSampled: blank ? (cocDate(s.shiftDate) || cocDate(ev.date)) : (cocDate(s.startAt) || cocDate(s.shiftDate) || cocDate(ev.date)),
-        type: typeOfSample(s), codes: codesOf(s), location: String(s.location || "").trim(), flowOk: blank ? true : tryR(() => flowCheck(s).ok, true), _s: s };
+        type: typeOfSample(s), codes: (typeof cocNoTests === "function" ? cocNoTests(s) : !!cocRejected(s)) ? [] : codesOf(s), requested: codesOf(s), location: String(s.location || "").trim(), flowOk: blank ? true : tryR(() => flowCheck(s).ok, true), _s: s };
     });
     const unfinished = tryR(() => v483.blockers(ev, "coc").map(t => ({ label: displayNo(t), why: v483.blockReason(t), id: t.id })), []);
     return { p, raw, expectedCount: used.length, notUsed: all.filter(t => t.status === "not_used").map(t => displayNo(t)), unfinished, job: tryR(() => { const m = String(p.number || "").trim().match(/^(\d{7})(?!\d)/); return m ? m[1] : String(p.number || "").trim(); }, "") };

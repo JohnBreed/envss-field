@@ -1,0 +1,81 @@
+{
+ "when": "2026-12-08T08:25:15.624Z",
+ "fails": 0,
+ "results": [
+  {
+   "name": "voided set seen by the app = C-104,C-105,C-106,C-107",
+   "ok": true,
+   "info": "C-104,C-105,C-106,C-107"
+  },
+  {
+   "name": "voided C-104: no X in any test column",
+   "ok": true,
+   "info": "{\"id\":\"C-104\",\"x\":[null,null,null],\"com\":\"voided needs clean and return\"}"
+  },
+  {
+   "name": "voided C-104: still on the CoC with its void comment",
+   "ok": true,
+   "info": "{\"id\":\"C-104\",\"x\":[null,null,null],\"com\":\"voided needs clean and return\"}"
+  },
+  {
+   "name": "voided C-105: no X in any test column",
+   "ok": true,
+   "info": "{\"id\":\"C-105\",\"x\":[null,null,null],\"com\":\"voided needs clean and return\"}"
+  },
+  {
+   "name": "voided C-105: still on the CoC with its void comment",
+   "ok": true,
+   "info": "{\"id\":\"C-105\",\"x\":[null,null,null],\"com\":\"voided needs clean and return\"}"
+  },
+  {
+   "name": "voided C-106: no X in any test column",
+   "ok": true,
+   "info": "{\"id\":\"C-106\",\"x\":[null,null,null],\"com\":\"voided needs clean and return\"}"
+  },
+  {
+   "name": "voided C-106: still on the CoC with its void comment",
+   "ok": true,
+   "info": "{\"id\":\"C-106\",\"x\":[null,null,null],\"com\":\"voided needs clean and return\"}"
+  },
+  {
+   "name": "voided C-107: no X in any test column",
+   "ok": true,
+   "info": "{\"id\":\"C-107\",\"x\":[null,null,null],\"com\":\"voided needs clean and return\"}"
+  },
+  {
+   "name": "voided C-107: still on the CoC with its void comment",
+   "ok": true,
+   "info": "{\"id\":\"C-107\",\"x\":[null,null,null],\"com\":\"voided needs clean and return\"}"
+  },
+  {
+   "name": "not-used sample C-108 is left off the CoC (unchanged)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "normal sample C-101 still ticked (INH)",
+   "ok": true,
+   "info": "{\"id\":\"C-101\",\"x\":[\"X\",null,null],\"com\":null}"
+  },
+  {
+   "name": "normal sample C-102 still ticks RES + SIL",
+   "ok": true,
+   "info": "{\"id\":\"C-102\",\"x\":[null,\"X\",\"X\"],\"com\":null}"
+  },
+  {
+   "name": "field blank C-BLANK still ticked, N/A kept",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "send checks: no analyte_mismatch / no_analysis / void_ticked on voided rows",
+   "ok": true,
+   "info": "collection_date,collection_time"
+  },
+  {
+   "name": "send model: voided rows carry zero analyses and the void comment",
+   "ok": true,
+   "info": "[[\"C-BLANK\",1,1,\"Field blank\"],[\"C-101\",1,1,\"\"],[\"C-102\",2,2,\"\"],[\"C-103\",1,1,\"\"],[\"C-104\",0,0,\"voided needs clean and return\"],[\"C-105\",0,0,\"voided needs clean and return\"],[\"C-106\",0,0,\"voided needs clean and return\"],[\"C-107\",0,0,\"voided needs clean and return\"]]"
+  }
+ ]
+}
