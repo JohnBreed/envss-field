@@ -148,7 +148,7 @@
     if (!k.labTo || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k.labTo) || !k.fromAddress) add("block", "app", "recipient_config", "The lab recipient or the sender address is not set in the app configuration.");
 
     if (!raw.length) add("block", "tech", "no_samples", "This event has no lab samples to send.");
-    if (raw.length > k.maxRows) add("block", "app", "too_many_rows", "Form 302 holds " + k.maxRows + " samples and this event has " + raw.length + ". Split the event first.", { value: raw.length });
+    /* v48.23.12: no row limit. More than ~25 samples or 15 analytes run onto further pages of the same CoC. */
     (inp.unfinished || []).forEach(u => add("block", "tech", "unfinished", u.label + " is not finished: " + u.why + ".", { sample: u.label, sampleId: u.id }));
 
     /* per-sample data */
@@ -160,7 +160,7 @@
       else { (idSeen[id.toLowerCase()] = idSeen[id.toLowerCase()] || []).push(L); }
       (noSeen[s.no] = noSeen[s.no] || []).push(L);
       if (!s.dateSampled) add("block", "tech", "date_missing", L + " has no date sampled.", has(""));
-      if (!s.codes.length) add("block", "tech", "no_analysis", L + " has no analysis requested.", has(""));
+      if (!s.codes.length && !s.rejected) add("block", "tech", "no_analysis", L + " has no analysis requested.", has(""));
       if (s.rejected && !String(s.rejectCode || "").trim() && !String(s.rejectReason || "").trim()) add("block", "tech", "reject_reason", L + " is rejected but has no reason recorded.", has(""));
       if (s.blank) {
         if (num(s.startFlow) != null || s.startAt || s.endAt) add("warn", "tech", "blank_has_data", L + " is a field blank but has flow or times entered. The CoC will still show N/A for run time and volume.", has("data entered"));
@@ -205,7 +205,9 @@
         if (!x || !m) return;
         const ev = (a, b) => ({ sample: L, sampleId: s.key, value: a, expected: b });
         if (String(x.id).trim() !== String(s.id || "").trim() || String(m.id).trim() !== String(s.id || "").trim()) add("block", "app", "id_mismatch", L + ": the sample ID on the generated CoC (" + x.id + ") is not the one in the app (" + s.id + ").", ev(x.id, s.id));
-        if (s.blank) {
+        if (s.rejected || s.status === "not_used") {   /* John 8 Dec 2026: a voided row has no X and blank run time and volume */
+          if (String(x.run == null ? "" : x.run) !== "" || String(x.vol == null ? "" : x.vol) !== "" || m.run != null || m.vol != null) add("block", "app", "void_runvol", L + " is voided but the CoC shows a run time or volume. Voided rows must leave both blank.", ev(x.run + " / " + x.vol, "blank / blank"));
+        } else if (s.blank) {
           if (String(x.run) !== "N/A" || String(x.vol) !== "N/A" || m.run !== "N/A" || m.vol !== "N/A") add("block", "app", "blank_not_na", L + " is a field blank but its run time or volume is not N/A on the CoC.", ev(x.run + " / " + x.vol, "N/A / N/A"));
         } else if (s.passive) {
           if (String(x.vol) !== "N/A" || m.vol !== "N/A") add("block", "app", "passive_vol_not_na", L + " is a passive badge but its volume is not N/A on the CoC.", ev(x.vol, "N/A"));
@@ -227,7 +229,8 @@
         }
         if (s.rejected && !/reject|void|fault/i.test(String(x.comment || "")) ) add("block", "app", "reject_note", L + " is rejected but the CoC comment does not say so.", ev(x.comment, "rejected note"));
         const want = s.codes.slice().sort().join(","), gotN = (x.analytes || []).length;
-        if (gotN !== s.codes.length) add("block", "app", "analyte_mismatch", L + ": the CoC ticks " + gotN + " analyses; the sample has " + s.codes.length + ".", ev(gotN, s.codes.length));
+        if (s.rejected && gotN > 0) add("block", "app", "void_ticked", L + " is voided / rejected but the CoC ticks " + gotN + " analyses. Voided samples must have none.", ev(gotN, 0));
+        else if (gotN !== s.codes.length) add("block", "app", "analyte_mismatch", L + ": the CoC ticks " + gotN + " analyses; the sample has " + s.codes.length + ".", ev(gotN, s.codes.length));
         if (String(x.type) !== String(m.type) || String(x.date) !== String(m.dateSampled)) add("block", "app", "xlsx_pdf_row", L + ": the spreadsheet and the CoC summary disagree on date or type.", ev(x.type + " " + x.date, m.type + " " + m.dateSampled));
       });
       (xl.analyteHeaders || []).forEach(h => { if (/^[A-Z0-9]{2,4}$/.test(h)) add("block", "app", "analyte_name", "The analysis \"" + h + "\" has no readable name in the app catalogue.", { value: h }); });
@@ -331,7 +334,9 @@
     const pages = []; let cur = []; let h = 0; let started = 1;
     const titleRows = titles ? Array.from({ length: titles[1] - titles[0] + 1 }, (_, i) => titles[0] + i) : [];
     const thH = titleRows.reduce((a, r) => a + rowH[r], 0);
+    const brk = {}; (ws.rowBreaks || []).forEach(b => { if (b && b.id) brk[b.id] = 1; });   /* manual page breaks (after row id), as the builder sets for multi-page CoCs */
     for (let r = r1; r <= r2; r++) {
+      if (brk[r - 1] && cur.length) { pages.push(cur); cur = titles && r > titles[1] ? titleRows.slice() : []; h = cur.reduce((a, q) => a + rowH[q], 0); }
       if (h + rowH[r] > availH && cur.length) {
         let k = cur.length; let rr = r;
         while (k > 1 && masterOf[(rr) + "," + c1] && masterOf[rr + "," + c1].r1 < rr) { rr--; k--; }

@@ -26,10 +26,21 @@ for (const [name, core] of [["runner core", L], ["repo core", R]]) {
     assert.equal(core.fieldFromTable([{ media_id: "X1", train_kind: "blank", mode: "personal", status: "field_blank" }])[0].trainKind, "blank");
   });
 }
+/* v48.23.12: the runner's staged data is live. PHK2288 results arrived after this test was written, so the "at lab" state is now
+   checked on the receipt alone (as it was when written) and the results state is checked separately. Same expectations, no weakening. */
+const receiptOnly = inp => Object.assign({}, inp, { recs: inp.recs.filter(r => r.kind === "receipt") });
 test("0019406: 9 rows at lab on PHK2288 including blanks IESS123 / IESS130", () => {
-  const o = G.buildLabStatus("0019406", G.loadInputs(RUNNER, "0019406"), { eventIds: ids });
+  const o = G.buildLabStatus("0019406", receiptOnly(G.loadInputs(RUNNER, "0019406")), { eventIds: ids });
   assert.equal(o.rows.length, 9);
   assert.ok(o.rows.every(r => r.row_kind === "sample" && r.stage === "at_lab" && r.batch === "PHK2288" && r.due_on === "2026-12-08" && r.event_id === "e8jj1syj"));
+  for (const f of ["IESS123", "IESS130"]) assert.equal(o.rows.find(r => r.field_id === f).source.field_kind, "blank");
+});
+test("0019406: once the PHK2288 results email is staged, all 9 rows (blanks too) are results received", () => {
+  const inp = G.loadInputs(RUNNER, "0019406");
+  if (!inp.recs.some(r => r.kind !== "receipt" && r.labRef === "PHK2288")) return;   /* results not staged on this box yet */
+  const o = G.buildLabStatus("0019406", inp, { eventIds: ids });
+  assert.equal(o.rows.length, 9);
+  assert.ok(o.rows.every(r => r.row_kind === "sample" && r.stage === "results_received" && r.batch === "PHK2288" && r.event_id === "e8jj1syj"));
   for (const f of ["IESS123", "IESS130"]) assert.equal(o.rows.find(r => r.field_id === f).source.field_kind, "blank");
 });
 test("0019406 blanks were unmatched before the fix (old fieldKind)", () => {

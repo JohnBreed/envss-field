@@ -58,6 +58,7 @@ async function boot(vp, uaOverride) {
   const page = await ctx.newPage(); page.ctx = ctx; page.errs = []; page.on("pageerror", e => page.errs.push(String(e)));
   page.on("console", m => { if (m.type() === "warning" && /v48\.19/.test(m.text())) page.errs.push(m.text()); });
   await page.setViewport(VIEWPORTS[vp].viewport); await page.setUserAgent(uaOverride || VIEWPORTS[vp].ua);
+  await page.emulateTimezone("Australia/Perth");   /* staff devices run on Perth time; typed shift times are read in the device zone, so the suite must not depend on the box clock zone */
   await page.setRequestInterception(true); const store = {}; page.mlog = mockSupabase(page, store, {});
   page.on("request", r => { const u = r.url(); if (!u.startsWith(url) && !u.startsWith("data:") && !/cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com|\.supabase\.co\//.test(u)) ext.push(vp + " " + r.method() + " " + u.split("?")[0]); });
   page.dialogs = []; page.on("dialog", async d => { page.dialogs.push(d.message()); await d.accept(); });
@@ -92,7 +93,7 @@ async function run(vp) {
   const shot = (page, n) => page.screenshot({ path: path.join(OUT, `${vp}-${n}.png`) });
   const laptop = vp === "chromebook";
   const page = await boot(vp);
-  check(`[${vp}] app is v48.23 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)`, await page.evaluate(() => APP_VERSION === "48.23" && document.getElementById("appVersion").textContent === "v48.23" && document.title === "ENVSS Field v48.23"
+  check(`[${vp}] app is v48.23.12 with the guard constants (14 h warn, 5 min grace, 15 min late start, 0.5 dB)`, await page.evaluate(() => APP_VERSION === "48.23.12" && document.getElementById("appVersion").textContent === "v48.23.12" && document.title === "ENVSS Field v48.23.12"
     && v4819.STOP_LIMIT_H === 14 && v4819.STOP_LIMIT_MODE === "warn" && v4819.STOP_EDIT_GRACE_MIN === 5 && v4819.LATE_MANUAL_START_MIN === 15 && v4819.NOISE_DRIFT_DB === 0.5));
   check(`[${vp}] test operator is admin`, await page.evaluate(() => isAdmin()));
 
@@ -169,7 +170,9 @@ async function run(vp) {
   check(`[${vp}] (10) picking a rotameter saves it`, (await T(page, "h7")).rotameter === "4435");
   await scrollTo(page, "#g19RotaSel"); await shot(page, "05-rotameter-picklist");
 
-  /* 8. late manual start needs a comment */
+  /* 8. late manual start needs a comment. The "until 3 Dec" steps pin the switch-date clock (__g19Now, the app's test hook for
+     switch dates only) to 3 Dec AWST, so they still test the warning period now that the real date is past 4 Dec. Start times stay real. */
+  await setNow(page, AWST("2026-12-03T12:00:00"));
   await page.evaluate(() => v483.openTimeDialog(db.trains.find(x => x.id === "h7"), "start")); await sleep(200);
   const st60 = new Date(Date.now() - 60 * 60e3);
   await page.evaluate((d, tm) => { document.getElementById("v483d-start").value = d; document.getElementById("v483t-start").value = tm; }, PF.format(st60), perthHM(st60));
@@ -195,12 +198,14 @@ async function run(vp) {
   const st5 = new Date(Date.now() - 5 * 60e3);
   await page.evaluate((d, tm) => { document.getElementById("v483d-start").value = d; document.getElementById("v483t-start").value = tm; }, PF.format(st5), perthHM(st5));
   await page.click("#v483Save"); await sleep(400);
-  check(`[${vp}] (8) a manual start within 15 min needs no comment`, !!(await T(page, "h8")).startAt);
+  check(`[${vp}] (8) a manual start within 15 min needs no comment`, !!(await T(page, "h8")).startAt, await page.evaluate(() => { const e = document.getElementById("v483Err"); const m = document.querySelector(".v483-modal, .g19-modal, [id^=g19]"); return JSON.stringify({ err: e && e.textContent, modal: m && m.textContent.slice(0, 300), t: db.trains.find(x => x.id === "h8") && db.trains.find(x => x.id === "h8").status }); }));
   await open(page, "h6");
   await page.evaluate(() => { const t = db.trains.find(x => x.id === "h6"); t.startAt = ""; t.endAt = ""; t.status = "prepped"; t.audit = []; t.needsOfficeApproval = false; persist(); render(); }); await sleep(200);
+  await setNow(page, AWST("2026-12-03T12:00:00"));
   await page.evaluate(() => v483.openTimeDialog(db.trains.find(x => x.id === "h6"), "start")); await sleep(200);
   await page.evaluate((d, tm) => { document.getElementById("v483d-start").value = d; document.getElementById("v483t-start").value = tm; }, PF.format(st60), perthHM(st60));
   await page.click("#v483Save"); await sleep(250); await page.click("#v483Save"); await sleep(400);
+  await setNow(page, null);
   t = await T(page, "h6");
   check(`[${vp}] (8) until 3 Dec: Save again carries on without a comment, noted in the audit trail`, !!t.startAt && t.audit.some(a => /Late manual start saved without a comment — confirmed/.test(a.action) && a.g19latenc >= 59), JSON.stringify(t.audit.map(a => a.action)));
 
