@@ -41,7 +41,8 @@ hdr=[ws.cell(17,c).value for c in range(6,20)]
 rows=[]
 for r in range(18,60):
     if ws.cell(r,2).value is None: break
-    rows.append({'id':ws.cell(r,2).value,'x':[ws.cell(r,c).value for c in range(6,6+len(sys.argv[2:]) )],'com':ws.cell(r,6+len(sys.argv[2:])+2).value})
+    n=len(sys.argv[2:])
+    rows.append({'id':ws.cell(r,2).value,'x':[ws.cell(r,c).value for c in range(6,6+n)],'run':ws.cell(r,6+n).value,'vol':ws.cell(r,6+n+1).value,'com':ws.cell(r,6+n+2).value})
 print(json.dumps(rows))`;
 fs.writeFileSync(path.join(OUT, "rd.py"), py);
 const rows = JSON.parse(execFileSync("python3", [path.join(OUT, "rd.py"), file].concat(r.analytes)).toString());
@@ -49,7 +50,10 @@ const byId = id => rows.find(x => x.id === id);
 check("voided set seen by the app = C-104,C-105,C-106,C-107", ["C-104", "C-105", "C-106", "C-107"].every(i => r.voided.includes(i)) && r.voided.length === 4, r.voided.join(","));
 ["C-104", "C-105", "C-106", "C-107"].forEach(id => { const x = byId(id);
   check("voided " + id + ": no X in any test column", x && x.x.every(v => v == null || v === ""), JSON.stringify(x));
-  check("voided " + id + ": still on the CoC with its void comment", x && /voided needs clean and return/.test(x.com || ""), JSON.stringify(x)); });
+  check("voided " + id + ": still on the CoC with its void comment", x && /voided needs clean and return/.test(x.com || ""), JSON.stringify(x));
+  check("voided " + id + ": run time and volume blank (v48.23.12)", x && (x.run == null || x.run === "") && (x.vol == null || x.vol === ""), JSON.stringify(x)); });
+check("normal sample C-101 keeps its run time and volume", byId("C-101") && typeof byId("C-101").run === "number" && typeof byId("C-101").vol === "number", JSON.stringify(byId("C-101")));
+check("field blank C-BLANK keeps N/A run time and volume", byId("C-BLANK") && byId("C-BLANK").run === "N/A" && byId("C-BLANK").vol === "N/A", JSON.stringify(byId("C-BLANK")));
 check("not-used sample C-108 is left off the CoC (unchanged)", !byId("C-108"));
 check("normal sample C-101 still ticked (INH)", byId("C-101") && byId("C-101").x.includes("X"), JSON.stringify(byId("C-101")));
 check("normal sample C-102 still ticks RES + SIL", byId("C-102") && byId("C-102").x.filter(v => v === "X").length === 2, JSON.stringify(byId("C-102")));
@@ -57,9 +61,9 @@ check("field blank C-BLANK still ticked, N/A kept", byId("C-BLANK") && byId("C-B
 /* the send checks (real app path) must accept the voided rows: no analyte_mismatch / no_analysis / void_ticked */
 await page.evaluate(() => openEvent("eC")); await sleep(500);
 await page.click("#cocSendOpen"); await page.waitForFunction(() => { const s = cocSend.state(); return s && s.r && !s.busy; }, { timeout: 30000 }); await sleep(250);
-const st = await page.evaluate(() => { const s = cocSend.state(); return { blocks: s.r.blocks.map(b => b.id), samples: s.r.model.samples.map(x => [x.id, x.codes.length, x.analytes.length, x.comment]) }; });
-check("send checks: no analyte_mismatch / no_analysis / void_ticked on voided rows", !st.blocks.some(b => /analyte_mismatch|no_analysis|void_ticked/.test(b)), st.blocks.join(","));
-check("send model: voided rows carry zero analyses and the void comment", ["C-104", "C-105", "C-106", "C-107"].every(id => { const m = st.samples.find(x => x[0] === id); return m && m[1] === 0 && m[2] === 0 && /voided/.test(m[3]); }), JSON.stringify(st.samples));
+const st = await page.evaluate(() => { const s = cocSend.state(); return { blocks: s.r.blocks.map(b => b.id), samples: s.r.model.samples.map(x => [x.id, x.codes.length, x.analytes.length, x.comment, x.run, x.vol]) }; });
+check("send checks: no analyte_mismatch / no_analysis / void_ticked / void_runvol on voided rows", !st.blocks.some(b => /analyte_mismatch|no_analysis|void_ticked|void_runvol|run_mismatch|vol_mismatch/.test(b)), st.blocks.join(","));
+check("send model: voided rows carry zero analyses and the void comment", ["C-104", "C-105", "C-106", "C-107"].every(id => { const m = st.samples.find(x => x[0] === id); return m && m[1] === 0 && m[2] === 0 && /voided/.test(m[3]) && m[4] == null && m[5] == null; }), JSON.stringify(st.samples));
 await browser.close(); server.close();
 fs.writeFileSync(path.join(__dir, "test-results.json"), JSON.stringify({ when: new Date().toISOString(), fails, results }, null, 1));
 console.log(fails ? fails + " FAILED" : "ALL PASS (" + results.length + ")"); process.exit(fails ? 1 : 0);
