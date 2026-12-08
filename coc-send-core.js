@@ -160,7 +160,7 @@
       else { (idSeen[id.toLowerCase()] = idSeen[id.toLowerCase()] || []).push(L); }
       (noSeen[s.no] = noSeen[s.no] || []).push(L);
       if (!s.dateSampled) add("block", "tech", "date_missing", L + " has no date sampled.", has(""));
-      if (!s.codes.length) add("block", "tech", "no_analysis", L + " has no analysis requested.", has(""));
+      if (!s.codes.length && !s.rejected) add("block", "tech", "no_analysis", L + " has no analysis requested.", has(""));
       if (s.rejected && !String(s.rejectCode || "").trim() && !String(s.rejectReason || "").trim()) add("block", "tech", "reject_reason", L + " is rejected but has no reason recorded.", has(""));
       if (s.blank) {
         if (num(s.startFlow) != null || s.startAt || s.endAt) add("warn", "tech", "blank_has_data", L + " is a field blank but has flow or times entered. The CoC will still show N/A for run time and volume.", has("data entered"));
@@ -227,7 +227,8 @@
         }
         if (s.rejected && !/reject|void|fault/i.test(String(x.comment || "")) ) add("block", "app", "reject_note", L + " is rejected but the CoC comment does not say so.", ev(x.comment, "rejected note"));
         const want = s.codes.slice().sort().join(","), gotN = (x.analytes || []).length;
-        if (gotN !== s.codes.length) add("block", "app", "analyte_mismatch", L + ": the CoC ticks " + gotN + " analyses; the sample has " + s.codes.length + ".", ev(gotN, s.codes.length));
+        if (s.rejected && gotN > 0) add("block", "app", "void_ticked", L + " is voided / rejected but the CoC ticks " + gotN + " analyses. Voided samples must have none.", ev(gotN, 0));
+        else if (gotN !== s.codes.length) add("block", "app", "analyte_mismatch", L + ": the CoC ticks " + gotN + " analyses; the sample has " + s.codes.length + ".", ev(gotN, s.codes.length));
         if (String(x.type) !== String(m.type) || String(x.date) !== String(m.dateSampled)) add("block", "app", "xlsx_pdf_row", L + ": the spreadsheet and the CoC summary disagree on date or type.", ev(x.type + " " + x.date, m.type + " " + m.dateSampled));
       });
       (xl.analyteHeaders || []).forEach(h => { if (/^[A-Z0-9]{2,4}$/.test(h)) add("block", "app", "analyte_name", "The analysis \"" + h + "\" has no readable name in the app catalogue.", { value: h }); });

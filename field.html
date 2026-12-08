@@ -4557,6 +4557,8 @@ function cocDate(iso) {
   return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
 }
 function cocRejected(t) { return t.status === "rejected" || t.status === "fault" || t.rejectAsked === "yes" || !!t.rejectCode || !!t.rejected; }
+/* John 8 Dec 2026 (t1072u): a voided / rejected / not-used sample gets NO analysis ticks on the CoC. It stays on the form with its comment only. */
+function cocNoTests(t) { return !!t && (cocRejected(t) || t.status === "not_used"); }
 function operatorName(who) { return String(who || "").split(" <")[0].split(" · ")[0].trim(); }
 /* ===== COC Form 302 v45c layout (preview; to be ported into field.html createCoc) =====
    John's changes, 5 Nov 2026 (t214u/t215u):
@@ -4653,7 +4655,8 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
     if (!rows.length) throw new Error("No lab samples on this event.");
     /* analytes actually requested, in a sensible order (standard dusts, welding fume then its metals, then the rest as first seen) */
     const seen = [];
-    rows.forEach(s => codesOf(s).forEach(c => { if (seen.indexOf(c) === -1) seen.push(c); }));
+    const tickRows = rows.filter(s => !cocNoTests(s));   /* v48.23.12: voided / rejected samples carry no ticks, so they add no test columns either (unless every sample is voided) */
+    (tickRows.length ? tickRows : rows).forEach(s => codesOf(s).forEach(c => { if (seen.indexOf(c) === -1) seen.push(c); }));
     const analytes = seen.filter(c => ORDER.indexOf(c) >= 0).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).concat(seen.filter(c => ORDER.indexOf(c) < 0));
     const FIRST = 6, LASTCOL = 23;                       /* F .. W */
     const k = analytes.length;
@@ -4740,7 +4743,7 @@ function operatorName(who) { return String(who || "").split(" <")[0].split(" · 
 
     /* sample rows */
     rows.forEach((s, n) => {
-      const r = 18 + n, blank = isBlank(s), codes = codesOf(s);
+      const r = 18 + n, blank = isBlank(s), codes = cocNoTests(s) ? [] : codesOf(s);   /* voided: no X in any test column */
       for (let c = 1; c <= LASTCOL; c++) put(r, c, null, dataStyle);
       ws.getCell(r, 2).value = labSampleId(s);
       ws.getCell(r, 3).value = "N/A";

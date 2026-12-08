@@ -89,4 +89,9 @@ check("passive badge with badge ID and no flow: no blocks", ids(base([pasOk], pa
 check("passive badge without flow is not flow_missing", !ids(base([pasOk], pasNa), "block").includes("flow_missing"));
 check("passive badge with no ID is id_missing", ids(base([raw({ id: "", startFlow: "", endFlow: "", codes: ["DBK"], passive: true, location: "Plant" })], pasNa), "block").includes("id_missing"));
 check("passive volume left blank is an app block", ids(base([pasOk], (m, x) => { x.rows[0].vol = ""; m.samples[0].vol = ""; }), "block").includes("passive_vol_not_na"));
+/* John 8 Dec 2026: voided / rejected samples carry NO analysis ticks on the CoC */
+const vr = (o) => raw(Object.assign({ rejected: true, status: "rejected", rejectCode: "pump_fault", endAt: "", codes: [] }, o || {}));
+check("voided sample with no ticks and no analyses is not blocked (no no_analysis / analyte_mismatch / void_ticked)", !ids(base([vr()]), "block").some(i => /no_analysis|analyte_mismatch|void_ticked/.test(i)), ids(base([vr()]), "block").join(","));
+check("voided sample with X marks on the spreadsheet is an app block (void_ticked)", base([vr()], (m, x) => { x.rows[0].analytes = ["Inhalable dust"]; }).some(c => c.id === "void_ticked" && c.level === "block" && c.fix === "app"));
+check("a normal sample with no analysis still blocks (no_analysis)", ids(base([raw({ codes: [] })]), "block").includes("no_analysis"));
 const f = results.filter(r => !r.ok); console.log("\n" + (results.length - f.length) + " passed, " + f.length + " failed"); process.exit(f.length ? 1 : 0);
