@@ -15684,6 +15684,75 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   });
 })();
 </script>
+<script>
+/* ===== v48.24.0: linked samples share what is entered on either (Minah 9 Dec 2026: 0019401 S45 / noise S18, Bo-Gen's last name never reached S18) =====
+   A linked pair (same person tag, e.g. airborne pump + noise dosimeter) or the same full name on the same event and day: whenever the open
+   sample is saved, every EMPTY field below on either sample is filled from the other, both ways, including started and stopped samples.
+   A value already on a sample is never overwritten (a change typed on one sample still follows the v46 / v48.7 rules). Never another
+   person (both have full names that differ), never rejected / fault / not used, never field blanks, static or AFM. Each fill is in the
+   receiving sample's audit log. Local data only; syncs like any other edit. ===== */
+(function () {
+  if (typeof commit !== "function") return;
+  const KEYS = [["person.first", "First name"], ["person.last", "Last name"], ["person.company", "Company"], ["person.dob", "Date of birth"], ["person.sex", "Sex"],
+    ["person.occupation", "Occupation"], ["person.occupationCode", "Occupation code"], ["occupationCode", "Occupation code (SRS)"],
+    ["person.hours", "Shift length (hours / shift)"], ["person.daysOn", "Roster: days on"], ["person.daysOff", "Roster: days off"],
+    ["location", "Location"], ["locationCode", "Location code"], ["comments", "Activity comments"], ["commentAsked", "Comments?"],
+    ["rpdAsked", "Respirator worn?"], ["rpd.worn", "Respirator worn"], ["rpd.model", "Respirator brand / model"], ["rpd.shaven", "Clean-shaven?"], ["rpd.fit", "Fit-tested?"],
+    ["hpdAsked", "Hearing protection worn?"], ["hpd.worn", "Hearing protection worn"], ["hpd.model", "Hearing protection brand / model"], ["hpd.style", "Hearing protection style"], ["hpd.classRating", "Hearing protection class"]];
+  const get = (o, k) => k.split(".").reduce((a, p) => (a == null ? a : a[p]), o);
+  const set = (o, k, v) => { const ps = k.split("."); let a = o; for (let i = 0; i < ps.length - 1; i++) { a[ps[i]] = (a[ps[i]] && typeof a[ps[i]] === "object") ? a[ps[i]] : {}; a = a[ps[i]]; } a[ps[ps.length - 1]] = v; };
+  const empty = v => v == null || (typeof v === "string" && !v.trim()) || v === false;
+  const str = v => (v == null ? "" : String(v));
+  const fullName = x => { const p = x.person || {}; const a = str(p.first).trim().toLowerCase(), b = str(p.last).trim().toLowerCase(); return a && b ? a + "|" + b : ""; };
+  const dayOf = x => str(x.shiftDate || (eventById(x.eventId) || {}).date).slice(0, 10);
+  const dead = x => ["rejected", "fault", "not_used"].includes(x.status);
+  function personal(x) { return !!x && !isBlank(x) && !isStatic(x) && !(typeof isFibreTrain === "function" && isFibreTrain(x)) && !(x.noise && x.noise.slm23); }
+  function group(t) {
+    if (!personal(t) || dead(t)) return [];
+    const k = fullName(t);
+    return trainsOf(t.eventId).filter(x => x !== t && personal(x) && !dead(x) && dayOf(x) === dayOf(t)
+      && (t.personTag ? x.personTag === t.personTag : (!x.personTag && k && fullName(x) === k))
+      && !(fullName(x) && k && fullName(x) !== k));
+  }
+  function fill(to, from) {
+    const got = [];
+    KEYS.forEach(([k, label]) => {
+      const v = get(from, k); if (empty(v) || !empty(get(to, k))) return;
+      set(to, k, typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v); got.push(label);
+    });
+    if (got.length) {
+      to.audit = to.audit || [];
+      to.audit.push({ at: nowIso(), who: whoText(), action: "Filled from linked sample", field: "linked", from: "", to: got.join(", "), detail: "empty fields filled from " + displayNo(from) + " (same person, same day): " + got.join(", ") });
+      to.updatedAt = nowIso();
+    }
+    return got;
+  }
+  function share(t) {
+    if (window.envssReadOnly || !t) return 0;
+    let n = 0;
+    group(t).forEach(x => { n += fill(x, t).length; n += fill(t, x).length; });
+    return n;
+  }
+  /* Never while a box is being typed in (a half-typed "R" must not become the other sample's last name, v48.23.5): only once a value is
+     committed (change / leaving the field, a Yes / No tap) and when a sample screen is opened. */
+  function typing() { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== "checkbox" && a.type !== "radio" && document.getElementById("app") && document.getElementById("app").contains(a)); }
+  let busy = false;
+  function run(force) {
+    if (busy || view.page !== "train" || (!force && typing())) return 0;
+    const t = db.trains.find(x => x.id === view.trainId); if (!t) return 0;
+    busy = true;
+    try { const n = share(t); if (n) { try { saveQuiet(); } catch (e) {} } return n; }
+    catch (e) { console.warn("v48.24 linked share", e); return 0; }
+    finally { busy = false; }
+  }
+  document.addEventListener("change", () => setTimeout(() => run(true), 0));
+  document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest("[data-yn],[data-rq]")) setTimeout(() => run(false), 0); });
+  const _render = render;
+  render = function () { const r = _render.apply(this, arguments); if (view.page === "train") setTimeout(() => run(false), 0); return r; };
+  window.render = render;
+  window.v4824Linked = { KEYS, group, fill, share, run };
+})();
+</script>
 <script src="coc-send.js?v=48.23.12"></script>
 <script src="sync-load.js?v=48.23.12"></script>   <!-- v48.23.1 (1 Dec 2026 AWST): one pull at a time, light id+updated_at polls, 30/60 s time limits, back-off with jitter; see sync-load.js -->
 <script>
