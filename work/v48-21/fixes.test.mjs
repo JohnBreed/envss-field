@@ -80,7 +80,7 @@ for (const vp of ["pixel7", "chromebook"]) {
   await seed(page, "2026-11-26");
 
   const ver = await page.evaluate(() => ({ app: APP_VERSION, title: document.title, head: (document.getElementById("appVersion") || {}).textContent, noise: ENVSS_NOISE && ENVSS_NOISE.version, today: todayAwst(), tom: addDaysAwst(todayAwst(), 1) }));
-  check(vp + ": running v48.24.0 (today/tomorrow helpers agree with AWST)", /^48\.24\.0$/.test(ver.app) && ver.title === "ENVSS Field v" + ver.app && ver.head === "v" + ver.app && ver.noise === "48.23.6" && ver.today === TODAY && ver.tom === TOMORROW, JSON.stringify(ver));
+  check(vp + ": running v48.24.0 (today/tomorrow helpers agree with AWST)", /^48\.24\.0$/.test(ver.app) && ver.title === "ENVSS Field v" + ver.app && ver.head === "v" + ver.app && ver.noise === "48.24.0" && ver.today === TODAY && ver.tom === TOMORROW, JSON.stringify(ver));
 
   /* 2. who comes from the signed-in session, not a stale operator name in device storage */
   const who = await page.evaluate(() => {
