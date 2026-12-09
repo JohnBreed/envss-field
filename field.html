@@ -15838,7 +15838,12 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     const k = fullName(t);
     return trainsOf(t.eventId).filter(x => x !== t && personal(x) && !dead(x) && dayOf(x) === dayOf(t)
       && (t.personTag ? x.personTag === t.personTag : (!x.personTag && k && fullName(x) === k))
-      && !(fullName(x) && k && fullName(x) !== k));
+      && !otherPerson(t, x));
+  }
+  /* Different people if a first name or a last name is on both and they differ (a pair where one has only a first name so far still counts) */
+  function otherPerson(a, b) {
+    const pa = a.person || {}, pb = b.person || {};
+    return ["first", "last"].some(f => { const x = str(pa[f]).trim().toLowerCase(), y = str(pb[f]).trim().toLowerCase(); return x && y && x !== y; });
   }
   function fill(to, from) {
     const got = [];
@@ -15876,7 +15881,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   const _render = render;
   render = function () { const r = _render.apply(this, arguments); if (view.page === "train") setTimeout(() => run(false), 0); return r; };
   window.render = render;
-  window.v4824Linked = { KEYS, group, fill, share, run };
+  window.v4824Linked = { KEYS, group, fill, share, run, otherPerson };
 })();
 </script>
 <script src="coc-send.js?v=48.24.0"></script>
