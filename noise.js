@@ -996,8 +996,20 @@
   function slmEmpty(t) {
     const n = t.noise || {};
     return !n.photo && !n.spectrumPhoto && !str(n.source).trim() && !str(n.startTime).trim() && !str(n.stopTime).trim() && !str(n.recordId).trim()
-      && !Object.keys(n.values || {}).some(k => str((n.values[k] || {}).v).trim()) && !Object.keys(n.octave || {}).some(k => str(n.octave[k]).trim());
+      && !Object.keys(n.values || {}).some(k => str((n.values[k] || {}).v).trim()) && !Object.keys(n.octave || {}).some(k => str(n.octave[k]).trim())
+      && !str(n.hav).trim() && !((t.photos || []).length);
   }
+  /* v48.24.0 (0019404 HHMP-003 S25 / S37): a reading auto-voided as "Empty SLM reading" that later gets a value or a photo comes back by itself.
+     A reading voided by a person (with a reason, no autoVoid) is never touched. */
+  function slmRevive(t) {
+    if (!t || !isSlm23(t) || t.status !== "not_used" || !(t.noise || {}).autoVoid || slmEmpty(t)) return false;
+    t.status = "prepped"; t.notUsedReason = ""; t.voided = false; delete t.noise.autoVoid;
+    note(t, "Empty reading used again", "a value or photo was added after it was auto-voided", "status", "not_used", "prepped");
+    return true;
+  }
+  /* v48.24.0: hand-arm vibration reading type (Ben 9 Dec: m/s² values were going into Location). Result = a(hv) in m/s². */
+  const isHav = t => !!(t && t.noise && t.noise.scope === "hav");
+  const havVal = t => num(str((t.noise || {}).hav));
   const sv = (t, k) => str(((t.noise || {}).values || {})[k] && t.noise.values[k].v);
   /* the reading's own result: LAeq + a start time (or a duration) */
   /* 10 Nov 2026 rule (A6, same as the v48.18 static prompts): LCpeak >= 140 dB(C) or LAeq > 110 dB(A) -> Spectrum Table photo required;
@@ -1021,7 +1033,7 @@
   const needExtent = t => { const la = num(sv(t, "LAeq")); return la != null && la >= 85; };
   const hasExtent = t => !!(str(t.noise.extent).trim() && str(t.noise.extentDistance).trim());
   function toFollow(t) { const o = []; if (needSpec(t) && !hasSpec(t)) o.push("spectrum"); if (needExtent(t) && !hasExtent(t)) o.push("extent"); return o; }
-  const slmComplete = t => !toFollow(t).length && num(sv(t, "LAeq")) != null && !!(str(t.noise.startTime).trim() || str(t.noise.duration).trim()) && !!t.noise.scope;
+  const slmComplete = t => isHav(t) ? (havVal(t) != null && !!(str(t.noise.startTime).trim() || str(t.noise.duration).trim())) : !toFollow(t).length && num(sv(t, "LAeq")) != null && !!(str(t.noise.startTime).trim() || str(t.noise.duration).trim()) && !!t.noise.scope;
 
   /* ---- times: the meter shows DD-MM-YYYY and local time (AWST) ---- */
   const tsec = s => { const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(str(s).trim()); return m ? (+m[1] * 3600 + +m[2] * 60 + +(m[3] || 0)) : null; };
@@ -1036,6 +1048,7 @@
   /* writes startAt / endAt / shiftDate / status from the reading's own fields (reports and filters keep working) */
   function slmDerive(t) {
     const n = t.noise;
+    slmRevive(t);
     const st = isoAwst(n.date, n.startTime);
     let en = isoAwst(n.stopDate || n.date, n.stopTime);
     if (st && en && en < st && !n.stopDate) en = new Date(new Date(en).getTime() + 864e5).toISOString();
@@ -1051,6 +1064,7 @@
     const n = t.noise, f = [], ev = evOf(t);
     const la = num(sv(t, "LAeq")), pk = num(sv(t, "LCpeak")), ce = num(sv(t, "LCeq"));
     if (!n.scope) f.push({ k: "scope", sev: "bad", text: "Choose Area or Task." });
+    if (isHav(t)) { if (havVal(t) == null) f.push({ k: "hav", sev: "bad", text: "Vibration a(hv) m/s² needed." }); return f; }
     if (la == null) f.push({ k: "laeq", sev: "bad", text: "LAeq needed." });
     const d = slmDurSec(n);
     if (d != null && d <= 0) f.push({ k: "time", sev: "bad", text: "Start is not before stop. Check the times." });
@@ -1070,6 +1084,10 @@
   }
   function slmItems(t) {
     const n = t.noise || {};
+    if (isHav(t)) return [
+      { key: "slmScope", label: "Reading type", ok: !!n.scope, sel: "#nzS .nz-scope" },
+      { key: "slmHav", label: "Vibration a(hv) m/s²", ok: havVal(t) != null, sel: "#nzS-hav" },
+      { key: "slmTime", label: "Start time or duration", ok: !!(str(n.startTime).trim() || str(n.duration).trim()), sel: "#nzS-startTime" }];
     return [
       { key: "slmScope", label: "Area or task", ok: !!n.scope, sel: "#nzS .nz-scope" },
       { key: "slmMeter", label: "SLM used", ok: !!n.slmId, sel: "#nzS-meter" },
@@ -1352,9 +1370,10 @@
   function slmRowHtml(t) {
     const n = t.noise, la = sv(t, "LAeq"), ok = slmComplete(t);
     const tm = str(n.startTime).slice(0, 5);
-    return `<button type="button" class="nz-srow ${t.status === "not_used" ? "nz-void" : ok ? "" : "nz-inc"}" data-slm-open="${esc2(t.id)}"><b>${esc2(t.sampleNo || t.pouch || "")}</b><span class="k">${n.scope === "task" ? "Task" : n.scope === "area" ? "Area" : "—"}</span><span class="s">${t.status === "not_used" && str(n.source).trim() ? "voided · " : ""}${esc2(str(n.source).trim() || (ok ? "" : t.status === "not_used" ? "voided" : "draft"))}</span><span class="v">${la ? esc2(la) : "—"}</span><span class="tm">${esc2(tm)}</span>${toFollow(t).length && t.status !== "not_used" ? `<span class="nz-tf">⚑ needed: ${toFollow(t).map(x => x === "spectrum" ? "spectrum photo" : "extent + distance").join(", ")}</span>` : ""}</button>`;
+    return `<button type="button" class="nz-srow ${t.status === "not_used" ? "nz-void" : ok ? "" : "nz-inc"}" data-slm-open="${esc2(t.id)}"><b>${esc2(t.sampleNo || t.pouch || "")}</b><span class="k">${n.scope === "task" ? "Task" : n.scope === "area" ? "Area" : n.scope === "hav" ? "HAV" : "—"}</span><span class="s">${t.status === "not_used" && str(n.source).trim() ? "voided · " : ""}${esc2(str(n.source).trim() || (ok ? "" : t.status === "not_used" ? "voided" : "draft"))}</span><span class="v">${la ? esc2(la) : "—"}</span><span class="tm">${esc2(tm)}</span>${toFollow(t).length && t.status !== "not_used" ? `<span class="nz-tf">⚑ needed: ${toFollow(t).map(x => x === "spectrum" ? "spectrum photo" : "extent + distance").join(", ")}</span>` : ""}</button>`;
   }
   function slmListHtml(ev) {
+    if (slmReadings(ev.id).filter(slmRevive).length) { try { C().saveQuiet(); } catch (e) {} }   /* v48.24.0 */
     const all = slmReadings(ev.id).filter(t => !(t.status === "not_used" && slmEmpty(t)));
     if (!all.length) return `<p class="help">No readings yet.</p>`;
     const list = all.slice().sort((a, b) => (b.sampleNo || 0) - (a.sampleNo || 0));
@@ -1449,6 +1468,9 @@
     if (!t || !isSlm23(t)) return;
     if (slmEmpty(t)) { if (t.status === "prepped") { t.status = "not_used"; t.notUsedReason = "Empty SLM reading (opened, nothing entered)"; t.noise.autoVoid = true; note(t, "Marked not used", "empty SLM reading, nothing entered", "status", "prepped", "not_used"); } return; }
     slmDerive(t);
+    if (t.status === "not_used") return;
+    const resultIn = isHav(t) ? havVal(t) != null : num(sv(t, "LAeq")) != null;   /* v48.24.0: never "Reading saved" without LAeq (or a(hv)) */
+    if (!resultIn) { if (how === "next" || how === "done") note(t, "Left without " + (isHav(t) ? "a(hv)" : "LAeq"), "not saved: values still needed"); return; }
     if (!t.noise.savedAt && (how === "next" || how === "done" || slmComplete(t))) { t.noise.savedAt = new Date().toISOString(); note(t, "Reading saved", (how === "next" ? "Save & next" : how === "done" ? "Done" : "left the screen") + " · " + (slmComplete(t) ? "complete" : "values still needed")); }
   }
 
@@ -1461,9 +1483,21 @@
     let h = `<div class="wrap nz-slm" id="nzS" data-slm-id="${esc2(t.id)}">
       <div class="row"><button type="button" class="btn ghost back-ctl" data-slm-back>← ${esc2(ev.code || "Event")}</button><span class="muted grow" style="text-align:right">${count} reading${count === 1 ? "" : "s"}</span></div>
       <h2 class="brand-type" style="margin:8px 0 4px;color:var(--navy)">SLM reading ${esc2(t.sampleNo || t.pouch || "")}</h2>
-      <div class="filters nz-scope">${[["area", "Area reading"], ["task", "Task reading"]].map(([v, l]) => `<button type="button" class="chip nz-scopebtn ${n.scope === v ? "on" : ""}" data-slm-scope="${v}">${l}</button>`).join("")}</div>`;
+      <div class="filters nz-scope">${[["area", "Area reading"], ["task", "Task reading"], ["hav", "Hand-arm vibration"]].map(([v, l]) => `<button type="button" class="chip nz-scopebtn ${n.scope === v ? "on" : ""}" data-slm-scope="${v}">${l}</button>`).join("")}</div>`;
     if (t.status === "not_used" && !n.autoVoid) h += `<div class="nz-prompt" id="nzS-voided"><strong>Voided</strong><p class="help">${esc2(t.voidReason || t.notUsedReason || "")}. Kept in the list and the audit log, left off the results.</p></div>`;
-    if (!n.scope) return h + `<p class="help">Choose Area reading or Task reading.</p>${slmFootHtml(t, audit)}</div>`;
+    if (!n.scope) return h + `<p class="help">Choose Area reading, Task reading or Hand-arm vibration.</p>${slmFootHtml(t, audit)}</div>`;
+    if (n.scope === "hav") return h + `<p class="help" id="nzS-havHelp">Hand-arm vibration: enter the vibration total value a(hv) in m/s². Not a noise level, so it never goes in Location.</p>
+      <div class="nz-grid2 nz-sfields">
+        <div><label>Date</label><input type="date" id="nzS-date" data-slm="date" value="${esc2(n.date || "")}"></div>
+        <div><label>Vibration a(hv) (m/s²) <span class="nz-req" ${havVal(t) != null ? 'style="display:none"' : ""}>required</span></label><input id="nzS-hav" data-slm="hav" inputmode="decimal" value="${esc2(n.hav || "")}" placeholder="e.g. 2.17"></div>
+        <div><label>Start time</label><input type="time" step="1" id="nzS-startTime" data-slm="startTime" value="${esc2(n.startTime || "")}"></div>
+        <div><label>Stop time</label><input type="time" step="1" id="nzS-stopTime" data-slm="stopTime" value="${esc2(n.stopTime || "")}"></div>
+        <div><label>Duration (mm:ss)</label><input id="nzS-duration" data-slm="duration" value="${esc2(n.duration || "")}" placeholder="from start / stop" autocomplete="off"></div>
+        <div><label>Meter / record ID</label><input id="nzS-recordId" data-slm="recordId" value="${esc2(n.recordId || "")}" autocomplete="off"></div>
+      </div>
+      <label>Tool / task</label><input id="nzS-source" data-slm="source" autocomplete="off" value="${esc2(n.source || "")}" placeholder="e.g. Angle grinder, 125 mm">
+      <div id="nzS-checks">${slmChecksHtml(t)}</div>
+      <div class="nz-sbar"><button type="button" class="btn ghost" data-slm-done>Done</button><button type="button" class="btn green nz-big" data-slm-next>Save &amp; next</button></div>` + slmFootHtml(t, audit) + "</div>";
     const cal = m && n.date ? mcal(ev, n.date, m.id).pre : m ? mcal(ev, todayA(), m.id).pre : null;
     h += `<label>SLM used</label><select id="nzS-meter" data-slm-meter>${ms.map(x => `<option value="${esc2(x.id)}" ${x.id === n.slmId ? "selected" : ""}>${esc2(meterText(x))}</option>`).join("")}${!m ? `<option value="" selected>— pick —</option>` : ""}</select>
       <p class="help" id="nzS-cal">${m ? (calOk(cal) ? "Pre-cal " + (calRes(cal).pass ? "PASS" : "FAIL") + " " + esc2(hm(cal.at)) : '<span class="nz-bad">No pre-cal check for this SLM on this day.</span>') : ""}</p>
@@ -1692,7 +1726,8 @@
       const reading = ocrOf(t, "screen").state === "reading";
       if (slmEmpty(t)) { alert("Nothing entered on this reading yet."); return true; }
       if (slmBlocked(t)) return true;
-      if (t.status !== "not_used" && num(sv(t, "LAeq")) == null && !reading && !confirm("No LAeq on reading " + (t.sampleNo || "") + " yet. Save it and go to the next one anyway? It will show as needing values.")) return true;
+      /* v48.24.0: Save & next is blocked until LAeq (a(hv) for vibration) is in; only a screen photo still being read may go on (the value follows) */
+      if (t.status !== "not_used" && !reading && (isHav(t) ? havVal(t) == null : num(sv(t, "LAeq")) == null)) { alert("Enter " + (isHav(t) ? "the vibration a(hv) in m/s²" : "LAeq") + " on reading " + (t.sampleNo || "") + " first (or void it with a reason)."); const f = document.getElementById(isHav(t) ? "nzS-hav" : "nzS-LAeq"); if (f) { try { f.focus(); } catch (e) {} } return true; }
       slmLeave(t, "next");
       const nx = slmNew(ev, t); if (!nx) return true;
       g.openTrain(nx.id);
@@ -1853,5 +1888,5 @@
   g.ENVSS_NOISE = { version: NOISE_VERSION, loaded: true, rejects, startGaps, equipHtml, hpdFields, installTrainLayer, stopGaps, needsHpdAtStop, setStopValues,
     flags, parseScreen, calState, calEntryOk, duplicates, extraItems, device,
     addMeasurement, isNoiseEvent, nextEnvssNo, usedValues, optionOf,
-    slm: { ocrState: (id, w) => (slmOcr.get(id) || {})[w] || null, isSlm23, parseSlmScreen, parseSlmSpectrum, linesFromWords, mergeScreen, slmFlags, slmReadFile, bandBoxes, cropPlan, cropValue, mergeSpectrum, slmNew, slmAdd, slmComplete, meters, mcal, SLM_BANDS, fillScreen, fillSpectrum } };
+    slm: { ocrState: (id, w) => (slmOcr.get(id) || {})[w] || null, isSlm23, parseSlmScreen, parseSlmSpectrum, linesFromWords, mergeScreen, slmFlags, slmReadFile, bandBoxes, cropPlan, cropValue, mergeSpectrum, slmNew, slmAdd, slmComplete, slmRevive, slmEmpty, isHav, slmItems, slmLeave, meters, mcal, SLM_BANDS, fillScreen, fillSpectrum } };
 })(window);
