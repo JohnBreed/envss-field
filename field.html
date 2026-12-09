@@ -1926,7 +1926,7 @@ function followUpComplete(t) {
   if (t.equipAsked === "yes" && !(t.equipNote || t.equipPhoto)) return false;
   if (t.commentAsked !== "yes" && t.commentAsked !== "no") return false;
   if (t.commentAsked === "yes" && !(t.comments || "").trim()) return false;
-  if (isAirbornePersonal(t)) {
+  if (isAirbornePersonal(t) && !isStatic(t)) {   /* v48.24.0: static samples never ask the respirator question */
     const worn = t.rpdAsked || "";
     if (worn !== "yes" && worn !== "no" && worn !== "unknown") return false;
     if (worn === "yes" && !(t.rpd?.model || "").trim()) return false;
@@ -12164,7 +12164,18 @@ function fixOpen(ts) {
     if (!t.endAt && t.status !== "ended" && t.status !== "sample_stopped" && t.startAt) return "Started, never stopped";
     return "";
   }
-  function blockers(ev, scope) { return trainsOf(ev.id).filter(t => (scope === "coc" ? !isNoise(t) : true) && blockReason(t)); }
+  /* v48.24.0 (0019404 9 Dec: "Follow-ups: later" on S1 to S6, S8 to S10, never answered): a stopped airborne personal sample or passive
+     badge stays outstanding until "Respirator worn?" is answered (Yes / No / Unknown). Blanks and static samples never ask it. */
+  function rpdOutstanding(t) {
+    if (!t || DONE.has(t.status) || isBlank(t) || isStatic(t) || isNoise(t) || !isAirbornePersonal(t)) return false;
+    if (typeof isFibreTrain === "function" && isFibreTrain(t)) return false;
+    if (typeof cocRejected === "function" && cocRejected(t)) return false;
+    if (!(t.endAt || t.status === "ended" || t.status === "sample_stopped")) return false;
+    return !["yes", "no", "unknown"].includes(t.rpdAsked || "");
+  }
+  function gateReason(t, scope) { return blockReason(t) || (scope !== "coc" && rpdOutstanding(t) ? "Respirator question not answered (Later at STOP)" : ""); }
+  function blockers(ev, scope) { return trainsOf(ev.id).filter(t => (scope === "coc" ? !isNoise(t) : true) && gateReason(t, scope)); }
+  window.v4824Rpd = { rpdOutstanding, gateReason };
   function showGate(ev, scope) {
     const old = document.querySelector('.v483-modal[data-v483="gate"]'); if (old) old.remove();
     const list = blockers(ev, scope);
@@ -12173,10 +12184,10 @@ function fixOpen(ts) {
     const body = list.length ? `<p class="help">${list.length} sample${list.length === 1 ? " is" : "s are"} not finished. Sort ${list.length === 1 ? "it" : "each one"} out, then ${whatLow} again.</p>
       <ul class="v483-gate">${list.map(t => {
         const running = t.status === "running";
-        return `<li data-gate="${esc2(t.id)}"><div class="v483-gtitle"><button type="button" class="linkish" data-g="open" data-id="${esc2(t.id)}">${esc2(displayNo(t))} · ${esc2(kindLabel(t))}</button><span class="muted"> — ${esc2(blockReason(t))}</span></div>
+        return `<li data-gate="${esc2(t.id)}"><div class="v483-gtitle"><button type="button" class="linkish" data-g="open" data-id="${esc2(t.id)}">${esc2(displayNo(t))} · ${esc2(kindLabel(t))}</button><span class="muted"> — ${esc2(gateReason(t, scope))}</span></div>
           <div class="v483-gbtns">
-            <button type="button" class="btn mid" data-g="open" data-id="${esc2(t.id)}">${isBlank(t) ? "Open sample" : running ? "Open (press STOP)" : "Open (press START)"}</button>
-            ${isBlank(t) ? "" : `<button type="button" class="btn ghost" data-g="times" data-id="${esc2(t.id)}">${running ? "Enter stop time" : "Enter times"}</button>`}
+            <button type="button" class="btn mid" data-g="open" data-id="${esc2(t.id)}">${isBlank(t) ? "Open sample" : running ? "Open (press STOP)" : !blockReason(t) ? "Open (answer respirator)" : "Open (press START)"}</button>
+            ${isBlank(t) || !blockReason(t) ? "" : `<button type="button" class="btn ghost" data-g="times" data-id="${esc2(t.id)}">${running ? "Enter stop time" : "Enter times"}</button>`}
             <button type="button" class="btn ghost" data-g="void" data-id="${esc2(t.id)}">Not used / void</button>
             ${isBlank(t) ? "" : `<button type="button" class="btn ghost" data-g="reject" data-id="${esc2(t.id)}">${isNoise(t) ? "Fault" : "Reject"}</button>`}
           </div></li>`; }).join("")}</ul>`
