@@ -14752,7 +14752,10 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   }
 
   /* ================= 9. Location: notify the sampler before complete / COC (John 27 Nov 2026: not a block) ================= */
-  function needsLoc(t) { return !!t && !blank(t) && !fib(t) && t.status !== "not_used" && !(t.noise && t.noise.slm23) && !String(t.location || "").trim(); }   /* v48.23: SLM readings have a noise description / source, not a location */
+  /* v48.24.0 (Minah 9 Dec): a personal sample's location comes from the worker's field sheet at the end of the day, so it is only flagged
+     once the sample is stopped. Static samples are flagged straight away (location is needed to START them); blanks never. */
+  function locDue(t) { return (typeof isStatic === "function" && isStatic(t)) || !!t.endAt || ["ended", "sample_stopped", "uploaded", "rejected", "fault"].includes(t.status); }
+  function needsLoc(t) { return !!t && !blank(t) && !fib(t) && t.status !== "not_used" && !(t.noise && t.noise.slm23) && !String(t.location || "").trim() && locDue(t); }   /* v48.23: SLM readings have a noise description / source, not a location */
   /* John 27 Nov 2026: Location is a notice to the sampler, not a required answer (no answerItems entry: it would block Mark complete / COC). */
   function locGate(ev, scope) {
     return (typeof trainsOf === "function" ? trainsOf(ev.id) : []).filter(t => needsLoc(t) && !["rejected", "fault", "not_used"].includes(t.status) && (scope === "coc" ? !noise(t) : true));
