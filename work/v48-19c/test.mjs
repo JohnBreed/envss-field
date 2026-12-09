@@ -151,7 +151,7 @@ async function run(vp) {
   await open(page, "h1");
   let seen = await stop(page, { stopAt: "v488" });
   const tx = await page.evaluate(() => ({ read: (document.getElementById("v488Read") || {}).textContent || "", btn: (document.getElementById("v488No") || {}).textContent || "", pre: (document.getElementById("v488End") || {}).value }));
-  check(P + "(end flow) the STOP question asks the tech to read the rotameter; the button says 'Rotameter reads 2.0 L/min: confirm'", seen.includes("v488") && /rotameter/i.test(tx.read) && /Rotameter reads 2\.0 L\/min: confirm/.test(tx.btn), JSON.stringify(tx));
+  check(P + "(end flow) the STOP question asks the tech to read the rotameter; the button says 'Flowmeter / rotameter reads 2.0 L/min: confirm' (v48.25.0)", seen.includes("v488") && /flowmeter/i.test(tx.read) && /rotameter/i.test(tx.read) && /Flowmeter \/ rotameter reads 2\.0 L\/min: confirm/.test(tx.btn), JSON.stringify(tx));
   check(P + "(end flow) the sample is NOT stopped until the tech taps", (await T(page, "h1")).status === "running" && !(await T(page, "h1")).endAt);
   await shot(page, "endflow-1-confirm");
   await page.click("#v488No"); await sleep(500);

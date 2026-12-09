@@ -5512,10 +5512,18 @@ const DETAIL_FIELDS = [["Date of birth", ["dobD", "dobM", "dobY"]], ["Occupation
 function detailItems() {
   if (view.page !== "train") return [];
   const out = [];
+  /* v48.25.0 (John t1116u, 10 Dec 2026): SRS / DMIRS codes (location code, SEG, IRSST) have only ever been needed on DMIRS (mining) jobs.
+     They are counted as "blank" only when the event is a mining job (Mining job? Yes). On any other event (No, or an old event with the
+     optional SRS box) a blank SRS field is never counted or flagged. Detail fields never block STOP or Mark complete (unchanged since v41);
+     a missing value on a mining job is left to the reminders and event validation. */
+  const tr = (typeof db !== "undefined" && db.trains || []).find(x => x.id === view.trainId);
+  const mining = !!tr && minesState(eventById(tr.eventId)) === "yes";
   DETAIL_FIELDS.forEach(([label, ids]) => {
     const els = ids.map(id => document.getElementById(id)).filter(Boolean);
     if (!els.length || els.some(e => e.closest('[style*="display:none"],[hidden]'))) return;
-    out.push({ label, els, ok: els.every(e => String(e.value || "").trim() !== ""), srs: !!els[0].closest("#mineBox") });
+    const srs = !!els[0].closest("#mineBox");
+    if (srs && !mining) return;
+    out.push({ label, els, ok: els.every(e => String(e.value || "").trim() !== ""), srs });
   });
   return out;
 }
@@ -13001,8 +13009,8 @@ function fixOpen(ts) {
       w.innerHTML = `<div class="v488-dialog" role="dialog" aria-modal="true" aria-labelledby="v488Q">
         <p class="v488-q" id="v488Q">Was there a deviation from the initial flow rate?</p>
         <p class="help" id="v488Start">${hasStart ? "Initial flow rate: <strong>" + esc(start) + " L/min</strong>" : "No start flow was recorded. Enter the end flow (L/min)."}</p>
-        ${hasStart ? `<p class="help" id="v488Read">Read the rotameter on this pump now. The expected end flow is the start flow. Confirm it only if the rotameter still shows it; otherwise enter what you read.</p>
-        <button type="button" class="btn green lg" id="v488No" style="width:100%;margin:8px 0 12px">Rotameter reads ${esc(start)} L/min: confirm</button>` : ""}
+        ${hasStart ? `<p class="help" id="v488Read">Read the flowmeter (e.g. SKC Chek-Mate) or rotameter on this pump now. The expected end flow is the start flow. Confirm it only if it still shows that; otherwise enter what you read (up to 3 decimals, e.g. 2.015).</p>
+        <button type="button" class="btn green lg" id="v488No" style="width:100%;margin:8px 0 12px">Flowmeter / rotameter reads ${esc(start)} L/min: confirm</button>` : ""}
         <label for="v488End">${hasStart ? "Or enter the end flow (L/min)" : "End flow (L/min)"}</label>
         <input id="v488End" inputmode="decimal" value="${esc(initialEnd)}" placeholder="L/min" autocomplete="off">
         <div id="v488Warn">${warnHtml(t, initialEnd)}</div>
@@ -13023,7 +13031,7 @@ function fixOpen(ts) {
         t.endFlowBasis = basis; t.endFlowBasisAt = nowIso();
         const quick = basis !== "measured" && quickMs < 6000 && Date.now() - (window.__v488LastEqualAt || 0) < 90000;
         if (basis !== "measured") window.__v488LastEqualAt = Date.now();
-        if (basis === "confirmed_equal") audit(t, "End flow confirmed equal to start", "Tech tapped confirm: rotameter reads " + start + " L/min (accepted the expected value, nothing typed)" + (quick ? " · quick confirm: " + Math.round(quickMs / 1000) + " s after the last one" : ""));
+        if (basis === "confirmed_equal") audit(t, "End flow confirmed equal to start", "Tech tapped confirm: flowmeter / rotameter reads " + start + " L/min (accepted the expected value, nothing typed)" + (quick ? " · quick confirm: " + Math.round(quickMs / 1000) + " s after the last one" : ""));
         else if (basis === "typed_equal") audit(t, "End flow confirmed equal to start", "Tech typed " + t.endFlow + " L/min, same as the start flow" + (quick ? " · quick confirm: " + Math.round(quickMs / 1000) + " s after the last one" : ""));
       };
       if (noBtn) noBtn.onclick = () => {
@@ -15395,7 +15403,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
       const chips = (k, opts, cur) => `<div class="filters" data-fu="${k}">${opts.map(([v, l]) => `<button type="button" class="chip ${cur === v ? "on" : ""}" data-v="${v}">${l}</button>`).join("")}</div>`;
       w.innerHTML = `<div class="v483-dialog" role="dialog" aria-modal="true"><h3 style="margin:0 0 6px" id="fuAirTitle">${esc(displayNo(x))}: ${only ? "respirator" : "still to enter"}</h3>
         <p class="help" id="fuAirStep">${only ? "Airborne" : "Airborne " + idx + " of " + total} · stopped ${esc(hhmmss(x.endAt))} AWST${x.person && (x.person.first || x.person.last) ? " · " + esc([x.person.first, x.person.last].filter(Boolean).join(" ")) : ""}</p>
-        ${needFlow ? `<label for="fuFlow">End flow (L/min)</label>${sf ? `<button type="button" class="btn green" id="fuFlowSame" style="width:100%;margin:4px 0 6px">Rotameter reads ${esc(sf)} L/min: confirm</button>` : ""}<input id="fuFlow" inputmode="decimal" autocomplete="off" placeholder="${sf ? "or type what the rotameter reads" : "L/min"}" style="width:100%;box-sizing:border-box">` : ""}
+        ${needFlow ? `<label for="fuFlow">End flow (L/min)</label>${sf ? `<button type="button" class="btn green" id="fuFlowSame" style="width:100%;margin:4px 0 6px">Flowmeter / rotameter reads ${esc(sf)} L/min: confirm</button>` : ""}<input id="fuFlow" inputmode="decimal" autocomplete="off" placeholder="${sf ? "or type what the rotameter reads" : "L/min"}" style="width:100%;box-sizing:border-box">` : ""}
         ${needRpd ? `<label style="margin-top:10px">Respirator worn?</label>${chips("rpd", [["yes", "Yes"], ["no", "No"], ["unknown", "Unknown"]], worn)}
           <div id="fuRpdBox" style="${worn === "yes" ? "" : "display:none"}"><label for="fuRpdModel">Brand / model</label><input id="fuRpdModel" value="${esc(r.model || (pr ? pr.model : "") || "")}" placeholder="3M 6000 or Unknown" style="width:100%;box-sizing:border-box">
           <label>Clean-shaven?</label>${chips("shaven", [["yes", "Yes"], ["no", "No"]], shaven)}<label>Fit-tested?</label>${chips("fit", [["yes", "Yes"], ["no", "No"]], fit)}</div>` : ""}
@@ -15425,7 +15433,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
           const eq = sf && Number(fl) === Number(sf.replace(",", "."));
           fu(x, "endFlow", "End flow", x.endFlow || "", fl, "entered after linked STOP");
           x.endFlow = fl; x.endFlowPrefill = null; x.endFlowBasis = eq ? (flowSame ? "confirmed_equal" : "typed_equal") : "measured"; x.endFlowBasisAt = nowIso();
-          if (eq) audit(x, "End flow confirmed equal to start", flowSame ? "Tech tapped confirm after linked STOP: rotameter reads " + sf + " L/min" : "Tech typed " + fl + " L/min after linked STOP, same as the start flow");
+          if (eq) audit(x, "End flow confirmed equal to start", flowSame ? "Tech tapped confirm after linked STOP: flowmeter / rotameter reads " + sf + " L/min" : "Tech typed " + fl + " L/min after linked STOP, same as the start flow");
         }
         if (needRpd && worn) {
           if (worn !== (x.rpdAsked || "")) fu(x, "rpdAsked", "Respirator worn?", x.rpdAsked || "", worn, how);

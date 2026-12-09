@@ -4,11 +4,11 @@
    the generated Form 302 drawn as a page (one drawing list for the PDF and the on-screen image), the lab email, the error-report email, CSV. */
 (function (root) {
   "use strict";
-  const VERSION = "48.19-coc1";
+  const VERSION = "48.25-coc2";   /* v48.25.0: sent From fieldapp@ (John t1120u); Reply-To and results stay lab@ */
 
   /* ---------- config (public, non-secret). Override any key with window.ENVSS_CONFIG.cocSend ---------- */
   const DEFAULTS = {
-    fromAddress: "lab@envss.com.au",          /* Gmail "Send as" alias on the worker account */
+    fromAddress: "fieldapp@envss.com.au",     /* v48.25.0: the ENVSS Field App address (a verified Gmail "Send as" on the worker account); was lab@ */
     labTo: "ohlwa@mpl.com.au",                /* Envirolab / MPL Perth OH */
     labCc: [],                                /* nobody is copied: the tech's own address must never reach the lab */
     resultsTo: "lab@envss.com.au",            /* results and reports */

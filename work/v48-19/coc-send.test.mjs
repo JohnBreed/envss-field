@@ -53,7 +53,7 @@ async function run(vp) {
   check(L("review screen is a dialog (blocks auto-update while open)"), await has(page, "#csScreen[role=dialog][aria-modal=true]"));
   const how = await txt(page, "#csScreen");
   check(L("walkthrough helper text: four steps, nothing sent until Send"), /Read the checks below/.test(how) && /Tell the lab when and where/.test(how) && /Nothing is sent until you tap Send/.test(how), how.slice(0, 500));
-  check(L("recipient shown: From lab@, To ohlwa@mpl.com.au, results in ESDAT to lab@, invoice to accounts@"), /From\s*lab@envss\.com\.au/.test(how) && /ohlwa@mpl\.com\.au/.test(how) && /ESDAT format, to lab@envss\.com\.au/.test(how) && /accounts@envss\.com\.au/.test(how), how.slice(0, 700));
+  check(L("recipient shown (v48.25.0): From fieldapp@, To ohlwa@mpl.com.au, results in ESDAT to lab@, invoice to accounts@"), /From\s*fieldapp@envss\.com\.au/.test(how) && /ohlwa@mpl\.com\.au/.test(how) && /ESDAT format, to lab@envss\.com\.au/.test(how) && /accounts@envss\.com\.au/.test(how), how.slice(0, 700));
   check(L("collection location defaults to the ENVSS office, not the event address"), (await page.evaluate(() => document.getElementById("csLoc").value)) === "10 Bermondsey Street, West Leederville WA 6007");
   let b = await blockIds(page);
   check(L("before collection details: blocked on day and time"), b.includes("collection_date") && b.includes("collection_time") && !b.includes("collection_location"), JSON.stringify(b));
@@ -111,7 +111,7 @@ async function run(vp) {
   const sends = tbl(page, "envss_coc_sends");
   check(L("Send queues exactly one send row (mock; nothing emailed)"), nBefore === 0 && sends.length === 1, "rows=" + sends.length);
   const row = sends[0] || {};
-  check(L("row: kind send, from lab@, to ohlwa@mpl.com.au, queued, job + event, who + when"), row.kind === "send" && row.from_addr === "lab@envss.com.au" && row.to_addr === "ohlwa@mpl.com.au" && row.status === "queued" && row.job_number === "0019358" && row.event_code === "0019358-001" && /tester|field\.test|@/i.test(row.requested_by || "") && !!row.requested_at, JSON.stringify(row).slice(0, 400));
+  check(L("row: kind send, from fieldapp@ (v48.25.0), reply-to lab@, to ohlwa@mpl.com.au, queued, job + event, who + when"), row.kind === "send" && row.from_addr === "fieldapp@envss.com.au" && row.reply_to === "lab@envss.com.au" && row.to_addr === "ohlwa@mpl.com.au" && row.status === "queued" && row.job_number === "0019358" && row.event_code === "0019358-001" && /tester|field\.test|@/i.test(row.requested_by || "") && !!row.requested_at, JSON.stringify(row).slice(0, 400));
   check(L("row: collection day/time/location stored (office address default)"), row.collection && row.collection.date === TOMORROW && row.collection.from === "09:00" && row.collection.to === "12:00" && /Bermondsey/.test(row.collection.location), JSON.stringify(row.collection));
   check(L("row: CoC xlsx + PDF attached, files uploaded to field-exports under g/<job>/<event>/coc-send/"), (row.attachments || []).length === 2 && row.attachments.some(a => /\.xlsx$/.test(a.name)) && row.attachments.some(a => /\.pdf$/.test(a.name)) && page.mlog.filter(l => /^POST \/storage\/v1\/object\/field-exports\/g\/0019358\/0019358-001\/coc-send\//.test(l)).length >= 2, JSON.stringify(row.attachments) + " " + page.mlog.filter(l => /storage/.test(l)).join(" | "));
   check(L("row: 5 samples, content hash, app version, device recorded"), row.sample_count === 5 && /^[0-9a-f]{40,64}$/.test(row.content_hash || "") && !!row.app_version && !!row.device, JSON.stringify([row.sample_count, row.content_hash, row.app_version]));
@@ -243,7 +243,7 @@ async function appFailureScenario(vp) {
   await page.evaluate(() => document.getElementById("csFlagBox").scrollIntoView({ block: "center" })); await sleep(200); await shot("13-flag-comment-entered");
   await page.evaluate(() => document.getElementById("csFlagSend").click()); await sleep(2200);
   const al = tbl(page, "envss_coc_sends").filter(x => x.kind === "alert");
-  check(L("error report queued once: to john@envss.com.au from lab@, no send row to the lab"), al.length === 1 && al[0].to_addr === "john@envss.com.au" && al[0].from_addr === "lab@envss.com.au" && tbl(page, "envss_coc_sends").filter(x => x.kind === "send").length === 0, JSON.stringify(al.map(a => [a.to_addr, a.from_addr])));
+  check(L("error report queued once: to john@envss.com.au from fieldapp@ (v48.25.0), no send row to the lab"), al.length === 1 && al[0].to_addr === "john@envss.com.au" && al[0].from_addr === "fieldapp@envss.com.au" && tbl(page, "envss_coc_sends").filter(x => x.kind === "send").length === 0, JSON.stringify(al.map(a => [a.to_addr, a.from_addr])));
   const a = al[0] || {};
   check(L("tech's flag + comment are at the TOP of the email and stored in tech_flag"), /^TECH FLAG: SOMETHING LOOKS WRONG/.test(a.body_text) && a.body_text.indexOf(msg) > 0 && a.body_text.indexOf(msg) < a.body_text.indexOf("JOB / EVENT") && a.tech_flag && a.tech_flag.comment === msg && a.tech_flag.raised === true && a.tech_flag.manual === false, (a.body_text || "").slice(0, 400));
   const bt = a.body_text || "";
