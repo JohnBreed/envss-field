@@ -210,6 +210,14 @@ for (const vp of ["pixel7", "chromebook"]) {
     return d.comments;
   });
   check(`[${vp}] 2: nothing is copied while a box is still being typed in`, typed === "" || typed === "no box", typed);
+  const v487 = await page.evaluate(() => { const L = v4824Linked, src = db.trains.find(t => t.id === "tPump");
+    const fresh = { id: "tFresh", eventId: "e1", status: "prepped", person: { first: "", last: "" }, rpd: {}, hpd: {}, audit: [] };
+    const gotFresh = L.fill(fresh, src).length;                          /* not started: left to the v46 / v48.7 rules and their confirm */
+    const run = { id: "tRun2", eventId: "e1", status: "running", startAt: new Date().toISOString(), person: { first: "", last: "" }, rpd: {}, hpd: {}, audit: [] };
+    window.v486 && v486.fillChoice.set("tPump", false);                   /* Cancel ("this sample only") on the pump this session */
+    const afterCancel = L.fill(run, src); window.v486 && v486.fillChoice.delete("tPump");
+    return { gotFresh, personAfterCancel: !!run.person.last, other: afterCancel.length > 0, hasV486: !!window.v486 }; });
+  check(`[${vp}] 2: a not-started sample is left to the v48.7 confirm; Cancel on a sample stops its name going anywhere`, v487.hasV486 && v487.gotFresh === 0 && !v487.personAfterCancel && v487.other, JSON.stringify(v487));
 
   /* ---- 3: hearing protection on an airborne personal sample ---- */
   await page.evaluate(() => { const a = document.activeElement; if (a) a.blur(); openTrain("tMine"); });

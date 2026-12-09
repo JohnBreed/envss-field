@@ -12897,7 +12897,7 @@ function fixOpen(ts) {
   const _render486 = render;
   render = function () { const r = _render486.apply(this, arguments); try { decorate(); } catch (e) { console.warn("v48.7 decorate", e); } return r; };
   window.render = render;
-  window.v486 = { members, nextLetter, label, fillTargets, snaps, fillChoice };
+  window.v486 = { members, nextLetter, label, fillTargets, snaps, fillChoice, busy: () => asking || queue.length > 0 };   /* busy: v48.24.0 linked layer waits for this confirm */
   const st = document.createElement("style");
   st.textContent = ".v486-chip{display:inline-block;margin:6px 0 2px 8px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#1E3A5F;color:#9CC8FF}"
     + ".v486-tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#1E3A5F;color:#9CC8FF;vertical-align:middle}"
@@ -15760,9 +15760,20 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     const pa = a.person || {}, pb = b.person || {};
     return ["first", "last"].some(f => { const x = str(pa[f]).trim().toLowerCase(), y = str(pb[f]).trim().toLowerCase(); return x && y && x !== y; });
   }
+  /* The v48.7 confirm ("This will also fill Linked Sample A …") stays in charge: nothing is filled while it is waiting or open, and person
+     fields never come from a sample where the person tapped Cancel (this sample only) this session. */
+  const v486Busy = () => !!(window.v486 && typeof window.v486.busy === "function" && window.v486.busy()) || !!document.getElementById("v486Yes");
+  const declined = x => !!(window.v486 && window.v486.fillChoice && window.v486.fillChoice.get(x.id) === false);
+  const PERSON = k => k.startsWith("person.") || k === "occupationCode";
+  /* Only samples that have been started receive: a not-started sample is already filled by the v46 / v48.7 rules (with the
+     v48.7 confirm), which this layer must not pre-empt. A started sample was never filled before (0019401 S18). */
+  const started = x => !!x.startAt || !!x.endAt || !["prepped", "", undefined, null].includes(x.status);
   function fill(to, from) {
     const got = [];
+    if (!started(to)) return got;
+    const noPerson = declined(from);
     KEYS.forEach(([k, label]) => {
+      if (noPerson && PERSON(k)) return;
       const v = get(from, k); if (empty(v) || !empty(get(to, k))) return;
       set(to, k, typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v); got.push(label);
     });
@@ -15784,7 +15795,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   function typing() { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== "checkbox" && a.type !== "radio" && document.getElementById("app") && document.getElementById("app").contains(a)); }
   let busy = false;
   function run(force) {
-    if (busy || view.page !== "train" || (!force && typing())) return 0;
+    if (busy || view.page !== "train" || (!force && typing()) || v486Busy()) return 0;
     const t = db.trains.find(x => x.id === view.trainId); if (!t) return 0;
     busy = true;
     try { const n = share(t); if (n) { try { saveQuiet(); } catch (e) {} } return n; }
@@ -15796,7 +15807,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   const _render = render;
   render = function () { const r = _render.apply(this, arguments); if (view.page === "train") setTimeout(() => run(false), 0); return r; };
   window.render = render;
-  window.v4824Linked = { KEYS, group, fill, share, run, otherPerson };
+  window.v4824Linked = { KEYS, group, fill, share, run, otherPerson, started };
 })();
 </script>
 <script src="coc-send.js?v=48.24.0"></script>
