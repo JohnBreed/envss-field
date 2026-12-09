@@ -2326,6 +2326,7 @@ function trainHtml() {
       ${isBlank(t) ? "" : followUpHtml(t)}
       ${isAirbornePersonal(t) ? rpdFields(t) : ""}
       ${isNoise(t) && !isStatic(t) ? hpdFields(t) : ""}
+      ${airHpdHtml(t)}
       ${isBlank(t) ? "" : commentHtml(t)}
       <div class="footer-actions">
         <button class="btn danger" id="btnDelete" type="button" onclick="event.stopPropagation(); deleteSample('${t.id}')">Delete sample</button>
@@ -2508,6 +2509,14 @@ function rqYn(field, label, v) {
     `<button type="button" class="chip ${cur === val ? "on" : ""}" data-rq="${field}" data-val="${val}">${l}</button>`).join("")}</div></div>`;
 }
 function hpdFields(t) { return noiseApi().hpdFields(t); }   /* hearing protection lives in noise.js */
+/* v48.24.0 (Minah 9 Dec): hearing protection on an airborne personal sample (pump or passive badge) even when the worker has no dosimeter,
+   so the report can comment on noise risk from chemicals that affect hearing (welding fume, solvents). Optional: never needed to complete. */
+function airHpdHtml(t) {
+  if (!t || isBlank(t) || isNoise(t) || isStatic(t) || !isAirbornePersonal(t) || (typeof isFibreTrain === "function" && isFibreTrain(t))) return "";
+  const asked = t.hpdAsked || "";
+  return `<details class="card" id="airHpd" ${asked ? "open" : ""}><summary><strong>Hearing protection</strong> <span class="muted">(optional, no dosimeter needed: noise risk from welding fume, solvents)</span></summary>
+    ${hpdFields(t).replace('class="need-yn"', 'class=""')}</details>`;
+}
 
 function pickTypeHtml() {
   const ev = eventById(view.eventId);
