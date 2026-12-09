@@ -1,7 +1,9 @@
 /* ENVSS Field: send the chain of custody (Form 302) to the lab. v48.19, stage 1 of the lab pipeline.
    Loaded last in field.html. Uses the app's globals (db, view, project, trainsOf, buildCocV45c, sbFetch ...) and coc-send-core.js (window.ENVSS_COC).
    The tech reviews a generated CoC, ticks "I have checked the CoC", taps Send. The app only QUEUES the send (row in envss_coc_sends plus the files in
-   field-exports); a worker (work/coc-send-worker) sends the email as lab@. Nothing here edits the CoC: it is generated from the samples. */
+   field-exports); a worker (work/coc-send-worker) sends the email From fieldapp@ (v48.25.0; Reply-To lab@). Nothing here edits the CoC: it is generated from the samples.
+   v48.25.0: rows are read through the column "ref" (= id). Staff may read every column except "id", so versions before 48.25 (which read "id")
+   get "permission denied" and never show the Send card; only 48.25+ can send. A permission-denied reply now also turns the card off (rollback). */
 (function () {
   "use strict";
   const C = window.ENVSS_COC;
@@ -204,8 +206,8 @@
   async function refresh(code) {
     const c = sbCfg(); if (!c || !navigator.onLine || !(typeof hasSession === "function" && hasSession())) return;
     try {
-      const res = await sbFetch(c.supabaseUrl + "/rest/v1/envss_coc_sends?select=id,kind,status,resend_of,content_hash,requested_by,requested_at,sent_at,to_addr,message,collection,sample_count,event_code&event_code=eq." + encodeURIComponent(code) + "&order=requested_at.asc", { headers: sbHeaders() });
-      if (!res.ok) return; remote[code] = await res.json();
+      const res = await sbFetch(c.supabaseUrl + "/rest/v1/envss_coc_sends?select=ref,kind,status,resend_of,content_hash,requested_by,requested_at,sent_at,to_addr,message,collection,sample_count,event_code&event_code=eq." + encodeURIComponent(code) + "&order=requested_at.asc", { headers: sbHeaders() });
+      if (!res.ok) return; remote[code] = (await res.json()).map(r => Object.assign({ id: r.ref }, r));   /* v48.25.0: ref = id */
     } catch (e) {}
   }
 
@@ -521,11 +523,11 @@
     const c = sbCfg(); if (!c || !navigator.onLine || !(typeof hasSession === "function" && hasSession())) return enabled;
     lastProbe = Date.now();
     try {
-      const res = await sbFetch(c.supabaseUrl + "/rest/v1/envss_coc_sends?select=id&limit=1", { headers: sbHeaders() });
+      const res = await sbFetch(c.supabaseUrl + "/rest/v1/envss_coc_sends?select=ref&limit=1", { headers: sbHeaders() });   /* v48.25.0: ref, not id */
       const was = enabled;
       if (res.ok) enabled = true;
       else if (res.status === 404) enabled = false;
-      else { const t = await res.text().catch(() => ""); if (/PGRST205|42P01|does not exist|schema cache/i.test(t)) enabled = false; }
+      else { const t = await res.text().catch(() => ""); if (/PGRST205|42P01|42501|42703|does not exist|schema cache|permission denied/i.test(t) || res.status === 403) enabled = false; }   /* v48.25.0: no grant yet / grant revoked / no ref column = off */
       lsSet(ENKEY, enabled);
       if (was !== enabled) { const x = document.getElementById("cocSendCard"); if (x && !enabled) x.remove(); try { paintCard(); } catch (e) {} }
     } catch (e) {}

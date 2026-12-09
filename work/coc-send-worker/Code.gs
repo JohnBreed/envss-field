@@ -1,20 +1,26 @@
 /**
- * ENVSS CoC send worker (Apps Script, runs as developer@envss.com.au).
- * Sends the queued emails in public.envss_coc_sends: the chain of custody to the lab, and CoC error reports to John.
- * Always From lab@envss.com.au (a Gmail "Send as" alias on this account). Runs every minute.
+ * ENVSS CoC send worker (Apps Script). v48.25.0: sends From fieldapp@envss.com.au (the ENVSS Field App address), Reply-To lab@envss.com.au.
+ * Sends the queued emails in public.envss_coc_sends: the chain of custody to the lab, CoC error reports to John, and (v48.25.0) one-off
+ * setup tests to fieldapp@ itself. Runs every minute once installTrigger has been run.
+ *
+ * Which account: the project runs as the Google account that installs the trigger. fieldapp@ must be that account's own address or a
+ * verified Gmail "Send as" address on it (Gmail -> Settings -> Accounts -> Send mail as). The sent copy lands in that account's Sent folder.
  *
  * Safety rules:
  *  - AT MOST ONCE. A row is claimed (queued -> sending) with a conditional update before anything is sent. If a send succeeds but the
  *    "sent" update fails, the row stays "sending" and is never retried by itself (it goes "failed: check Sent mail" after 15 min).
- *  - Recipients are re-checked here as well as in the table: kind=send -> the lab only, kind=alert -> John only, From lab@ only.
- *  - If lab@ is not a verified Send-as alias on this account Gmail would silently send From developer@. This worker checks the alias
- *    first and refuses to send otherwise.
- *  - The Supabase key is the Script Property coc-worker (a dedicated secret API key). Never in the app or git. Not the service-role key.
+ *  - Recipients are re-checked here as well as in the table: kind=send -> the lab only, kind=alert -> John only, kind=test -> fieldapp@ only,
+ *    From fieldapp@ only. No Cc, no Bcc.
+ *  - If fieldapp@ is not this account's address or a verified Send-as, Gmail would silently send From the account's own address.
+ *    This worker checks first and refuses to send otherwise.
+ *  - The Supabase key is the Script Property coc-worker (a dedicated, revocable secret API key). Never in the app, the logs or git.
+ *  - Never deletes anything.
  */
 var SUPABASE_URL = "https://luyprcmjyruznluboyms.supabase.co";
-var FROM_ADDR = "lab@envss.com.au";
-var FROM_NAME = "ENVSS Lab";
-var ALLOWED_TO = { send: "ohlwa@mpl.com.au", alert: "john@envss.com.au" };
+var FROM_ADDR = "fieldapp@envss.com.au";   /* v48.25.0 (John t1120u); was lab@ */
+var FROM_NAME = "ENVSS Field App";
+var REPLY_TO = "lab@envss.com.au";          /* lab replies and receipts keep going to lab@ */
+var ALLOWED_TO = { send: "ohlwa@mpl.com.au", alert: "john@envss.com.au", test: "fieldapp@envss.com.au" };
 var MAX_TRIES = 5;
 var STUCK_MIN = 15;
 var MAX_BYTES = 20 * 1024 * 1024;
@@ -42,11 +48,11 @@ function patch_(id, fields, extraFilter) {
   return sb_("patch", "/rest/v1/envss_coc_sends?id=eq." + encodeURIComponent(id) + (extraFilter || ""), fields, "return=representation");
 }
 
-/** True when lab@ is a verified Send-as alias for the account this script runs as. */
+/** True when fieldapp@ is this account's own address (primary) or a verified Send-as alias on it. */
 function aliasOk_() {
   var list = Gmail.Users.Settings.SendAs.list("me");
   var found = (list.sendAs || []).filter(function (s) { return String(s.sendAsEmail).toLowerCase() === FROM_ADDR; })[0];
-  return !!found && (!found.verificationStatus || found.verificationStatus === "accepted");
+  return !!found && (found.isPrimary === true || !found.verificationStatus || found.verificationStatus === "accepted");
 }
 
 function b64lines_(bytes) {
@@ -62,7 +68,7 @@ function buildMime_(row, files) {
   L.push("From: " + encWord_(FROM_NAME) + " <" + FROM_ADDR + ">");
   L.push("To: " + row.to_addr);
   if (row.cc_addr) L.push("Cc: " + row.cc_addr);
-  L.push("Reply-To: " + (row.reply_to || FROM_ADDR));
+  L.push("Reply-To: " + (row.reply_to || REPLY_TO));
   L.push("Subject: " + encWord_(row.subject));
   L.push("X-ENVSS-Row: " + row.id);
   L.push("MIME-Version: 1.0");
@@ -110,7 +116,7 @@ function sendOne_(row) {
   }
   var sent;
   try {
-    if (!aliasOk_()) throw new Error("lab@envss.com.au is not a verified Send-as alias on this account");
+    if (!aliasOk_()) throw new Error(FROM_ADDR + " is not this account's address or a verified Send-as alias on it");
     sent = Gmail.Users.Messages.send({ raw: Utilities.base64EncodeWebSafe(buildMime_(row, files)) }, "me");
   } catch (e) {
     var t = row.tries || 0, m = String(e.message || e).slice(0, 300);
@@ -127,7 +133,7 @@ function sendOne_(row) {
 function failStuck_() {
   var cutoff = new Date(Date.now() - STUCK_MIN * 60000).toISOString();
   var r = sb_("get", "/rest/v1/envss_coc_sends?status=eq.sending&claimed_at=lte." + encodeURIComponent(cutoff) + "&select=id");
-  (r.json || []).forEach(function (x) { patch_(x.id, { status: "failed", message: "stuck while sending: check the Sent folder of developer@ before sending again" }, "&status=eq.sending"); });
+  (r.json || []).forEach(function (x) { patch_(x.id, { status: "failed", message: "stuck while sending: check the Sent folder of the worker account before sending again" }, "&status=eq.sending"); });
 }
 
 function processCocQueue() {
@@ -149,10 +155,25 @@ function installTrigger() {
   ScriptApp.newTrigger("processCocQueue").timeBased().everyMinutes(1).create();
 }
 
-/** Run from the editor after setup. Sends nothing. Logs whether lab@ can be used and whether the queue can be read. */
+/** Run from the editor after setup. Sends nothing. Logs whether fieldapp@ can be used and whether the queue can be read. */
 function checkSetup() {
   Logger.log("coc-worker key set: " + !!PropertiesService.getScriptProperties().getProperty("coc-worker"));
-  Logger.log("lab@ is a verified Send-as alias: " + aliasOk_());
+  Logger.log(FROM_ADDR + " usable as From on this account: " + aliasOk_());
   var r = sb_("get", "/rest/v1/envss_coc_sends?select=id&limit=1");
   Logger.log("queue readable: " + (r.code < 300) + " (HTTP " + r.code + ")");
+}
+
+/** v48.25.0: run from the editor once, after checkSetup, to queue ONE test email to fieldapp@ itself (nothing goes to the lab or to staff).
+ *  The every-minute trigger then sends it; check fieldapp@'s inbox and the row's status (sent, with a Gmail message id). */
+function queueTestSend() {
+  var id = "ts_" + Utilities.getUuid();
+  var row = {
+    id: id, kind: "test", job_number: "0000000", event_code: "SETUP-TEST", from_addr: FROM_ADDR, to_addr: ALLOWED_TO.test, reply_to: REPLY_TO,
+    subject: "[ENVSS Field] CoC sender setup test " + new Date().toISOString(),
+    body_text: "Setup test from the ENVSS CoC send worker. Nothing was sent to the lab. You can ignore this email.",
+    requested_by: "coc-worker setup test", app_version: "worker"
+  };
+  var r = sb_("post", "/rest/v1/envss_coc_sends", row, "return=minimal");
+  Logger.log("test row " + id + " queued: " + (r.code < 300) + " (HTTP " + r.code + ")" + (r.code < 300 ? "" : " " + r.text.slice(0, 200)));
+  return id;
 }
