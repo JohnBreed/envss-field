@@ -10814,12 +10814,28 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     s.forEach(x => { const k = itemKey(x); if (!idx.has(k)) { idx.set(k, x); out.push(x); } else if (!same(idx.get(k), x)) conflicts.push({ k: at + "[" + k + "]", local: asText(idx.get(k)), server: asText(x) }); });
     return out;
   }
+  /* v48.24.0 (0019404 9 Dec): a calibration entry (noiseCal.<day>.start / .end, and an SLM's .pre / .post) merges as one unit.
+     The copy with a GPS fix beats one without; a filled level, meter reading or CAL OK tick is never blanked by the other copy. */
+  const CAL_PATH = /^noiseCal\.[^.]+\.(start|end)$|^noiseCal\.[^.]+\.meters\.[^.]+\.(pre|post)$/;
+  const hasFix = c => /^-?\d+(\.\d+)?,\s*-?\d/.test(String((c && c.gps && typeof c.gps === "object") ? c.gps.lat + ", " + c.gps.lng : (c && c.gps) || ""));
+  function mergeCal(lv, sv, at, conflicts, theirs) {
+    const lf = hasFix(lv), sf = hasFix(sv);
+    let win = lv, lose = sv, took = false;
+    if (sf && !lf) { win = sv; lose = lv; took = true; }
+    else if (lf === sf && String(sv.at || "") && String(lv.at || "") && String(sv.at) > String(lv.at) && blankV(lv.ref) && !blankV(sv.ref)) { win = sv; lose = lv; took = true; }
+    const out = Object.assign({}, lose, win);
+    ["ref", "reading", "calOk", "calSerial"].forEach(f => { if (blankV(out[f]) && !blankV(lose[f])) out[f] = lose[f]; });
+    if (took) theirs.push(at + " (calibration with a location fix / filled level kept)");
+    else if (!same(out, lv)) theirs.push(at + " (filled level / CAL OK kept)");
+    return out;
+  }
   function merge3(b, l, s, path, conflicts, theirs, tl, ts) {
     const out = {};
     new Set(Object.keys(l || {}).concat(Object.keys(s || {}))).forEach(k => {
       if (k === "updatedAt" || k === "syncedAt") return;
       const lv = (l || {})[k], sv = (s || {})[k], bv = b ? b[k] : undefined, at = path ? path + "." + k : k;
       let v;
+      if (CAL_PATH.test(at) && isObj(lv) && isObj(sv) && !same(lv, sv) && !(b && (same(lv, bv) || same(sv, bv)))) { out[k] = mergeCal(lv, sv, at, conflicts, theirs); return; }
       if (k === "audit" && !path) v = unionAudit(lv, sv);
       else if (same(lv, sv)) v = lv;
       else if (b && same(lv, bv)) { v = sv; theirs.push(at); }      // changed only on the other device
@@ -10902,7 +10918,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     return sent;
   };
   window.sendOne = sendOne;
-  window.v46Merge = { merge3, bases: () => bases };
+  window.v46Merge = { merge3, mergeCal, bases: () => bases };
   /* records saved here that Supabase has not confirmed yet (pending, or never seen remotely) */
   function unsyncedOf(coll, rec) {
     const id = recId(coll, rec); if (!id) return false;

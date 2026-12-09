@@ -482,8 +482,16 @@
       else { setPath(n, path, el.value); if (path === "duration") n.durationSrc = "manual"; }
     } else if (el.dataset.nzCal) {
       const [which, key] = el.dataset.nzCal.split(".");
-      const ev = evOf(t); const c = calDay(ev, dayOf(t)); c[which] = c[which] || {};
       const isBox = el.type === "checkbox";
+      /* v48.24.0 (Ben 9 Dec, Minah 7 Dec): no calibration for a day that has not started yet (AWST) */
+      const today = (() => { try { return g.todayAwst(); } catch (x) { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); } })();
+      if (dayOf(t) > today) {
+        const old = (((evOf(t).noiseCal || {})[dayOf(t)] || {})[which] || {})[key];
+        if (isBox) el.checked = old === "yes"; else el.value = old == null ? "" : String(old);
+        if (e.type === "change") alert("This sample is for " + dayOf(t) + ". Record the calibration on that day, not before.");
+        return;
+      }
+      const ev = evOf(t); const c = calDay(ev, dayOf(t)); c[which] = c[which] || {};
       if (isBox && e.type !== "change") return;
       c[which][key] = isBox ? (el.checked ? "yes" : "") : el.value.trim();
       if (isBox && el.checked && !String(c[which].ref || "").trim()) c[which].ref = "94.0";   /* the 4448 calibrates at 94.0 dB */
