@@ -159,7 +159,7 @@ for (const vp of ["pixel7", "chromebook"]) {
   const m0 = await page.evaluate(() => ({ page: view.page, scope: [...document.querySelectorAll("[data-slm-scope]")].map(b => b.textContent), fields: !!document.querySelector("#nzS-LAeq"),
     banned: ["#shiftDate", "[data-shift-day]", "#location", "#btnStart", "#btnStop", '[data-yn="reject"]', '[data-yn="equip"]', '[data-yn="comment"]', "#comments", "#nzEquipPick", ".startstop"].filter(s => document.querySelector(s)),
     pumpHelp: /Start and stop at the pump/i.test(document.getElementById("app").textContent), withoutStart: /without START/i.test(document.getElementById("app").textContent) }));
-  check(L("reading screen opens with only Area reading / Task reading"), m0.page === "train" && m0.scope.join("|") === "Area reading|Task reading" && !m0.fields, JSON.stringify(m0));
+  check(L("reading screen opens with only Area reading / Task reading (v48.24.0: plus Hand-arm vibration)"), m0.page === "train" && m0.scope.join("|") === "Area reading|Task reading|Hand-arm vibration" && !m0.fields, JSON.stringify(m0));
   check(L("no shift / shift date / static location / START-STOP / 'Enter time without START' / pump help / fault / equipment damage / comments"), !m0.banned.length && !m0.pumpHelp && !m0.withoutStart, JSON.stringify(m0));
   await shot(page, vp, "05-reading-choose");
   await click(page, '[data-slm-scope="area"]'); await sleep(300);
