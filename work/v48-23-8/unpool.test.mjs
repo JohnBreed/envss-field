@@ -89,7 +89,7 @@ for (const vp of vps) {
     await shot("project-0019185-003");
     await ctx.close(); continue;
   }
-  check(L("running v48.23.12"), await page.evaluate(() => /^48\.23\.12$/.test(APP_VERSION)));
+  check(L("running v48.24.0"), await page.evaluate(() => /^48\.24\.0$/.test(APP_VERSION)));
   const cards = await page.evaluate(() => [...document.querySelectorAll(".plr-card")].map(el => ({ id: el.getAttribute("data-project"), code: (el.querySelector(".brand-type") || {}).textContent || "", title: (el.querySelector(".plr-title") || {}).textContent || "", text: el.innerText.replace(/\s+/g, " ").trim() })));
   const codes = cards.map(c => c.code).sort();
   const c185 = cards.filter(c => c.code.startsWith("0019185")).map(c => c.code).sort();

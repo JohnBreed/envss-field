@@ -112,7 +112,7 @@ for (const vp of vps) {
   await proj(page, pidOf("0019500")); await shot(page, "project-no-lab-0019500", vp);
   if (BEFORE) { console.log(L("before shots taken")); await ctx.close(); continue; }
 
-  check(L("running v48.23.12 with lab-status.js"), await page.evaluate(() => APP_VERSION === "48.23.12" && window.envssLab && envssLab.version === "48.23.12" && typeof envssLab.projectSummary === "function"));
+  check(L("running v48.24.0 with lab-status.js"), await page.evaluate(() => APP_VERSION === "48.24.0" && window.envssLab && envssLab.version === "48.24.0" && typeof envssLab.projectSummary === "function"));
   /* ---- home cards ---- */
   await home(page);
   const C = {}; for (const j of ["0019406", "0019064", "0018637", "0019500", "0019501", "0019502", "0019507", "0019503", "0019504", "0019505", "0019506", "0019508"]) C[j] = await card(page, j);
