@@ -14994,13 +14994,14 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   /* v48.24.0 (B, Minah 9 Dec): a link that is still waiting for its sample to sync opens it only while the person is still on the screen
      they were on when they tapped it. Once they have moved on (opened their own project / sample), the late link is dropped, so a sync
      minutes later can never pull them into another job. */
-  function viewKey() { try { return [view.page, view.projectId || "", view.eventId || "", view.trainId || ""].join("|"); } catch (e) { return ""; } }
+  function viewKey() { try { return view.page === "dash" ? "dash" : [view.page, view.projectId || "", view.eventId || "", view.trainId || ""].join("|"); } catch (e) { return ""; } }
   function tryLink() {
     let d = null; try { d = JSON.parse(sessionStorage.getItem(DEEPLINK_KEY) || "null"); } catch (e) {}
     if (!d) return false;
     if (Date.now() - (d.at || 0) > DEEPLINK_WAIT_MS) { sessionStorage.removeItem(DEEPLINK_KEY); return false; }
-    if ((d.where != null ? viewKey() !== d.where : view.page !== "dash")) { sessionStorage.removeItem(DEEPLINK_KEY); return false; }
     if (tryB(() => needsSignIn())) return false;
+    if (d.where == null || d.where === "" ) { d.where = viewKey(); try { sessionStorage.setItem(DEEPLINK_KEY, JSON.stringify(d)); } catch (e) {} }   /* link from an email: the screen after sign-in */
+    else if (viewKey() !== d.where) { sessionStorage.removeItem(DEEPLINK_KEY); return false; }
     const t = d.sample && (db.trains || []).find(x => x.id === d.sample && !deleted(x));
     const ev = (t && evOf(t).id ? evOf(t) : null) || (d.event && eventById(d.event));
     if (d.sample && !t) return false;   /* wait for sync */
