@@ -6228,10 +6228,27 @@ followUpComplete = function (t) {
   let dlQ = [];
   try { dlQ = JSON.parse(localStorage.getItem(DLQ_KEY) || "[]").filter(x => typeof x === "string"); } catch (e) { dlQ = []; }
   function dlSave() { try { localStorage.setItem(DLQ_KEY, JSON.stringify(dlQ)); } catch (e) {} }
-  function dlPrune() { dlQ = dlQ.filter(id => { const t = db.trains.find(x => x.id === id); return t && wantsLog(t) && t.endAt && !statusOf(t); }); }
+  /* v48.24.0 (Minah 9 Dec 2026, FAM): a daily-log reminder belongs to the person who stopped the sample. Before this, the 1.5 s scan below
+     queued ANY synced sample whose STOP audit was newer than this tab's start, so Minah's phone was asked for Ben's 0019404 workers and
+     Ben's Chromebook for Minah's 0019401 workers ("To follow" written by Ben on S45, S48, S49, S50; Minah's photo stored on Ben's noise S5). */
+  function lastStop(t) { return (t.audit || []).slice().reverse().find(a => a && /^(STOP pressed|STOP entered|Stop time (entered|changed))/i.test(a.action || "")) || null; }
+  function byMe(a) {
+    if (!a) return false;
+    const w = String(a.who || "").toLowerCase(); const me = (typeof sessionLogin === "function" && sessionLogin()) || "";
+    if (me) return w.indexOf("<" + me + ">") >= 0;
+    return w === String(whoText()).toLowerCase();
+  }
+  function stoppedByMe(t) { return !!t && byMe(lastStop(t)); }
+  function dlPrune() { dlQ = dlQ.filter(id => { const t = db.trains.find(x => x.id === id); return t && wantsLog(t) && t.endAt && !statusOf(t) && stoppedByMe(t); }); }
   function nameOf(t) { return [(t.person || {}).first, (t.person || {}).last].filter(Boolean).join(" ") || displayNo(t); }
   /* v48.23.6: open the camera on THIS sample (opening its screen first when another one is showing) */
   function camFor(x) {
+    /* v48.24.0: never jump into another project from a reminder without saying so (B: Minah's phone opened Ben's 0019404 sample) */
+    const evx = eventById(x.eventId), here = view.projectId || ((eventById(view.eventId) || {}).projectId) || "";
+    if (evx && here && evx.projectId !== here) {
+      const pj = project(evx.projectId) || {};
+      if (!confirm("This sample is on another job: " + (pj.number || "") + " " + (evx.code || "") + " (" + nameOf(x) + ").\n\nOpen it?")) return;
+    }
     wantCam = x.id;
     if (cur() !== x) { try { openTrain(x.id); } catch (e) { view.page = "train"; view.trainId = x.id; render(); } } else render();
     setTimeout(() => { const i = document.getElementById("dlCam"); if (i && cur() === x) { try { i.scrollIntoView({ block: "center" }); } catch (e) {} i.click(); } }, 60);
@@ -6256,6 +6273,7 @@ followUpComplete = function (t) {
   /* one reminder per worker: a linked sample whose partner is already waiting (or already has the sheet) is not queued again */
   function remind(t) {
     if (!t || dlQ.indexOf(t.id) >= 0 || statusOf(t)) return;
+    if (!stoppedByMe(t)) return;   /* v48.24.0: never another person's sample */
     if (siblings(t).some(x => dlQ.indexOf(x.id) >= 0)) return;
     if (window.v48236Seq && window.v48236Seq.covers(t)) return;   /* the linked STOP follow-ups ask for it in order */
     dlQ.push(t.id); dlSave(); paintQueue(); }
@@ -6267,7 +6285,7 @@ followUpComplete = function (t) {
   const dlSession = Date.now();
   setInterval(() => { try {
     (db.trains || []).forEach(t => { if (!wantsLog(t) || !t.endAt || statusOf(t) || dlQ.indexOf(t.id) >= 0) return;
-      const st = (t.audit || []).slice().reverse().find(a => a && /^(STOP pressed|STOP entered|Stop time (entered|changed))/i.test(a.action || "")); if (st && Date.parse(st.at) >= dlSession) remind(t); });
+      const st = lastStop(t); if (st && Date.parse(st.at) >= dlSession && byMe(st)) remind(t); });
     if (dlQ.length && !document.getElementById("dlRemind")) paintQueue();
   } catch (e) {} }, 1500);
   window.addEventListener("load", () => setTimeout(paintQueue, 1200));
@@ -14910,11 +14928,16 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   /* ================= deep link #event=<eventId>&sample=<trainId> (stashed in <head> before sign-in clears the hash) ================= */
   const DEEPLINK_KEY = "envss-deeplink-v4819";
   const DEEPLINK_WAIT_MS = 10 * 60e3;   /* give up if the event / sample has not synced to this device by then */
-  function stashLink(h) { try { const q = new URLSearchParams(String(h || "").replace(/^#/, "")); const ev = q.get("event"), sm = q.get("sample"); if (ev || sm) sessionStorage.setItem(DEEPLINK_KEY, JSON.stringify({ event: ev || "", sample: sm || "", at: Date.now() })); } catch (e) {} }
+  function stashLink(h) { try { const q = new URLSearchParams(String(h || "").replace(/^#/, "")); const ev = q.get("event"), sm = q.get("sample"); if (ev || sm) sessionStorage.setItem(DEEPLINK_KEY, JSON.stringify({ event: ev || "", sample: sm || "", at: Date.now(), where: viewKey() })); } catch (e) {} }
+  /* v48.24.0 (B, Minah 9 Dec): a link that is still waiting for its sample to sync opens it only while the person is still on the screen
+     they were on when they tapped it. Once they have moved on (opened their own project / sample), the late link is dropped, so a sync
+     minutes later can never pull them into another job. */
+  function viewKey() { try { return [view.page, view.projectId || "", view.eventId || "", view.trainId || ""].join("|"); } catch (e) { return ""; } }
   function tryLink() {
     let d = null; try { d = JSON.parse(sessionStorage.getItem(DEEPLINK_KEY) || "null"); } catch (e) {}
     if (!d) return false;
     if (Date.now() - (d.at || 0) > DEEPLINK_WAIT_MS) { sessionStorage.removeItem(DEEPLINK_KEY); return false; }
+    if ((d.where != null ? viewKey() !== d.where : view.page !== "dash")) { sessionStorage.removeItem(DEEPLINK_KEY); return false; }
     if (tryB(() => needsSignIn())) return false;
     const t = d.sample && (db.trains || []).find(x => x.id === d.sample && !deleted(x));
     const ev = (t && evOf(t).id ? evOf(t) : null) || (d.event && eventById(d.event));
