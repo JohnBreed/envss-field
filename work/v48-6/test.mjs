@@ -121,7 +121,9 @@ async function run(vp) {
   await page.click("#v486Yes"); await sleep(400);
   const s2 = await T(page, "s2"), s3 = await T(page, "s3");
   check(`[${vp}] OK fills sample 2 (name + company) with an audit entry`, s2.person.first === "Sarah" && s2.person.last === "Testone" && s2.person.company === "Acme Mining" && s2.audit.some(e => /confirmed/.test(e.detail) && e.field === "person.first"), JSON.stringify([s2.person, s2.audit.slice(-3)]));
-  check(`[${vp}] started sample 3 not overwritten`, !s3.person.first && !s3.person.last && !s3.person.company, JSON.stringify(s3.person));
+  /* v48.24.0 fix 2 (John, 0019401 S45 / S18): a started linked sample now gets its EMPTY fields filled (audited "Filled from linked sample"),
+     still never by the v48.7 confirm and never over a value already on it */
+  check(`[${vp}] started sample 3: only its empty fields filled, by the v48.24.0 linked layer (audited), not by the confirm`, s3.person.first === "Sarah" && s3.person.last === "Testone" && (s3.audit || []).some(a => a.action === "Filled from linked sample") && !(s3.audit || []).some(a => /confirmed\)$/.test(a.detail || "") && /First name/.test(a.action || "")), JSON.stringify(s3.person));
   const named = await page.evaluate(() => ({ chip: (document.getElementById("v486Label") || {}).textContent || "", notice: (document.getElementById("v486Notice") || {}).textContent || "", alloc: !!document.getElementById("allocBox"), link: !!document.getElementById("linkBox"), also: (document.getElementById("allocList") || {}).textContent || "" }));
   check(`[${vp}] once named: label stays as secondary text and the existing name allocation box takes over`, named.chip.startsWith("Linked Sample A · Sarah Testone") && named.alloc && !named.link && /Sample 2/.test(named.also), JSON.stringify(named));
   check(`[${vp}] persistent banner says later fields also fill the group`, /Also filling/.test(named.notice) && /samples 2/.test(named.notice), named.notice);
@@ -154,7 +156,7 @@ async function run(vp) {
   await shot(page, "05b-respirator-quiet", false);
   let r2 = await T(page, "s2"), r3 = await T(page, "s3"); const r1s = await T(page, "s1");
   check(`[${vp}] respirator quiet copy: filled on sample 2 and on RUNNING sample 3 (worn, model, shaven, fit) with audit entries`, [r2, r3].every(x => x.rpdAsked === "yes" && x.rpd.worn === "yes" && x.rpd.model === "3M 6500" && x.rpd.shaven === "yes" && x.rpd.fit === "yes" && x.audit.filter(e => /confirmed/.test(e.detail) && /^rpd/.test(e.field)).length === 4), JSON.stringify({ s1: [r1s.rpd, r1s.rpdAsked], s2: [r2.rpd, r2.rpdAsked], s3: [r3.rpd, r3.rpdAsked] }));
-  check(`[${vp}] running sample 3 still has no name / company after the respirator fill`, !r3.person.first && !r3.person.company && r3.status === "running", JSON.stringify(r3.person));
+  check(`[${vp}] running sample 3 keeps the name / company it was given from its linked sample (v48.24.0) and is still running`, r3.person.first === "Sarah" && r3.person.company === "Acme Mining" && r3.status === "running", JSON.stringify(r3.person));
   /* held prompt is released when the sample is left */
   await open(page, "s2"); await hideFillToast(page);
   await tapJs(page, '[data-rq="fit"][data-val="yes"]');   /* tap again = clear: answer incomplete again */
@@ -226,7 +228,7 @@ async function run(vp) {
   await sleep(300); await page.reload({ waitUntil: "networkidle0" }); await sleep(900);
   const fin = await page.evaluate(() => db.trains.map(x => [x.id, x.linkLabel || "", (x.person || {}).first || "", (x.person || {}).last || ""].join(":")).join(" "));
   const finR = await page.evaluate(() => db.trains.filter(x => x.linkLabel).map(x => x.id + ":" + (x.rpdAsked || "-")).join(" "));
-  check(`[${vp}] reload keeps labels and filled names`, fin === "s1:A:Sarah:Testone s2:A:Sarah:Testone s3:A:: s4:B:Ben:Testtwo s5:B:Lee:Different s6:B:Ben:Testtwo s7::: s8::: s9::Lee:Other s10:::", fin);
+  check(`[${vp}] reload keeps labels and filled names`, fin === "s1:A:Sarah:Testone s2:A:Sarah:Testone s3:A:Sarah:Testone s4:B:Ben:Testtwo s5:B:Lee:Different s6:B:Ben:Testtwo s7::: s8::: s9::Lee:Other s10:::", fin);
   check(`[${vp}] reload keeps respirator answers`, finR === "s1:yes s2:yes s3:yes s4:unknown s5:- s6:no", finR);
   await page.evaluate(() => openEvent("eL")); await sleep(300); await shot(page, "07-event-list-after-reload");
   check(`[${vp}] no page errors`, !page.errs.length, page.errs.join(" | "));
