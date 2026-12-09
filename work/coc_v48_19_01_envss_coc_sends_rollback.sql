@@ -1,3 +1,4 @@
+-- SUPERSEDED by work/v48-25-0/ (v48.25.0, From fieldapp@). Never applied. DO NOT RUN.
 -- coc_v48_19_01_envss_coc_sends_rollback.sql
 -- DRAFT ONLY. Drops the CoC send queue / log. Emails already sent are not recalled. Files in field-exports are left alone.
 begin;

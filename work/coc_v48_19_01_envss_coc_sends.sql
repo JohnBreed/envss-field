@@ -1,3 +1,4 @@
+-- SUPERSEDED by work/v48-25-0/ (v48.25.0, From fieldapp@). Never applied. DO NOT RUN.
 -- coc_v48_19_01_envss_coc_sends.sql
 -- DRAFT ONLY. DO NOT APPLY until John approves. Apply before merge, after is_envss_staff() exists and after drive_v45d_01 (bucket field-exports).
 -- Project luyprcmjyruznluboyms. Written 2026-11-28 (Australia/Perth).

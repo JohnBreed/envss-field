@@ -1,5 +1,7 @@
 # Stage 1: send the chain of custody to the lab (v48.19, branch `feat/v48-19-coc-send`)
 
+> **v48.25.0 update (10 Dec 2026):** switched on with the sender changed to **fieldapp@envss.com.au** (Reply-To lab@). The SQL, switch-on steps and order below are replaced by `work/v48-25-0/README.md`. The design, checks and privacy rules below are unchanged.
+
 Tech reviews a generated Form 302 CoC in the field app, ticks **I have checked the CoC**, taps **Send**. The email goes **From lab@envss.com.au To ohlwa@mpl.com.au**. Nothing here sends by itself, and nothing in this branch has been deployed, applied, published, or emailed.
 
 ## How it works
