@@ -10258,7 +10258,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     const all = [];   /* v48.7: every live HYG item (planned or not) for auto-create and review flags */
     (items || []).forEach(it => {
       const pl = PodioMap.mapItem({ item_id: it.item_id, title: it.title || "", fields: it.fields || {} });
-      all.push({ itemId: pl.itemId, lastEdit: it.last_edit_on || "", payload: pl });
+      all.push({ itemId: pl.itemId, lastEdit: it.last_edit_on || "", payload: pl, src: "hyg" });
       if (it.synced_at && it.synced_at > newest) newest = it.synced_at;
       if (it.last_edit_on && it.last_edit_on > lastEdit) lastEdit = it.last_edit_on;
       if (!pl.planned || !/^\d{7}$/.test(pl.jobNumber)) return;
@@ -13334,6 +13334,16 @@ function fixOpen(ts) {
      Never overwrites tech-entered notes, samples, or a date the tech (or a "Keep as is") already set.
      An empty date is filled. Job types, the Podio reference and the Podio title always follow the mirror.
      Unstarted events may be renamed onto {job}-{type}-NNN; started events with samples keep their code. */
+  function validTitle(t) { return !!t && !/invalid date/i.test(String(t)); }
+  function validYmd(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || "")); if (!m) return false; const x = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return !isNaN(x) && x.getUTCDate() === +m[3]; }
+  /* one row per Podio item: the newest last_edit_on wins; on a tie the dedicated event-app row (read second) wins */
+  function newestPerItem(rows) {
+    const by = new Map();
+    rows.forEach((r, i) => { const k = String(((r && r.payload) || {}).itemId || (r && r.itemId) || ""); if (!k) { by.set("#" + i, r); return; }
+      const o = by.get(k); if (!o || String(r.lastEdit || "") >= String(o.lastEdit || "")) by.set(k, r); });
+    return [...by.values()];
+  }
+  window.envssPodioPure = { validTitle, validYmd, newestPerItem };
   function refreshLinked(ev, r, reserved) {
     if (!ev || !r) return false;
     if (typeof isFibreEvent === "function" && isFibreEvent(ev)) return false;
@@ -13348,14 +13358,21 @@ function fixOpen(ts) {
       if (JSON.stringify(ev.podioTypes || []) !== JSON.stringify(jt)) { note("podioTypes", (ev.podioTypes || []).join(", "), jt.join(", ")); ev.podioTypes = jt.slice(); }
     }
     if (pl.reference && pl.reference !== ev.podioReference) { note("podioReference", ev.podioReference || "", pl.reference); ev.podioReference = pl.reference; }
-    if (pl.title && pl.title !== ev.podioTitle) { note("podioTitle", ev.podioTitle || "", pl.title); ev.podioTitle = pl.title; }
+    /* v48.24.0 (C): two mirror rows for one Podio item (v_field_hyg_events and v_field_podio_events) flipped the title back and forth,
+       and Podio's own "Invalid date-…" title (start date blank) overwrote a good one. Now: an older row than the one already applied is
+       ignored, and a title or date that is not valid is never written. */
+    const older = !!(r.lastEdit && ev.podioLastEdit && String(r.lastEdit) < String(ev.podioLastEdit));
+    if (older) return false;
+    if (ev.podioAppId && pl.appId && String(pl.appId) !== String(ev.podioAppId)) return false;   /* another app's mirror copy of the item */
+    if (ev.podioAppId && !pl.appId && ev.podioAppId !== HYG_APP && r.src === "hyg") return false;
+    if (validTitle(pl.title) && pl.title !== ev.podioTitle) { note("podioTitle", ev.podioTitle || "", pl.title); ev.podioTitle = pl.title; }
     /* v48.23.7 FAM-62: DMIRS-SRS on the Podio item turns Mining job? on (never off, never over a person's answer) */
     if (podioIsMining(pl) && minesState(ev) !== "yes" && !isFitEvent(ev) && !minesAnsweredByPerson(ev)
         && (ev.minesRule === "dmirs-srs" || (((window.ENVSS_CONFIG || {}).minesRefreshExisting === true) && ev.podioAuto === true))) {
       note("minesAct", minesState(ev) === "no" ? "no" : "", "yes"); ev.minesAct = true; ev.minesFromPodio = { at: nowIso(), why: "DMIRS-SRS" };
     }
     /* date: fill a blank header; do not move a date already set (staff still get the review flag) */
-    if (!ev.date && pl.startDate) { note("date", "", pl.startDate); ev.date = pl.startDate; ev.podioSeen = Object.assign({}, ev.podioSeen || {}, { startDate: pl.startDate, at: nowIso() }); }
+    if (!ev.date && validYmd(pl.startDate)) { note("date", "", pl.startDate); ev.date = pl.startDate; ev.podioSeen = Object.assign({}, ev.podioSeen || {}, { startDate: pl.startDate, at: nowIso() }); }
     const proj = typeof project === "function" ? project(ev.projectId) : (db.projects || []).find(x => x.id === ev.projectId);
     const job = jobOf(proj) || pl.jobNumber || (ev.podioSeen && ev.podioSeen.jobNumber) || "";
     const token = job ? codeToken(pl, cfg, ev) : "";     /* "" when this event's group is no longer on the item: never recoded */
@@ -13369,6 +13386,7 @@ function fixOpen(ts) {
       if (next && next !== ev.code) { note("code", ev.code, next); ev.code = next; }
     }
     if (!changes.length) return false;
+    if (r.lastEdit && (!ev.podioLastEdit || String(r.lastEdit) > String(ev.podioLastEdit))) ev.podioLastEdit = String(r.lastEdit);
     ev.audit = Array.isArray(ev.audit) ? ev.audit : [];
     ev.audit.push({
       at: nowIso(), who: "ENVSS Field (Podio refresh, " + whoText() + ")",
@@ -13427,7 +13445,7 @@ function fixOpen(ts) {
       turnaround: pl.turnaround || "standard", taskDesc: pl.task || "", lab: pl.lab || "", siteContact: pl.siteContact || "",
       poc: { company: poc.company || "", first: poc.first || "", last: poc.last || "", role: poc.role || "", phone: poc.phone || "", email: poc.email || "" },
       equipmentDetails: pl.equipment || "", podioDriveLink: pl.driveLink || "",
-      podioItemId: String(pl.itemId), podioReference: pl.reference || "", podioTitle: pl.title || "", podioLinked: true, podioUnplanned: false,
+      podioItemId: String(pl.itemId), podioReference: pl.reference || "", podioTitle: validTitle(pl.title) ? pl.title : "", podioLinked: true, podioUnplanned: false,
       podioAuto: how === "auto", podioSeen: seenOf(pl), podioTypes: typesOf(pl.reference), podioJobTypes: Array.isArray(pl.jobTypes) ? pl.jobTypes.slice() : [],
       podioAppId: cfg.appId, podioEventKind: cfg.kind || "", podioGroup: (group && group.key) || (groupsOf(pl, cfg)[0] || {}).key || "",
       audit: [{ at: nowIso(), who: how === "auto" ? "ENVSS Field (auto, " + whoText() + ")" : whoText(),
@@ -13449,7 +13467,7 @@ function fixOpen(ts) {
     refreshed += renameLegacyFitCodes();
     offers = {};
     tb.hinted = new Set(snap.rows.map(r => codeHint(r.payload || {})).filter(Boolean));
-    const rows = snap.rows.slice().sort((a, b) => String((a.payload || {}).startDate || "9999").localeCompare(String((b.payload || {}).startDate || "9999")) || String(a.itemId).localeCompare(String(b.itemId)));
+    const rows = newestPerItem(snap.rows).sort((a, b) => String((a.payload || {}).startDate || "9999").localeCompare(String((b.payload || {}).startDate || "9999")) || String(a.itemId).localeCompare(String(b.itemId)));
     rows.forEach(r => {
       const pl = r.payload || {}, item = String(pl.itemId || r.itemId || "");
       const skip = why => { skipped[why] = (skipped[why] || 0) + 1; };
