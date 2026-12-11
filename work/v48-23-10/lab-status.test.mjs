@@ -84,7 +84,7 @@ for (const vp of vps) {
   const s123 = await page.evaluate(() => (document.querySelector("#app .lab-chip") || {}).innerText || "");
   if (BEFORE) { console.log(L("before shots taken")); await ctx.close(); continue; }
 
-  check(L("running v48.23.13 with lab-status.js"), await page.evaluate(() => /^48\.23\.13$/.test(APP_VERSION) && window.envssLab && envssLab.version === APP_VERSION));
+  check(L("running v48.23.14 with lab-status.js"), await page.evaluate(() => /^48\.23\.14$/.test(APP_VERSION) && window.envssLab && envssLab.version === APP_VERSION));
   const sampleRows406 = r406.filter(r => r.chip);
   check(L("0019406: all 9 samples show 'At lab · PHK2288 · due 8 Dec'"), r406.length === 9 && r406.every(r => r.chip === "At lab · PHK2288 · due 8 Dec"), r406.map(r => r.chip));
   check(L("0019406: blanks IESS123 / IESS130 (kind blank, mode personal) show At lab"), r406.filter(r => r.id === T123 || r.id === "trej1gg6").every(r => r.chip.startsWith("At lab")) && s123.startsWith("At lab"), s123);

@@ -1,0 +1,231 @@
+{
+ "when": "2026-12-11T10:29:43.745Z",
+ "passed": 56,
+ "failed": 0,
+ "results": [
+  {
+   "ok": true,
+   "name": "APP_VERSION / title / header 48.23.14; sw cache envss-field-v48-23-14; noise.js 48.23.14"
+  },
+  {
+   "ok": true,
+   "name": "photo names: noiseTask/havibTask -> _task_, havibMeter -> _havib_, vibration files are V## (never N##)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reader: labels lost under LAeq -> LCeq / LCpeak taken by position; record ID read without 'Internal Disk'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reader: implausible LCeq (66 dB under LAeq) and LCpeak below LAeq are dropped, not saved"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reader: record day one or two digits off is put right from the reading date; far-off left alone"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: noise event shows its own Hand-arm vibration card with '+ Vibration measurement' beside '+ Add SLM measurement'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: V01 form: HAV meter (model default SVANTEK SV 103, serial, adapter, cal date / check), tool (name, make / model, power source, location, task, daily trigger time), A(8), pts, meter time, both photo buttons"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: V01 saved on the event as structured data (meter, adapter, tool, power, task, A(8) 5.46, 476 pts) with tool and SV103 photos stored"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: every vibration edit is audited on V01 and on the event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Save & next vibration: V01 done, V02 opens with the meter serial / adapter carried over (tool and result blank)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: saving V02 with no tool / A(8) warns and lists what is missing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: vibration rows are V02 / V01 (own badge), never noise samples: db.trains and the SLM list are unchanged"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: an older SLM reading opens with the new (empty) equipment fields and is not changed by opening it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: SLM reading: Equipment / tool name, Make / model, Task / activity and a separate Equipment / task photo button"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: equipment saved on t.noise; task photo stored as noiseTask (not the meter photo, no reading of it)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reports / COC location carries the equipment after the source"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Save & next with LAeq / LCpeak / LCeq blank: a warning names them and Cancel stays on the reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: with LAeq typed, the warning still lists LCpeak and LCeq"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: with all three values in, Save & next goes straight on (no warning)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no page errors or console errors"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: reader: labels lost under LAeq -> LCeq / LCpeak taken by position; record ID read without 'Internal Disk'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: reader: implausible LCeq (66 dB under LAeq) and LCpeak below LAeq are dropped, not saved"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: reader: record day one or two digits off is put right from the reading date; far-off left alone"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: noise event shows its own Hand-arm vibration card with '+ Vibration measurement' beside '+ Add SLM measurement'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: V01 form: HAV meter (model default SVANTEK SV 103, serial, adapter, cal date / check), tool (name, make / model, power source, location, task, daily trigger time), A(8), pts, meter time, both photo buttons"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: V01 saved on the event as structured data (meter, adapter, tool, power, task, A(8) 5.46, 476 pts) with tool and SV103 photos stored"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: every vibration edit is audited on V01 and on the event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Save & next vibration: V01 done, V02 opens with the meter serial / adapter carried over (tool and result blank)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: saving V02 with no tool / A(8) warns and lists what is missing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: vibration rows are V02 / V01 (own badge), never noise samples: db.trains and the SLM list are unchanged"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: an older SLM reading opens with the new (empty) equipment fields and is not changed by opening it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: SLM reading: Equipment / tool name, Make / model, Task / activity and a separate Equipment / task photo button"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: equipment saved on t.noise; task photo stored as noiseTask (not the meter photo, no reading of it)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: reports / COC location carries the equipment after the source"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Save & next with LAeq / LCpeak / LCeq blank: a warning names them and Cancel stays on the reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: with LAeq typed, the warning still lists LCpeak and LCeq"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: with all three values in, Save & next goes straight on (no warning)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: no page errors or console errors"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reader: labels lost under LAeq -> LCeq / LCpeak taken by position; record ID read without 'Internal Disk'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reader: implausible LCeq (66 dB under LAeq) and LCpeak below LAeq are dropped, not saved"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reader: record day one or two digits off is put right from the reading date; far-off left alone"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: noise event shows its own Hand-arm vibration card with '+ Vibration measurement' beside '+ Add SLM measurement'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: V01 form: HAV meter (model default SVANTEK SV 103, serial, adapter, cal date / check), tool (name, make / model, power source, location, task, daily trigger time), A(8), pts, meter time, both photo buttons"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: V01 saved on the event as structured data (meter, adapter, tool, power, task, A(8) 5.46, 476 pts) with tool and SV103 photos stored"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: every vibration edit is audited on V01 and on the event"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Save & next vibration: V01 done, V02 opens with the meter serial / adapter carried over (tool and result blank)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: saving V02 with no tool / A(8) warns and lists what is missing"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: vibration rows are V02 / V01 (own badge), never noise samples: db.trains and the SLM list are unchanged"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: an older SLM reading opens with the new (empty) equipment fields and is not changed by opening it"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: SLM reading: Equipment / tool name, Make / model, Task / activity and a separate Equipment / task photo button"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: equipment saved on t.noise; task photo stored as noiseTask (not the meter photo, no reading of it)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reports / COC location carries the equipment after the source"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Save & next with LAeq / LCpeak / LCeq blank: a warning names them and Cancel stays on the reading"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: with LAeq typed, the warning still lists LCpeak and LCeq"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: with all three values in, Save & next goes straight on (no warning)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no page errors or console errors"
+  }
+ ]
+}
