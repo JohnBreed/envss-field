@@ -3019,7 +3019,10 @@ function markEventUpload(id) {
     if (isBlank(t)) return !blankComplete(t);
     if (t.status === "running") return true;
     if (t.status === "prepped") return true;
-    if ((t.status === "ended" || t.status === "rejected" || t.status === "fault") && !followUpComplete(t)) return true;
+    if (t.status === "ended" && !followUpComplete(t)) return true;
+    /* v48.23.13: a rejected / fault sample is finished once the reject decision and reason are recorded. It does not have to answer
+       the equipment / comments / respirator / rotameter questions: the event badge and the Mark-complete gate already leave it out. */
+    if ((t.status === "rejected" || t.status === "fault") && !(t.rejectAsked === "yes" && t.rejectCode) && !followUpComplete(t)) return true;
     return false;
   });
   if (bad.length) {
