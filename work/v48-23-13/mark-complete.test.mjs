@@ -69,6 +69,16 @@ for (const vp of vps) {
   }
   await ctx.close();
 
+  /* normal complete path unchanged: event with only finished samples */
+  {
+    const dd = build(); dd.trains = [S1, BL, S28].map(clone);
+    const c = await open(vp, dd); c.page.dialogs.length = 0;
+    await c.page.evaluate(() => markEventUpload("E1")); await sleep(500);
+    const st = await state(c.page);
+    check(L("normal complete path unchanged: event of finished samples is marked complete"), st.ready && st.stage === "upload_ready" && !c.page.dialogs.some(m => /cannot be marked complete/.test(m)), { st, dlg: c.page.dialogs });
+    await c.ctx.close();
+  }
+
   /* guards that must still hold */
   if (!process.env.BEFORE) {
     const mk = (extra) => { const dd = build([clone(extra)]); return dd; };
@@ -77,7 +87,10 @@ for (const vp of vps) {
       ["a running sample still blocks (gate list)", Object.assign(clone(S1), { id: "tR", sampleNo: 91, pouch: "91", status: "running", endAt: "", endFlow: "" }), r => r.modal && !r.ready],
       ["an ended sample with unanswered questions still blocks (alert names it)", Object.assign(clone(S1), { id: "tE", sampleNo: 92, pouch: "92", equipAsked: undefined, commentAsked: undefined }), r => !r.ready && r.dlg.some(m => /Incomplete: Sample 92/.test(m))],
       ["a rejected sample with NO reason still blocks (alert names it)", Object.assign(clone(S10), { id: "tNR", sampleNo: 93, pouch: "93", rejectCode: "", rejectAsked: "" }), r => !r.ready && (r.dlg.some(m => /Sample 93/.test(m)) || r.modal)],
-      ["a not-used sample (void) is exempt", Object.assign(clone(S1), { id: "tNU", sampleNo: 94, pouch: "94", status: "not_used", startAt: "", endAt: "", endFlow: "", equipAsked: undefined, commentAsked: undefined }), r => r.ready]
+      ["a not-used sample (void) is exempt", Object.assign(clone(S1), { id: "tNU", sampleNo: 94, pouch: "94", status: "not_used", startAt: "", endAt: "", endFlow: "", equipAsked: undefined, commentAsked: undefined }), r => r.ready],
+      ["fault (noise) sample WITH a reason counts complete even with open questions", Object.assign(Object.assign(clone(S1), { id: "tNZ", trainKind: "noise_personal", mediaId: "", rotameter: "", endFlow: "" }), { id: "tF1", sampleNo: 95, pouch: "95", status: "fault", rejectAsked: "yes", rejectCode: "pump_fault", equipAsked: undefined, commentAsked: undefined, hpdAsked: undefined }), r => r.ready && !r.dlg.some(m => /cannot be marked complete/.test(m))],
+      ["fault (noise) sample with NO reason still blocks (alert names it)", Object.assign(Object.assign(clone(S1), { id: "tNZ", trainKind: "noise_personal", mediaId: "", rotameter: "", endFlow: "" }), { id: "tF2", sampleNo: 96, pouch: "96", status: "fault", rejectAsked: "", rejectCode: "", equipAsked: undefined, commentAsked: undefined, hpdAsked: undefined }), r => !r.ready && r.dlg.some(m => /Incomplete: .*Sample 96/.test(m))],
+      ["a not-used / void sample that was never started is exempt (path unchanged)", Object.assign(clone(S1), { id: "tNU2", sampleNo: 97, pouch: "97", status: "not_used", notUsedReason: "Spare: prepped but not deployed", startAt: "", endAt: "", endFlow: "", rejectAsked: undefined, equipAsked: undefined, commentAsked: undefined }), r => r.ready],
     ];
     for (const [name, t, ok] of cases) {
       const c = await open(vp, mk(t));
