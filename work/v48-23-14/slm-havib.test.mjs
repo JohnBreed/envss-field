@@ -85,6 +85,7 @@ for (const vp of Object.keys(VPS)) {
   await type(page, "#nzS-equipName", "Air powered grinder"); await type(page, "#nzS-equipMake", "Makita GA9020"); await type(page, "#nzS-equipTask", "Grinding weld");
   await type(page, "#nzS-source", "Grinding on deck");
   await upload(page, '#nzS [data-slm-take="task"]', path.join(FIX, "bk2250-broadband.jpg"), true);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return !!(t && t.noise.taskPhoto); })); i++) await sleep(250);   /* slow phone profile: wait for the photo store */
   const s1 = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return { n: JSON.parse(JSON.stringify(t.noise)), loc: t.location, refs: Object.values(t.photoRefs || {}).map(r => r.field), ocr: ENVSS_NOISE.slm.ocrState(t.id, "screen"), audit: (t.audit || []).map(a => a.action) }; });
   check(L("equipment saved on t.noise; task photo stored as noiseTask (not the meter photo, no reading of it)"), s1.n.equipName === "Air powered grinder" && s1.n.equipMake === "Makita GA9020" && s1.n.equipTask === "Grinding weld" && /^envss-photo:/.test(s1.n.taskPhoto) && !s1.n.photo && s1.refs.join() === "noiseTask" && !s1.ocr && s1.audit.some(a => /Equipment \/ task photo added/.test(a)), JSON.stringify(s1).slice(0, 600));
   check(L("reports / COC location carries the equipment after the source"), s1.loc === "Grinding on deck · Air powered grinder (Makita GA9020)", s1.loc);
