@@ -1,0 +1,103 @@
+PASS  cb1366: Map button on Project events (project has an AFM event)
+PASS  cb1366: 1. Leaflet map renders (mode leaflet), titled AFM sample map
+PASS  cb1366: 1. Project map pins only AFM samples with valid GPS (tF1 running, tF4 stopped, tF5 not started)
+PASS  cb1366: 1. Project map never plots / lists ACA (tA1, tA2 have GPS) or noise (tN1 has GPS) samples
+PASS  cb1366: 1. no crash with AFM null / missing / non-numeric coords (no page errors)
+PASS  cb1366: 1. No GPS yet lists only the 2 unmapped AFM samples (tF2, tF3; blank tFB left out; ACA tA3 / tA4 left out)
+PASS  cb1366: 2. running pin green + pulsing, stopped pin slate and still, not-started pin amber
+PASS  cb1366: 1. accuracy circles drawn
+PASS  cb1366: 1. popup: best-accuracy fix (stop ±9 m beats start ±40 m), pump, AFM tag, status
+PASS  cb1366: 3. Active only hides stopped pins, keeps running + not started AFM pins
+PASS  cb1366: 3. Active only: No GPS list shows only running / not started AFM (tF2), no ACA
+PASS  cb1366: Satellite / Street toggle switches to OpenStreetMap tiles
+PASS  cb1366: 4. running popup shows ±11 m, location, Open sample
+PASS  cb1366: 4. tapping Open sample opens that AFM sample in the app and closes the map
+PASS  cb1366: AFM event screen shows the Map button
+PASS  cb1366: Active only choice is kept when the map is opened again
+PASS  cb1366: AFM event map: its 3 AFM pins + No GPS yet (2), no ACA
+PASS  cb1366: 4. Open from the No GPS yet list opens the AFM sample
+PASS  cb1366: ACA event screen: no Map button
+PASS  cb1366: Noise (other non-AFM) event screen: no Map button
+PASS  cb1366: back on Project events: Map button present again
+PASS  cb1366: Project -> ACA event: Map button removed
+PASS  cb1366: rows(): ACA event scope empty, noise event scope empty, project scope = AFM samples only
+PASS  cb1366: no page errors
+PASS  cb1366: Project without AFM events: no Project-level Map button
+PASS  cb1366: Project without AFM events: ACA event has no Map button
+PASS  cb1366: Project without AFM events: no page errors
+PASS  cb1366: Map button on the AFM event screen (offline)
+PASS  cb1366: offline: plain coordinate view replaces Leaflet, same AFM pins
+PASS  cb1366: offline: No GPS yet lists the AFM samples without a fix only
+PASS  cb1366: offline: pin popup with ±9 m
+PASS  cb1366: offline: Open sample jumps into the sample
+PASS  cb1366: offline: no page errors
+PASS  cb1366: 5. AFM sample screen pre-warms watchPosition (enableHighAccuracy, maximumAge 0)
+PASS  cb1366: 5. pre-warm keeps the fix (±20 m) ready, no sample change yet
+PASS  cb1366: 5. AFM START: warm first fix saved at once (±20 m) before any new reading
+PASS  cb1366: 5. AFM START: pre-warm watch stopped, capture watch running with maximumAge 0
+PASS  cb1366: 5. first fix written to device storage straight away
+PASS  cb1366: 5. AFM START: a worse 35 m reading does not replace the ±20 m fix
+PASS  cb1366: 5. AFM START: upgraded to the 6 m fix and watch cleared early (<= 8 m)
+PASS  cb1366: 5. AFM START: audit has Start location + one refined line
+PASS  cb1366: 5. AFM STOP: first 35 m fix saved straight away
+PASS  cb1366: 5. AFM STOP: endLoc upgraded to 6 m, watch cleared early
+PASS  cb1366: 5. pre-warm stops when leaving the AFM sample screen
+PASS  cb1366: 5. ACA sample screen: no pre-warm
+PASS  cb1366: 5. ACA START: first 35 m fix saved straight away
+PASS  cb1366: 5. ACA START: upgraded to 6 m, watch cleared early
+PASS  cb1366: 5. ACA STOP: endLoc upgraded to 6 m, watch cleared early
+PASS  cb1366: 5. no <= 8 m fix: resolves with the best (25 m) at ~9 s and clears the watch; onBetter got 40 then 25
+PASS  cb1366: 5. > 50 m warning still shown, colour badges poor (75 m) / good (6 m)
+PASS  cb1366: 5. no page errors in GPS flows
+PASS  cb1920: Map button on Project events (project has an AFM event)
+PASS  cb1920: 1. Leaflet map renders (mode leaflet), titled AFM sample map
+PASS  cb1920: 1. Project map pins only AFM samples with valid GPS (tF1 running, tF4 stopped, tF5 not started)
+PASS  cb1920: 1. Project map never plots / lists ACA (tA1, tA2 have GPS) or noise (tN1 has GPS) samples
+PASS  cb1920: 1. no crash with AFM null / missing / non-numeric coords (no page errors)
+PASS  cb1920: 1. No GPS yet lists only the 2 unmapped AFM samples (tF2, tF3; blank tFB left out; ACA tA3 / tA4 left out)
+PASS  cb1920: 2. running pin green + pulsing, stopped pin slate and still, not-started pin amber
+PASS  cb1920: 1. accuracy circles drawn
+PASS  cb1920: 1. popup: best-accuracy fix (stop ±9 m beats start ±40 m), pump, AFM tag, status
+PASS  cb1920: 3. Active only hides stopped pins, keeps running + not started AFM pins
+PASS  cb1920: 3. Active only: No GPS list shows only running / not started AFM (tF2), no ACA
+PASS  cb1920: Satellite / Street toggle switches to OpenStreetMap tiles
+PASS  cb1920: 4. running popup shows ±11 m, location, Open sample
+PASS  cb1920: 4. tapping Open sample opens that AFM sample in the app and closes the map
+PASS  cb1920: AFM event screen shows the Map button
+PASS  cb1920: Active only choice is kept when the map is opened again
+PASS  cb1920: AFM event map: its 3 AFM pins + No GPS yet (2), no ACA
+PASS  cb1920: 4. Open from the No GPS yet list opens the AFM sample
+PASS  cb1920: ACA event screen: no Map button
+PASS  cb1920: Noise (other non-AFM) event screen: no Map button
+PASS  cb1920: back on Project events: Map button present again
+PASS  cb1920: Project -> ACA event: Map button removed
+PASS  cb1920: rows(): ACA event scope empty, noise event scope empty, project scope = AFM samples only
+PASS  cb1920: no page errors
+PASS  cb1920: Project without AFM events: no Project-level Map button
+PASS  cb1920: Project without AFM events: ACA event has no Map button
+PASS  cb1920: Project without AFM events: no page errors
+PASS  cb1920: Map button on the AFM event screen (offline)
+PASS  cb1920: offline: plain coordinate view replaces Leaflet, same AFM pins
+PASS  cb1920: offline: No GPS yet lists the AFM samples without a fix only
+PASS  cb1920: offline: pin popup with ±9 m
+PASS  cb1920: offline: Open sample jumps into the sample
+PASS  cb1920: offline: no page errors
+PASS  cb1920: 5. AFM sample screen pre-warms watchPosition (enableHighAccuracy, maximumAge 0)
+PASS  cb1920: 5. pre-warm keeps the fix (±20 m) ready, no sample change yet
+PASS  cb1920: 5. AFM START: warm first fix saved at once (±20 m) before any new reading
+PASS  cb1920: 5. AFM START: pre-warm watch stopped, capture watch running with maximumAge 0
+PASS  cb1920: 5. first fix written to device storage straight away
+PASS  cb1920: 5. AFM START: a worse 35 m reading does not replace the ±20 m fix
+PASS  cb1920: 5. AFM START: upgraded to the 6 m fix and watch cleared early (<= 8 m)
+PASS  cb1920: 5. AFM START: audit has Start location + one refined line
+PASS  cb1920: 5. AFM STOP: first 35 m fix saved straight away
+PASS  cb1920: 5. AFM STOP: endLoc upgraded to 6 m, watch cleared early
+PASS  cb1920: 5. pre-warm stops when leaving the AFM sample screen
+PASS  cb1920: 5. ACA sample screen: no pre-warm
+PASS  cb1920: 5. ACA START: first 35 m fix saved straight away
+PASS  cb1920: 5. ACA START: upgraded to 6 m, watch cleared early
+PASS  cb1920: 5. ACA STOP: endLoc upgraded to 6 m, watch cleared early
+PASS  cb1920: 5. no <= 8 m fix: resolves with the best (25 m) at ~9 s and clears the watch; onBetter got 40 then 25
+PASS  cb1920: 5. > 50 m warning still shown, colour badges poor (75 m) / good (6 m)
+PASS  cb1920: 5. no page errors in GPS flows
+ALL PASS 102
