@@ -272,6 +272,130 @@ for (const vp of vps) {
     await ctx.close();
   }
 }
+
+/* ===== rotameter scanning (John pt1254u, 12 Dec 2026) ===== */
+for (const vp of vps) {
+  const L = s => vp + ": " + s;
+  {
+    const { page, ctx } = await open(vp);
+    await page.evaluate(() => {
+      const pid = db.projects[0].id;
+      const EH = { id: "EH", projectId: pid, type: "hygiene", stage: "planned", date: "2026-12-12", code: "0019406-HYG-001", uploadReady: false, operators: [], rotameter: "" };
+      db.events.push(EH);
+      const mk = (id, no, kind, f) => { const t = Object.assign(fibreTrainRecord(EH, no, kind), { id, contaminantId: kind.startsWith("noise") ? "NOISE" : "RES", mode: "personal" }, f || {}); db.trains.push(t); return t; };
+      mk("TH1", 1, "airborne_personal"); mk("TH2", 2, "airborne_static", { mode: "static" });
+      mk("TP1", 3, "airborne_passive"); mk("TN1", 1, "noise_personal");
+      persist();
+    });
+    const has = (id) => page.evaluate(i => !!document.getElementById(i), id);
+    /* hygiene airborne sample */
+    await page.evaluate(() => openTrain("TH1")); await sleep(300);
+    const hb = await page.evaluate(() => { const b = document.getElementById("btnRotaScan"); const sel = document.getElementById("g19RotaSel") || document.getElementById("rotameter"); if (!b) return null; const r = b.getBoundingClientRect(); return { same: !!(sel && b.parentElement.contains(sel)), vis: r.width > 0 && r.height > 0, text: b.textContent }; });
+    check(L("R1 hygiene airborne sample row has a Scan button beside the rotameter picker"), hb && hb.same && hb.vis && hb.text === "Scan", hb);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-r1-hygiene-rotameter-scan.png") });
+    await page.click("#btnRotaScan"); await sleep(450);
+    let m = await page.evaluate(() => ({ title: (document.querySelector("#scanModal h3") || {}).textContent, mode: envssScan.state().mode, active: envssScan.state().active, chips: document.querySelectorAll("#scanModal [data-scn-kind]").length }));
+    check(L("R1 rotameter Scan opens the live viewfinder modal (rotameter mode)"), m.mode === "rota" && /rotameter/i.test(m.title) && m.active && m.chips === 0, m);
+    await page.evaluate(() => { window.__bd.value = "23555271"; }); await sleep(700);
+    let rr = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TH1"); const sel = document.getElementById("g19RotaSel"); const inp = document.getElementById("rotameter"); return { rota: t.rotameter, sel: sel && sel.value, inp: inp && inp.value, modal: !!document.getElementById("scanModal"), audit: (t.audit || []).filter(a => a.action === "Changed Rotameter").map(a => a.detail), note: (document.getElementById("rotameterNote") || {}).textContent || "", all: !!document.getElementById("rotameterAll"), allDisabled: (document.getElementById("rotameterAll") || {}).disabled }; });
+    let tr = await tracks(page);
+    check(L("R1 live scan 23555271 selects 'SKC (375-0550) 23555271' on the sample (picker + input), audited, camera stopped"), rr.rota === "SKC (375-0550) 23555271" && (!rr.sel || rr.sel === rr.rota) && rr.inp === rr.rota && !rr.modal && rr.audit.some(d => /scanned \(matched SKC \(375-0550\) 23555271/.test(d)) && tr.every(s => s === "ended"), { rr, tr });
+    check(L("R1 calibration note and 'Use this Rotameter for all airborne samples' still shown/enabled after scan"), /cal due/i.test(rr.note) && rr.all && rr.allDisabled === false, rr);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-r1-hygiene-rotameter-scanned.png") });
+    /* calibration-due warning preserved: HF30LPM-01 due 2024 */
+    await page.evaluate(() => { window.__bd.value = ""; });   /* clear the previous barcode so it is not re-read the instant the camera starts */
+    await page.click("#btnRotaScan"); await sleep(400);
+    await page.evaluate(() => { window.__bd.value = "HF30LPM-01"; }); await sleep(700);
+    rr = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TH1"); return { rota: t.rotameter, note: (document.getElementById("rotameterNote") || {}).innerHTML || "" }; });
+    check(L("R1 scanned overdue rotameter HF30LPM-01 keeps the existing calibration-due warning"), rr.rota === "HF30LPM-01" && /pump-warn/.test(rr.note) && /calibration due 27\/04\/2024/i.test(rr.note), rr);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-r1-hygiene-cal-due-warning.png") });
+    /* unknown code fallback: typed in the modal, no camera */
+    await page.evaluate(() => { window.__bd.value = ""; });
+    await page.click("#btnRotaScan"); await sleep(300);
+    await page.evaluate(() => { envssScan.stopCam(); });
+    await page.type("#scnManual", "ZZ-999-ROTA"); await page.click("#scnLookup"); await sleep(300);
+    rr = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TH1"); const sel = document.getElementById("g19RotaSel"); return { rota: t.rotameter, selTxt: sel ? sel.options[sel.selectedIndex].text : "", note: (document.getElementById("rotameterNote") || {}).textContent || "", scanNote: (document.getElementById("scnRotaNote") || {}).textContent || "", audit: (t.audit || []).filter(a => /not in the rotameter list; free text kept/.test(a.detail || "")).map(a => a.detail).pop(), modal: !!document.getElementById("scanModal") }; });
+    check(L("R1 unknown rotameter code is kept as typed free text, with a clear note, audited"), rr.rota === "ZZ-999-ROTA" && /not in the rotameter list/i.test(rr.scanNote) && /free text/.test(rr.audit || "") && !rr.modal, rr);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-r1-unknown-rotameter-note.png") });
+    /* manual entry still works */
+    await page.evaluate(() => { const sel = document.getElementById("g19RotaSel"); if (sel) { sel.value = "3338"; sel.dispatchEvent(new Event("change", { bubbles: true })); } }); await sleep(250);
+    check(L("R1 manual rotameter pick still works after scanning"), (await page.evaluate(() => db.trains.find(x => x.id === "TH1").rotameter)) === "3338");
+    /* exclusions */
+    await page.evaluate(() => openTrain("TP1")); await sleep(250);
+    check(L("R1 passive badge sample has no rotameter Scan button"), !(await has("btnRotaScan")));
+    await page.evaluate(() => openTrain("TA0")); await sleep(250);
+    check(L("R1 AFM field blank (0) has no rotameter Scan button"), !(await has("btnRotaScan")));
+    /* AFM sample row + event */
+    await page.evaluate(() => openTrain("TA2")); await sleep(300);
+    const ab = await page.evaluate(() => { const b = document.getElementById("btnRotaScan"); return b ? { text: b.textContent, near: /rotameter/i.test((b.parentElement || {}).textContent || "") } : null; });
+    check(L("R2 AFM sample row shows a Scan button beside the event rotameter line"), ab && ab.text === "Scan" && ab.near, ab);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-r2-afm-sample-rotameter-scan.png") });
+    await page.click("#btnRotaScan"); await sleep(450);
+    await page.evaluate(() => { window.__bd.value = "ENVSS:ROTA:4435"; }); await sleep(700);
+    const ae = await page.evaluate(() => { const ev = eventById("EA"); return { rota: ev.rotameter, t1: db.trains.find(x => x.id === "TA1").rotameter, t2: db.trains.find(x => x.id === "TA2").rotameter, blank: db.trains.find(x => x.id === "TA0").rotameter, audit: (ev.audit || []).some(a => /Rotameter 4435 scanned/.test(a.detail || "")), page: view.page, tid: view.trainId, modal: !!document.getElementById("scanModal") }; });
+    tr = await tracks(page);
+    check(L("R2 AFM live scan ENVSS:ROTA:4435 sets the event rotameter (copied to its pump samples, not the blank), audited, back on the sample"), ae.rota === "4435" && ae.t2 === "4435" && !ae.blank && ae.audit && ae.page === "train" && ae.tid === "TA2" && !ae.modal && tr.every(s => s === "ended"), { ae, tr });
+    await page.evaluate(() => openEvent("EA")); await sleep(300);
+    check(L("R2 AFM event rotameter picker also has a Scan button"), await has("btnEvRotaScan"));
+    /* home modal: rotameter chip, QR URL, prefixes */
+    await page.evaluate(() => { view.page = "dash"; render(); }); await sleep(200);
+    await page.click("#btnScanHome"); await sleep(300);
+    check(L("R3 home Scan modal has a Rotameter chip"), await page.evaluate(() => !!document.querySelector('#scanModal [data-scn-kind="rota"]')));
+    await page.evaluate(() => { envssScan.stopCam(); });
+    await page.click('[data-scn-kind="rota"]');
+    await typeLookup(page, "4435");
+    let hm = await page.evaluate(() => ({ found: (document.getElementById("scnRotaFound") || {}).innerText || "", warn: !!document.querySelector("#scnRotaFound.scn-warn"), using: (document.getElementById("scnRotaUsing") || {}).textContent || "", txt: (document.getElementById("scnResult") || {}).innerText || "", modal: !!document.getElementById("scanModal") }));
+    check(L("R3 home: rotameter 4435 (Rotameter chip) shows the rotameter, its cal status, and open AFM event EA using it"), /Rotameter 4435/.test(hm.found) && /0019406-AFM-001/.test(hm.txt) && /using rotameter/.test(hm.using) && hm.modal, hm);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-r3-home-rotameter-lookup.png") });
+    const ai = await page.evaluate(() => [...document.querySelectorAll("[data-scn-rassign]")].findIndex(b => /0019406-HYG-001/.test(b.closest(".scn-hit").innerText)));
+    check(L("R3 home: offers open AFM / airborne events to assign the rotameter (hygiene EH listed)"), ai >= 0);
+    if (ai >= 0) {
+      await page.click('[data-scn-rassign="' + ai + '"]'); await sleep(200);
+      const opts = await page.evaluate(() => ({ ev: !!document.querySelector("[data-scn-revall]"), samples: [...document.querySelectorAll("[data-scn-rsample]")].map(b => b.dataset.scnRsample) }));
+      check(L("R3 assign lists 'Set on event' and the airborne samples (not passive / noise)"), opts.ev && opts.samples.includes("TH2") && !opts.samples.includes("TP1") && !opts.samples.includes("TN1"), opts);
+      await page.click('[data-scn-rsample="TH2"]'); await sleep(250);
+      const asg = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TH2"); return { rota: t.rotameter, audit: (t.audit || []).some(a => a.action === "Changed Rotameter" && /4435/.test(a.detail)), page: view.page, tid: view.trainId }; });
+      check(L("R3 'Put on this sample' sets rotameter 4435 on TH2, audited, opens it"), asg.rota === "4435" && asg.audit && asg.page === "train" && asg.tid === "TH2", asg);
+    }
+    /* auto: rotameter serial that is not a pump is recognised */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(200);
+    await typeLookup(page, "ENVSS:ROTA:HF30LPM-01");
+    hm = await page.evaluate(() => ({ found: (document.getElementById("scnRotaFound") || {}).innerText || "", warn: !!document.querySelector("#scnRotaFound.scn-warn") }));
+    check(L("R3 prefixed ENVSS:ROTA:HF30LPM-01 recognised as rotameter with its calibration-due warning"), /Rotameter HF30LPM-01/.test(hm.found) && /calibration due 27\/04\/2024/i.test(hm.found) && hm.warn, hm);
+    await page.evaluate(() => { envssScan.close(); envssScan.open({ camera: false }); }); await sleep(200);
+    await typeLookup(page, "https://field.envss.com.au/field.html#scan=84274");
+    let w = await where(page);
+    check(L("R3 QR URL https://field.envss.com.au/field.html#scan=84274 -> pump 84274 -> opens its sample"), w.page === "train" && w.trainId === "TA1" && !w.modal, w);
+    await page.evaluate(() => { envssScan.open({ camera: false }); }); await sleep(200);
+    await typeLookup(page, "ENVSS:PUMP:84274");
+    w = await where(page);
+    check(L("R3 prefixed ENVSS:PUMP:84274 -> opens its sample"), w.page === "train" && w.trainId === "TA1" && !w.modal, w);
+    await page.evaluate(() => { envssScan.open({ camera: false }); }); await sleep(200);
+    await typeLookup(page, "ENVSS:COWL:13917");
+    w = await where(page);
+    check(L("R3 prefixed ENVSS:COWL:13917 -> opens its sample"), w.page === "train" && w.trainId === "TA1" && !w.modal, w);
+    await page.evaluate(() => { envssScan.open({ camera: false }); }); await sleep(200);
+    await typeLookup(page, "3338");
+    hm = await page.evaluate(() => ({ found: (document.getElementById("scnRotaFound") || {}).innerText || "" }));
+    check(L("R3 bare rotameter serial 3338 (Pump or cowl mode) auto-recognised as rotameter"), /Rotameter 3338/.test(hm.found), hm);
+    check(L("R no page errors"), page.errs.length === 0, page.errs);
+    await ctx.close();
+  }
+  /* #scan=<value> landing */
+  for (const [hash, want] of [["#scan=84274", { page: "train", id: "TA1" }], ["#scan=ENVSS%3AROTA%3A3338", { rota: "3338" }]]) {
+    const ctx = await browser.createBrowserContext(); const page = await ctx.newPage(); page.errs = []; page.on("pageerror", e => page.errs.push(String(e)));
+    await page.setViewport(VPS[vp].viewport); await page.setUserAgent(VPS[vp].ua); await page.setRequestInterception(true);
+    await page.evaluateOnNewDocument(INIT); mockSupabase(page, store(), {});
+    await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(() => localStorage.clear()); await page.evaluate(SESSION);
+    await page.evaluate(seed, { P1: P1.id, P2: P2.id });
+    await page.goto(url + "/field.html" + hash, { waitUntil: "networkidle0" }); await sleep(2500);
+    await page.evaluate(seed, { P1: P1.id, P2: P2.id }); await sleep(800);
+    const s = await page.evaluate(() => ({ page: view.page, tid: view.trainId, hash: location.hash, modal: !!document.getElementById("scanModal"), found: (document.getElementById("scnRotaFound") || {}).innerText || "" }));
+    if (want.id) check(L("R3 landing on field.html" + hash + " opens the scanner and looks up 84274 -> sample"), s.page === "train" && s.tid === want.id && !s.modal && s.hash === "", s);
+    else check(L("R3 landing on field.html" + hash + " opens the scanner and looks up rotameter 3338"), s.modal && /Rotameter 3338/.test(s.found) && s.hash === "", s);
+    await ctx.close();
+  }
+}
 await browser.close(); server.close();
 const bad = results.filter(r => !r.ok).length;
 console.log(bad ? "FAILED " + bad + " of " + results.length : "ALL PASS " + results.length);

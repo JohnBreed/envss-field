@@ -29,7 +29,7 @@
 <html lang="en">
 <head>
 <script>/* v4819 deep link stash: #event=…&sample=… survives the Google sign-in round trip (the hash is lost there) */
-try { (function () { var q = new URLSearchParams(location.hash.replace(/^#/, "")); var e = q.get("event"), t = q.get("sample"); if (e || t) sessionStorage.setItem("envss-deeplink-v4819", JSON.stringify({ event: e || "", sample: t || "", at: Date.now() })); if (/^#scan\b/.test(location.hash)) sessionStorage.setItem("envss-scan-launch", "1"); })(); } catch (e) {}</script>
+try { (function () { var q = new URLSearchParams(location.hash.replace(/^#/, "")); var e = q.get("event"), t = q.get("sample"); if (e || t) sessionStorage.setItem("envss-deeplink-v4819", JSON.stringify({ event: e || "", sample: t || "", at: Date.now() })); if (/^#scan\b/.test(location.hash)) sessionStorage.setItem("envss-scan-launch", "1"); var sv = location.hash.match(/^#scan[=:](.+)$/); if (sv) sessionStorage.setItem("envss-scan-launch-value", sv[1]); })(); } catch (e) {}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2D3A6A">
@@ -15842,8 +15842,10 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     if (!S.el) { stream.getTracks().forEach(t => t.stop()); return; }
     S.stream = stream;
     const v = S.el.querySelector("#scnVideo");
+    if (!v) { stream.getTracks().forEach(t => t.stop()); S.stream = null; return; }
     v.setAttribute("playsinline", ""); v.muted = true; v.srcObject = stream;
     try { await v.play(); } catch (e) {}
+    if (!S.el || !S.el.contains(v)) { stream.getTracks().forEach(t => t.stop()); if (S.stream === stream) S.stream = null; return; }   /* modal closed while the camera was starting */
     S.el.querySelector(".scn-view").classList.add("on");
     S.el.querySelector("#scnCam").textContent = "Stop camera";
     status("Point the camera at the barcode on the cowl label, or the pump serial sticker.");
@@ -15875,6 +15877,40 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
 
   /* ---------- codes ---------- */
   function norm(v) { return String(v == null ? "" : v).toUpperCase().replace(/\s+/g, "").replace(/^(ENVSS|ESS)(?=\d)/, "").trim(); }
+  /* Rotameter scan (John pt1254u, 12 Dec 2026): QR URL codes (https://.../field.html#scan=84274, ?scan=, #scan:) and
+     prefixed codes (ENVSS:PUMP:84274, ENVSS:ROTA:23555271, ENVSS:COWL:13917, ENVSS:DU:DU962561) resolve to the bare value. */
+  function parseCode(raw) {
+    let v = String(raw == null ? "" : raw).trim(), hint = "";
+    const url = v.match(/[#?&]scan[=:]([^&#\s]+)/i);
+    if (url && (/^https?:\/\//i.test(v) || /^[^\s]*field\.html/i.test(v) || /^#scan[=:]/i.test(v))) { try { v = decodeURIComponent(url[1]); } catch (e) { v = url[1]; } }
+    const pre = v.match(/^(?:ENVSS|ESS)?\s*[:\/-]?\s*(PUMP|ROTA|ROTAMETER|COWL|DU|CASSETTE)\s*[:\/-]\s*(.+)$/i);
+    if (pre) { const k = pre[1].toUpperCase(); hint = k === "PUMP" ? "pump" : (k === "ROTA" || k === "ROTAMETER") ? "rota" : "cowl"; v = pre[2]; }
+    return { code: norm(v), hint };
+  }
+  function loose(v) { return String(v == null ? "" : v).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function rotaCatalogue() {
+    let list = [];
+    try { list = ((window.ENVSS_V44_EQUIP || {}).rotameters || []).slice(); } catch (e) { list = []; }
+    try { ((db.catalogs && db.catalogs.fleetRotameters) || []).forEach(r => { if (r && r.serial && !list.some(x => String(x.serial) === String(r.serial))) list.push({ serial: String(r.serial), make: r.make || "", model: r.model || "", cal: r.status || "", due: r.calibration_due || "" }); }); } catch (e) {}
+    return list.filter(r => r && r.serial);
+  }
+  function matchRota(code) {
+    const k = loose(code); if (!k) return [];
+    const list = rotaCatalogue();
+    let hits = list.filter(r => loose(r.serial) === k);
+    if (!hits.length) hits = list.filter(r => r.podioItemId != null && String(r.podioItemId) === k);
+    if (!hits.length && k.length >= 3) hits = list.filter(r => loose(r.serial).indexOf(k) >= 0);
+    return hits;
+  }
+  function rotaWarn(item, ev) {
+    if (!item || item.local) return "";
+    const day = String((ev && ev.date) || new Date().toISOString()).slice(0, 10);
+    const w = [];
+    if (item.due && item.due < day) w.push("calibration due " + item.due.split("-").reverse().join("/"));
+    if (item.cal && !/^calibrated$/i.test(item.cal)) w.push(item.cal);
+    return w.length ? "Check rotameter: " + w.join("; ") + "." : "";
+  }
+  function rotaInfo(item) { return item ? [item.make, item.model].filter(Boolean).join(" ") + (item.due ? " · cal due " + item.due.split("-").reverse().join("/") : "") : ""; }
   function digits5(v) { const d = String(v || "").replace(/\D/g, ""); return /^\d{5}$/.test(d) ? d : ""; }
   function isDu(v) { return /^DU\d{3,}$/.test(norm(v)); }
   function knownPump(v) {
@@ -16054,6 +16090,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   function show(html) { const r = S.el && S.el.querySelector("#scnResult"); if (r) r.innerHTML = html; wireResult(); }
   function wireResult() {
     if (!S.el) return;
+    wireRota();
     S.el.querySelectorAll("[data-scn-go]").forEach(b => { b.onclick = () => go(S.matches[+b.dataset.scnGo]); });
     S.el.querySelectorAll("[data-scn-ev]").forEach(b => { b.onclick = () => pickEvent(S.events[+b.dataset.scnEv]); });
     S.el.querySelectorAll("[data-scn-as]").forEach(b => { b.onclick = () => assign(b.dataset.scnAs, b.dataset.kind, S.value, S.via); });
@@ -16082,8 +16119,16 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     show(h);
   }
   function resolve(raw, via) {
-    const code = norm(raw);
+    const code = norm(parseCode(raw).code || raw);
     S.value = code; S.via = via || "typed";
+    if (S.mode === "home" && code) {
+      const rh = matchRota(code);
+      const wantRota = S.kind === "rota" || (S.kind === "auto" && S.hint === "rota");
+      if (wantRota || (S.kind === "auto" && rh.length && !isDu(code))) {
+        const ph = lookup(code, "auto").filter(h => h.via === "pump");
+        if (wantRota || !ph.length || S.hint === "rota") { resolveRota(code, rh); return; }
+      }
+    }
     const inp = S.el && S.el.querySelector("#scnManual"); if (inp && via === "barcode") inp.value = code;
     if (!code) { status("Type or scan a pump serial or cowl number.", true); return; }
     const hits = lookup(code, isDu(code) ? "cowl" : S.kind);
@@ -16127,6 +16172,10 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     show('<div class="scn-note" id="scnUnassigned"><strong>' + E(lead) + "</strong></div>" + evList + again);
   }
   function got(val, via) {
+    const pc = parseCode(val);
+    if (pc.hint && S.mode === "home" && S.kind === "auto") S.hint = pc.hint; else if (S.mode === "home") S.hint = "";
+    if (pc.hint || pc.code !== norm(val)) val = pc.code;
+    if (S.mode === "rota") { rotaUse(val, via); return; }
     if (S.mode === "row") { rowUse(val, via); return; }
     resolve(val, via);
   }
@@ -16134,7 +16183,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   /* ---------- sample-row DU scan ---------- */
   function rowUse(val, via) {
     const r = S.row; if (!r) return;
-    const code = norm(val);
+    const code = parseCode(val).code;
     if (!code) { status("Type or scan the DU serial.", true); return; }
     const other = lookup(code, "cowl").filter(m => m.src === "local" && m.trainId !== r.t.id && m.via === "du");
     if (other.length && !confirm("DU " + code + " is already on " + other[0].job + " · " + other[0].event + " · " + other[0].sample + ". Each cowl is used once. Use it here anyway?")) { status("Not saved. Scan or type another DU serial.", true); return; }
@@ -16168,19 +16217,20 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     css();
     if (S.el && !opts.keep) close();
     if (S.el) return S.el;
-    S.mode = opts.row ? "row" : "home";
+    S.mode = opts.row ? "row" : opts.rota ? "rota" : "home";
+    S.rota = opts.rota || null; S.hint = "";
     S.row = opts.row || null;
     S.matches = []; S.events = []; S.value = ""; S.via = "";
-    const row = S.mode === "row";
+    const row = S.mode === "row", rota = S.mode === "rota";
     const el = document.createElement("div");
     el.className = "scn-back"; el.id = "scanModal"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Scan");
-    el.innerHTML = '<div class="scn-box"><div class="scn-row"><h3 class="brand-type grow">' + (row ? "Scan cassette DU serial" : "Scan pump or cowl") + '</h3><button type="button" class="btn ghost" id="scnClose">Close</button></div>'
-      + (row ? "" : '<div class="scn-row" style="margin-top:8px" role="group" aria-label="What are you scanning"><button type="button" class="chip on" data-scn-kind="auto">Pump or cowl</button><button type="button" class="chip" data-scn-kind="pump">Pump</button><button type="button" class="chip" data-scn-kind="cowl">Cowl</button></div>')
+    el.innerHTML = '<div class="scn-box"><div class="scn-row"><h3 class="brand-type grow">' + (row ? "Scan cassette DU serial" : rota ? "Scan rotameter" : "Scan pump, cowl or rotameter") + '</h3><button type="button" class="btn ghost" id="scnClose">Close</button></div>'
+      + (row || rota ? "" : '<div class="scn-row" style="margin-top:8px" role="group" aria-label="What are you scanning"><button type="button" class="chip on" data-scn-kind="auto">Pump or cowl</button><button type="button" class="chip" data-scn-kind="pump">Pump</button><button type="button" class="chip" data-scn-kind="cowl">Cowl</button><button type="button" class="chip" data-scn-kind="rota">Rotameter</button></div>')
       + '<div class="scn-view"><video id="scnVideo" playsinline muted autoplay></video><div class="scn-aim"></div></div>'
       + '<p class="help" id="scnStatus"></p>'
       + '<div class="scn-row"><button type="button" class="btn mid" id="scnCam">Start camera</button><span class="btn ghost scn-file">Scan from photo<input type="file" id="scnPhoto" accept="image/*" capture="environment" aria-label="Scan from photo"></span></div>'
-      + '<label for="scnManual" style="margin-top:10px;display:block">' + (row ? "Or type the DU serial" : "Or type the number (pump serial, 5-digit cowl or DU)") + "</label>"
-      + '<div class="scn-row"><input id="scnManual" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + (row ? "e.g. DU962561" : "e.g. 84274, 13917 or DU962561") + '"' + (row && opts.row.input ? ' value="' + E(opts.row.input.value || "") + '"' : "") + '><button type="button" class="btn orange" id="scnLookup">' + (row ? "Use" : "Lookup") + "</button></div>"
+      + '<label for="scnManual" style="margin-top:10px;display:block">' + (row ? "Or type the DU serial" : rota ? "Or type the rotameter serial" : "Or type the number (pump serial, 5-digit cowl, DU or rotameter)") + "</label>"
+      + '<div class="scn-row"><input id="scnManual" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + (row ? "e.g. DU962561" : rota ? "e.g. 23555271 or SKC-04" : "e.g. 84274, 13917, DU962561 or 3338") + '"' + (row && opts.row.input ? ' value="' + E(opts.row.input.value || "") + '"' : "") + '><button type="button" class="btn orange" id="scnLookup">' + (row ? "Use" : "Lookup") + "</button></div>"
       + '<div id="scnResult"></div></div>';
     document.body.appendChild(el);
     S.el = el;
@@ -16207,6 +16257,184 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   }
   function openRow(t, input) { open({ row: { t, input } }); }
 
+
+  /* ---------- rotameter (John pt1254u, 12 Dec 2026) ---------- */
+  function rotaLocked(el) { return !!el && (el.hasAttribute("data-g19lock") || el.classList.contains("g19-ro") || el.readOnly || el.disabled); }
+  function rotaTargetLocked() {
+    if (S.mode !== "rota" || !S.rota) return false;
+    const sel = document.getElementById(S.rota.kind === "event" ? "g19EvRotaSel" : "g19RotaSel");
+    const inp = document.getElementById(S.rota.kind === "event" ? "eventRota" : "rotameter");
+    return rotaLocked(sel) || rotaLocked(inp);
+  }
+  function openRota(kind, id, backTrainId) {
+    open({ rota: { kind, id, back: backTrainId || "" } });
+  }
+  function applyRotaToSample(t, val, how, matched) {
+    const from = t.rotameter || "";
+    t.rotameter = val; t.updatedAt = nowIso();
+    audit(t, "Changed Rotameter", "Rotameter " + val + " " + how + (matched ? " (matched " + matched + " in the rotameter list)" : " (not in the rotameter list; free text kept)") + (from && from !== val ? "; was " + from : ""));
+    try { if (typeof snap === "function") snap(t); } catch (e) {}
+  }
+  function setEventRota(ev, val, how, matched) {
+    const from = ev.rotameter || "";
+    try { setEventRotameter(ev.id, val); } catch (e) { ev.rotameter = val; }
+    ev.audit = ev.audit || [];
+    ev.audit.push({ at: nowIso(), who: whoText(), action: "Changed Rotameter serial", field: "rotameter", from, to: val, detail: "Rotameter " + val + " " + how + (matched ? " (matched " + matched + " in the rotameter list)" : " (not in the rotameter list; free text kept)") });
+    saveQuiet();
+  }
+  function rotaUse(val, via) {
+    const r = S.rota; if (!r) return;
+    const code = norm(val);
+    if (!code) { status("Type or scan the rotameter serial.", true); return; }
+    if (rotaTargetLocked()) { status("This rotameter is locked (stopped sample). Use Change an answer… first.", true); return; }
+    const hits = matchRota(code);
+    const how = via === "barcode" ? "scanned" : "typed";
+    if (hits.length > 1) {
+      S.rotaHits = hits;
+      show('<p class="help" style="font-weight:700">' + E(code) + " matches " + hits.length + " rotameters. Pick one:</p>"
+        + hits.map((h, i) => '<div class="scn-hit"><div class="grow"><strong>' + E(h.serial) + '</strong><div class="muted">' + E(rotaInfo(h)) + "</div></div><button type=\"button\" class=\"btn green\" data-scn-rpick=\"" + i + "\">Use</button></div>").join("")
+        + '<div class="scn-hit"><div class="grow">Keep "' + E(code) + '" as typed</div><button type="button" class="btn ghost" data-scn-rfree="1">Use typed</button></div>');
+      return;
+    }
+    finishRota(hits[0] ? hits[0].serial : code, how, hits[0] || null, code);
+  }
+  function finishRota(val, how, item, code) {
+    const r = S.rota; if (!r) return;
+    stopCam();
+    if (r.kind === "sample") {
+      const t = db.trains.find(x => x.id === r.id); if (!t) { close(); return; }
+      applyRotaToSample(t, val, how, item ? item.serial : "");
+      saveQuiet(); close();
+      openTrain(t.id);
+    } else {
+      const ev = eventById(r.id); if (!ev) { close(); return; }
+      setEventRota(ev, val, how, item ? item.serial : "");
+      const back = r.back;
+      close();
+      if (back && db.trains.some(x => x.id === back)) openTrain(back); else openEvent(ev.id);
+    }
+    if (!item) setTimeout(() => showRowNote("Rotameter " + code + " is not in the rotameter list. Kept as typed (free text)."), 60);
+  }
+  function showRowNote(msg) {
+    const host = document.getElementById("btnRotaScan") || document.getElementById("btnEvRotaScan");
+    if (!host) return;
+    let n = document.getElementById("scnRotaNote");
+    if (!n) { n = document.createElement("p"); n.id = "scnRotaNote"; n.className = "help"; n.style.fontWeight = "700"; (host.closest(".scn-rota-row") || host).insertAdjacentElement("afterend", n); }
+    n.textContent = msg;
+  }
+  function paintRotaScan() {
+    if (!view) return;
+    if (view.page === "train") {
+      const t = (db.trains || []).find(x => x.id === view.trainId); if (!t || document.getElementById("btnRotaScan")) return;
+      const fibre = typeof isFibreTrain === "function" && isFibreTrain(t);
+      const blank = typeof isBlank === "function" && isBlank(t);
+      const passive = typeof isPassive === "function" && isPassive(t);
+      const noise = typeof isNoise === "function" && isNoise(t);
+      if (blank || passive || noise) return;   /* standing rules: no rotameter on passive badges or AFM field blanks */
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn mid"; b.id = "btnRotaScan"; b.textContent = "Scan";
+      if (fibre) {
+        /* AFM: one rotameter per event (event-level picker); the sample row shows it, so Scan sets the event rotameter. */
+        const ev = eventById(t.eventId); if (!ev) return;
+        const p = [...document.querySelectorAll("#app p.muted")].find(x => /rotameter/i.test(x.textContent || "")); if (!p) return;
+        const wrap = document.createElement("div"); wrap.className = "row scn-rota-row"; wrap.style.cssText = "gap:8px;align-items:center";
+        p.insertAdjacentElement("beforebegin", wrap); wrap.appendChild(p); p.style.margin = "0"; wrap.appendChild(b);
+        b.onclick = () => openRota("event", ev.id, t.id);
+      } else {
+        const sel = document.getElementById("g19RotaSel"), inp = document.getElementById("rotameter");
+        const anchor = sel || (inp && (inp.closest(".combo") || inp)); if (!anchor) return;
+        const wrap = document.createElement("div"); wrap.className = "row scn-rota-row"; wrap.style.cssText = "gap:8px;align-items:center";
+        anchor.insertAdjacentElement("beforebegin", wrap); wrap.appendChild(anchor); anchor.style.flex = "1"; wrap.appendChild(b);
+        if (rotaLocked(sel) || rotaLocked(inp)) { b.disabled = true; b.title = "Stopped sample: use Change an answer… first"; }
+        b.onclick = () => openRota("sample", t.id);
+      }
+    } else if (view.page === "event") {
+      const ev = eventById(view.eventId);
+      if (!ev || !(typeof isFibreEvent === "function" && isFibreEvent(ev)) || document.getElementById("btnEvRotaScan")) return;
+      const sel = document.getElementById("g19EvRotaSel"), inp = document.getElementById("eventRota");
+      const anchor = sel || inp; if (!anchor) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn mid"; b.id = "btnEvRotaScan"; b.textContent = "Scan";
+      const wrap = document.createElement("div"); wrap.className = "row scn-rota-row"; wrap.style.cssText = "gap:8px;align-items:center";
+      anchor.insertAdjacentElement("beforebegin", wrap); wrap.appendChild(anchor); anchor.style.flex = "1"; wrap.appendChild(b);
+      b.onclick = () => openRota("event", ev.id);
+    }
+  }
+
+  /* home-screen rotameter lookup */
+  function evState(ev) {
+    if (!ev || ev.uploadReady) return { rank: 0, label: "DONE" };
+    const st = typeof deriveEventStage === "function" ? deriveEventStage(ev) : "";
+    if (st === "ev_running") return { rank: 3, label: "RUNNING" };
+    if (st === "ev_complete" || st === "upload_ready") return { rank: 0, label: "DONE" };
+    return { rank: 2, label: st === "ev_needs" ? "NEEDS FIELDS" : "PLANNED" };
+  }
+  function rotaEvents(serial) {
+    const k = loose(serial), out = [];
+    (db.events || []).forEach(ev => {
+      if (!ev || ev.deleted) return;
+      if (typeof isFitEvent === "function" && isFitEvent(ev)) return;
+      const fibre = typeof isFibreEvent === "function" && isFibreEvent(ev);
+      const gone = goneSet();
+      const ts = (db.trains || []).filter(t => t && t.eventId === ev.id && !gone.has(t.id) && !(typeof isBlank === "function" && isBlank(t)));
+      const onEv = loose(ev.rotameter) === k;
+      const onT = ts.filter(t => loose(t.rotameter) === k);
+      const airborne = fibre || ts.some(t => !(typeof isNoise === "function" && isNoise(t)) && !(typeof isPassive === "function" && isPassive(t)));
+      const p = projOf(ev), s = evState(ev);
+      out.push({ ev, eventId: ev.id, fibre, job: jobOfP(p), event: ev.code || "", date: ev.date || "", rank: s.rank, state: s.label, uses: onEv || onT.length > 0, airborne, n: ts.length });
+    });
+    return out;
+  }
+  function resolveRota(code, hits) {
+    stopCam();
+    S.lastKind = "rota";
+    const again = '<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn ghost" id="scnAgain">Scan again</button></div>';
+    const item = hits.length === 1 ? hits[0] : null;
+    const serial = item ? item.serial : code;
+    S.rotaSerial = serial;
+    status((S.via === "barcode" ? "Read " : "Looking up ") + "rotameter " + serial);
+    let head = "";
+    if (hits.length > 1) {
+      show('<p class="help" style="font-weight:700">' + E(code) + " matches " + hits.length + " rotameters. Pick one:</p>" + hits.map((h, i) => '<div class="scn-hit"><div class="grow"><strong>' + E(h.serial) + '</strong><div class="muted">' + E(rotaInfo(h)) + '</div></div><button type="button" class="btn mid" data-scn-rhome="' + i + '">Choose</button></div>').join("") + again);
+      S.rotaHits = hits;
+      return;
+    }
+    if (item) { const w = rotaWarn(item, null); head = '<div class="' + (w ? "scn-warn" : "scn-note") + '" id="scnRotaFound"><strong>Rotameter ' + E(item.serial) + "</strong>" + (rotaInfo(item) ? '<div class="muted">' + E(rotaInfo(item)) + "</div>" : "") + (w ? "<div>⚠ " + E(w) + "</div>" : "") + "</div>"; }
+    else head = '<div class="scn-note" id="scnRotaUnknown"><strong>Rotameter ' + E(code) + " is not in the rotameter list.</strong> It can still be used as typed (free text).</div>";
+    const all = rotaEvents(serial);
+    const using = all.filter(e => e.uses && e.rank >= 1).sort((a, b) => (b.rank - a.rank) || String(b.date).localeCompare(String(a.date)));
+    const others = all.filter(e => !e.uses && e.rank >= 1 && e.airborne).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(a.event).localeCompare(String(b.event))).slice(0, 15);
+    S.rotaEv = { using, others };
+    let h = head;
+    if (using.length) h += '<p class="help" style="font-weight:700;margin-top:8px" id="scnRotaUsing">Open events using rotameter ' + E(serial) + ":</p>" + using.map((e, i) => '<div class="scn-hit"><div class="grow"><div style="font-weight:700">' + E(e.job) + " · " + E(e.event) + '</div><div class="muted">' + E([e.date, e.state, e.fibre ? "AFM" : "airborne"].filter(Boolean).join(" · ")) + '</div></div><button type="button" class="btn green" data-scn-rev="' + i + '">Open</button></div>').join("");
+    h += '<p class="help" style="font-weight:700;margin-top:8px">' + (using.length ? "Or assign" : "Not on an open event yet. Assign") + " rotameter " + E(serial) + " to an open AFM / airborne event:</p>"
+      + (others.length ? others.map((e, i) => '<div class="scn-hit"><div class="grow"><div style="font-weight:700">' + E(e.job) + " · " + E(e.event) + '</div><div class="muted">' + E([e.date, e.state, e.fibre ? "AFM" : "airborne", e.ev.rotameter ? "rotameter " + e.ev.rotameter : ""].filter(Boolean).join(" · ")) + '</div></div><button type="button" class="btn mid" data-scn-rassign="' + i + '">Assign here</button></div>').join("") : '<p class="help">No other open events on this device.</p>');
+    show(h + again);
+  }
+  function wireRota() {
+    if (!S.el) return;
+    S.el.querySelectorAll("[data-scn-rpick]").forEach(b => { b.onclick = () => { const h = S.rotaHits[+b.dataset.scnRpick]; finishRota(h.serial, S.via === "barcode" ? "scanned" : "typed", h, S.value); }; });
+    S.el.querySelectorAll("[data-scn-rfree]").forEach(b => { b.onclick = () => finishRota(S.value, S.via === "barcode" ? "scanned" : "typed", null, S.value); });
+    S.el.querySelectorAll("[data-scn-rhome]").forEach(b => { const h = S.rotaHits[+b.dataset.scnRhome]; b.onclick = () => resolveRota(h.serial, [h]); });
+    S.el.querySelectorAll("[data-scn-rev]").forEach(b => { b.onclick = () => { const e = S.rotaEv.using[+b.dataset.scnRev]; close(); openEvent(e.eventId); }; });
+    S.el.querySelectorAll("[data-scn-rassign]").forEach(b => { b.onclick = () => rotaAssignEvent(S.rotaEv.others[+b.dataset.scnRassign]); });
+    S.el.querySelectorAll("[data-scn-rsample]").forEach(b => { b.onclick = () => { const t = db.trains.find(x => x.id === b.dataset.scnRsample); if (!t) return; applyRotaToSample(t, S.rotaSerial, S.via === "barcode" ? "scanned" : "typed", matchRota(S.rotaSerial).length === 1 ? S.rotaSerial : ""); saveQuiet(); close(); openTrain(t.id); }; });
+    S.el.querySelectorAll("[data-scn-revall]").forEach(b => { b.onclick = () => { const ev = eventById(b.dataset.scnRevall); if (!ev) return; setEventRota(ev, S.rotaSerial, S.via === "barcode" ? "scanned" : "typed", matchRota(S.rotaSerial).length === 1 ? S.rotaSerial : ""); close(); openEvent(ev.id); }; });
+  }
+  function rotaAssignEvent(e) {
+    if (!e) return;
+    const ev = e.ev;
+    if (e.fibre) {
+      setEventRota(ev, S.rotaSerial, S.via === "barcode" ? "scanned" : "typed", matchRota(S.rotaSerial).length === 1 ? S.rotaSerial : "");
+      close(); openEvent(ev.id); return;
+    }
+    const gone = goneSet();
+    const ts = (db.trains || []).filter(t => t && t.eventId === ev.id && !gone.has(t.id) && !(typeof isBlank === "function" && isBlank(t)) && !(typeof isNoise === "function" && isNoise(t)) && !(typeof isPassive === "function" && isPassive(t)) && !flagged(t));
+    let h = '<p class="help" style="font-weight:700">' + E(ev.code) + ": set rotameter " + E(S.rotaSerial) + "</p>"
+      + '<div class="scn-hit"><div class="grow">Event default + blank airborne samples<div class="muted">Same as the event rotameter; samples with their own rotameter keep it.</div></div><button type="button" class="btn green" data-scn-revall="' + E(ev.id) + '">Set on event</button></div>';
+    ts.forEach(t => { h += '<div class="scn-hit"><div class="grow">' + E(displayNo(t)) + '<span class="muted"> · ' + E(t.rotameter ? "rotameter " + t.rotameter : "no rotameter yet") + '</span></div><button type="button" class="btn mid" data-scn-rsample="' + E(t.id) + '">Put on this sample</button></div>'; });
+    h += '<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn ghost" id="scnBack">Back</button></div>';
+    show(h);
+  }
+
   /* ---------- home button, #scan launch, page hide ---------- */
   function paintHome() {
     if (!(view && view.page === "dash")) return;
@@ -16222,7 +16450,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   }
   if (typeof render === "function") {
     const _r = render;
-    render = function () { const r = _r.apply(this, arguments); try { paintHome(); } catch (e) { console.warn("scan home", e); } return r; };
+    render = function () { const r = _r.apply(this, arguments); try { paintHome(); } catch (e) { console.warn("scan home", e); } try { paintRotaScan(); } catch (e) { console.warn("scan rotameter", e); } return r; };
     window.render = render;
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopCam(); });
@@ -16232,18 +16460,22 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     if (!wantLaunch()) return false;
     if (typeof needsSignIn === "function") { try { if (needsSignIn()) return false; } catch (e) {} }
     if (typeof db === "undefined" || !db) return false;
+    let lv = ""; try { lv = sessionStorage.getItem(LAUNCH_KEY + "-value") || ""; sessionStorage.removeItem(LAUNCH_KEY + "-value"); } catch (e) {}
     try { sessionStorage.removeItem(LAUNCH_KEY); } catch (e) {}
     try { if (/^#scan\b/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
     open();
+    if (lv) { try { lv = decodeURIComponent(lv); } catch (e) {} const i = S.el && S.el.querySelector("#scnManual"); if (i) i.value = lv; got(lv, "barcode"); }
     return true;
   }
-  window.addEventListener("hashchange", () => { if (/^#scan\b/.test(location.hash)) { try { sessionStorage.setItem(LAUNCH_KEY, "1"); } catch (e) {} tryLaunch(); } });
-  try { if (/^#scan\b/.test(location.hash)) sessionStorage.setItem(LAUNCH_KEY, "1"); } catch (e) {}
+  function stashScanHash() { if (!/^#scan\b/.test(location.hash)) return; try { sessionStorage.setItem(LAUNCH_KEY, "1"); const sv = location.hash.match(/^#scan[=:](.+)$/); if (sv) sessionStorage.setItem(LAUNCH_KEY + "-value", sv[1]); } catch (e) {} }
+  window.addEventListener("hashchange", () => { stashScanHash(); tryLaunch(); });
+  stashScanHash();
   let tries = 0;
   const lt = setInterval(() => { tries++; if (!wantLaunch() || tryLaunch() || tries > 600) clearInterval(lt); }, 500);
   try { paintHome(); } catch (e) {}
 
-  window.envssScan = { open, close, openRow, lookup, resolve, go, assign, openEventsFor, stopCam, startCam, state: () => ({ active: S.active, hasStream: !!S.stream, mode: S.mode, value: S.value, kind: S.kind, matches: S.matches.slice() }) };
+  try { paintRotaScan(); } catch (e) {}
+  window.envssScan = { openRota, parseCode, matchRota, open, close, openRow, lookup, resolve, go, assign, openEventsFor, stopCam, startCam, state: () => ({ active: S.active, hasStream: !!S.stream, mode: S.mode, value: S.value, kind: S.kind, matches: S.matches.slice() }) };
 })();
 </script>
 <script src="lab-status.js?v=48.23.13"></script>   <!-- v48.23.10 (6 Dec 2026 AWST): lab-stage chips beside the field badge, read-only from envss_lab_status / envss_lab_events; loaded last; see lab-status.js -->

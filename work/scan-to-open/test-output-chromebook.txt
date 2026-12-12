@@ -76,4 +76,54 @@ PASS  chromebook1920: 6 row live scan of a DU already on another sample asks fir
 PASS  chromebook1920: 6 row live scan DU970002 fills the row as scanned (data_matrix source) and stops the camera
 PASS  chromebook1920: 7 sample equipment photo input unchanged (#equipPhoto, image/*, capture=environment)
 PASS  chromebook1920: no page errors
-ALL PASS 78
+PASS  chromebook: R1 hygiene airborne sample row has a Scan button beside the rotameter picker
+PASS  chromebook: R1 rotameter Scan opens the live viewfinder modal (rotameter mode)
+PASS  chromebook: R1 live scan 23555271 selects 'SKC (375-0550) 23555271' on the sample (picker + input), audited, camera stopped
+PASS  chromebook: R1 calibration note and 'Use this Rotameter for all airborne samples' still shown/enabled after scan
+PASS  chromebook: R1 scanned overdue rotameter HF30LPM-01 keeps the existing calibration-due warning
+PASS  chromebook: R1 unknown rotameter code is kept as typed free text, with a clear note, audited
+PASS  chromebook: R1 manual rotameter pick still works after scanning
+PASS  chromebook: R1 passive badge sample has no rotameter Scan button
+PASS  chromebook: R1 AFM field blank (0) has no rotameter Scan button
+PASS  chromebook: R2 AFM sample row shows a Scan button beside the event rotameter line
+PASS  chromebook: R2 AFM live scan ENVSS:ROTA:4435 sets the event rotameter (copied to its pump samples, not the blank), audited, back on the sample
+PASS  chromebook: R2 AFM event rotameter picker also has a Scan button
+PASS  chromebook: R3 home Scan modal has a Rotameter chip
+PASS  chromebook: R3 home: rotameter 4435 (Rotameter chip) shows the rotameter, its cal status, and open AFM event EA using it
+PASS  chromebook: R3 home: offers open AFM / airborne events to assign the rotameter (hygiene EH listed)
+PASS  chromebook: R3 assign lists 'Set on event' and the airborne samples (not passive / noise)
+PASS  chromebook: R3 'Put on this sample' sets rotameter 4435 on TH2, audited, opens it
+PASS  chromebook: R3 prefixed ENVSS:ROTA:HF30LPM-01 recognised as rotameter with its calibration-due warning
+PASS  chromebook: R3 QR URL https://field.envss.com.au/field.html#scan=84274 -> pump 84274 -> opens its sample
+PASS  chromebook: R3 prefixed ENVSS:PUMP:84274 -> opens its sample
+PASS  chromebook: R3 prefixed ENVSS:COWL:13917 -> opens its sample
+PASS  chromebook: R3 bare rotameter serial 3338 (Pump or cowl mode) auto-recognised as rotameter
+PASS  chromebook: R no page errors
+PASS  chromebook: R3 landing on field.html#scan=84274 opens the scanner and looks up 84274 -> sample
+PASS  chromebook: R3 landing on field.html#scan=ENVSS%3AROTA%3A3338 opens the scanner and looks up rotameter 3338
+PASS  chromebook1920: R1 hygiene airborne sample row has a Scan button beside the rotameter picker
+PASS  chromebook1920: R1 rotameter Scan opens the live viewfinder modal (rotameter mode)
+PASS  chromebook1920: R1 live scan 23555271 selects 'SKC (375-0550) 23555271' on the sample (picker + input), audited, camera stopped
+PASS  chromebook1920: R1 calibration note and 'Use this Rotameter for all airborne samples' still shown/enabled after scan
+PASS  chromebook1920: R1 scanned overdue rotameter HF30LPM-01 keeps the existing calibration-due warning
+PASS  chromebook1920: R1 unknown rotameter code is kept as typed free text, with a clear note, audited
+PASS  chromebook1920: R1 manual rotameter pick still works after scanning
+PASS  chromebook1920: R1 passive badge sample has no rotameter Scan button
+PASS  chromebook1920: R1 AFM field blank (0) has no rotameter Scan button
+PASS  chromebook1920: R2 AFM sample row shows a Scan button beside the event rotameter line
+PASS  chromebook1920: R2 AFM live scan ENVSS:ROTA:4435 sets the event rotameter (copied to its pump samples, not the blank), audited, back on the sample
+PASS  chromebook1920: R2 AFM event rotameter picker also has a Scan button
+PASS  chromebook1920: R3 home Scan modal has a Rotameter chip
+PASS  chromebook1920: R3 home: rotameter 4435 (Rotameter chip) shows the rotameter, its cal status, and open AFM event EA using it
+PASS  chromebook1920: R3 home: offers open AFM / airborne events to assign the rotameter (hygiene EH listed)
+PASS  chromebook1920: R3 assign lists 'Set on event' and the airborne samples (not passive / noise)
+PASS  chromebook1920: R3 'Put on this sample' sets rotameter 4435 on TH2, audited, opens it
+PASS  chromebook1920: R3 prefixed ENVSS:ROTA:HF30LPM-01 recognised as rotameter with its calibration-due warning
+PASS  chromebook1920: R3 QR URL https://field.envss.com.au/field.html#scan=84274 -> pump 84274 -> opens its sample
+PASS  chromebook1920: R3 prefixed ENVSS:PUMP:84274 -> opens its sample
+PASS  chromebook1920: R3 prefixed ENVSS:COWL:13917 -> opens its sample
+PASS  chromebook1920: R3 bare rotameter serial 3338 (Pump or cowl mode) auto-recognised as rotameter
+PASS  chromebook1920: R no page errors
+PASS  chromebook1920: R3 landing on field.html#scan=84274 opens the scanner and looks up 84274 -> sample
+PASS  chromebook1920: R3 landing on field.html#scan=ENVSS%3AROTA%3A3338 opens the scanner and looks up rotameter 3338
+ALL PASS 128

@@ -21,5 +21,5 @@ work/v48-20/features.test.mjs exit=0 pass=26 fail=0
 work/v48-24-afm/afm-cards.test.mjs exit=0 pass=91 fail=0
 work/v48-23-13/mark-complete.test.mjs exit=0 pass=27 fail=0
 work/v48-7/test.mjs exit=1 pass=191 fail=2
-work/v48-19/test.mjs exit=1 pass=177 fail=1
+work/v48-19/test.mjs exit=0 pass=178 fail=0
 DONE
