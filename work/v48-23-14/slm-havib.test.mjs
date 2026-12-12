@@ -14,6 +14,7 @@ check("photo names: noiseTask/havibTask -> _task_, havibMeter -> _havib_, vibrat
 const VPS = { chromebook: VIEWPORTS.chromebook, chromebook1920: { viewport: Object.assign({}, VIEWPORTS.chromebook.viewport, { width: 1920, height: 869 }), ua: VIEWPORTS.chromebook.ua }, pixel7: VIEWPORTS.pixel7 };
 const { server, base: url } = await serve();
 const browser = await launch(["--host-resolver-rules=MAP *.supabase.co 127.0.0.1:9"]);
+const screenshot = (page, name) => page.screenshot({ path: OUT + "/" + name + ".png", fullPage: true });
 const click = (page, sel) => page.evaluate(s => { const b = document.querySelector(s); if (!b) return false; b.scrollIntoView({ block: "center" }); b.click(); return true; }, sel);
 const type = (page, sel, v) => page.evaluate((s, v) => { const e = document.querySelector(s); if (!e) return false; e.focus(); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); e.blur(); return true; }, sel, v);
 async function upload(page, sel, file, crop) { const el = await page.$(sel); if (!el) return false; await el.uploadFile(file); await sleep(700); if (crop) for (let i = 0; i < 20; i++) { if (await click(page, "#nzCropWhole")) break; await sleep(200); } await sleep(500); return true; }
@@ -89,22 +90,114 @@ for (const vp of Object.keys(VPS)) {
   const s1 = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return { n: JSON.parse(JSON.stringify(t.noise)), loc: t.location, refs: Object.values(t.photoRefs || {}).map(r => r.field), ocr: ENVSS_NOISE.slm.ocrState(t.id, "screen"), audit: (t.audit || []).map(a => a.action) }; });
   check(L("equipment saved on t.noise; task photo stored as noiseTask (not the meter photo, no reading of it)"), s1.n.equipName === "Air powered grinder" && s1.n.equipMake === "Makita GA9020" && s1.n.equipTask === "Grinding weld" && /^envss-photo:/.test(s1.n.taskPhoto) && !s1.n.photo && s1.refs.join() === "noiseTask" && !s1.ocr && s1.audit.some(a => /Equipment \/ task photo added/.test(a)), JSON.stringify(s1).slice(0, 600));
   check(L("reports / COC location carries the equipment after the source"), s1.loc === "Grinding on deck · Air powered grinder (Makita GA9020)", s1.loc);
-  /* blank-value warning */
-  page.dlg = "dismiss"; msgs.length = 0; const id0 = await page.evaluate(() => view.trainId);
+  /* v48.23.14 lockdown: hard required fields (new readings carry noise.req) */
+  page.dlg = "accept"; msgs.length = 0; const id0 = await page.evaluate(() => view.trainId);
+  check(L("new readings carry the lockdown flag; new fields: equipment serial, operational state + chips, measurement position + chips, Scan nameplate"), await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return t.noise.req === 1 && ["#nzS-equipSerial", "#nzS-equipState", "#nzS-measPosition", '[data-slm-chip="equipState"]', '[data-slm-chip="measPosition"]', '[data-slm-take="plate"]', "[data-slm-same]"].every(s => document.querySelector(s)); }));
+  await click(page, "[data-slm-next]"); await sleep(300);
+  const g1 = await page.evaluate(() => ({ id: view.trainId, list: [...document.querySelectorAll("#nzS-reqlist li")].map(l => l.dataset.req), act: document.activeElement && document.activeElement.id }));
+  check(L("Save & next blocked: red list names every missing required field, focus on the first, no confirm to click through"), g1.id === id0 && ["photo", "LAeq", "LCpeak", "LCeq", "equipState", "measPosition"].every(k => g1.list.includes(k)) && !g1.list.includes("equipName") && !msgs.length, JSON.stringify({ g1, msgs }));
+  await click(page, "[data-slm-done]"); await sleep(300);
+  check(L("Done is blocked the same way"), await page.evaluate(id => view.trainId === id && !!document.getElementById("nzS-reqlist"), id0));
+  await click(page, '[data-slm-chip="equipState"][data-v="Grinding"]'); await sleep(150); await click(page, '[data-slm-chip="measPosition"][data-v="Operator ear"]'); await sleep(150);
+  await type(page, "#nzS-LAeq", "80.0"); await type(page, "#nzS-LCpeak", "114.5"); await type(page, "#nzS-LCeq", "93.9"); await type(page, "#nzS-startTime", "09:57:59");
+  const g2 = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return { st: t.noise.equipState, pos: t.noise.measPosition, list: [...document.querySelectorAll("#nzS-reqlist li")].map(l => l.dataset.req) }; });
+  check(L("chips fill operational state / position; the red list shrinks live to what is still missing (meter photo)"), g2.st === "Grinding" && g2.pos === "Operator ear" && g2.list.join() === "photo", JSON.stringify(g2));
+  await click(page, "[data-slm-next]"); await sleep(300);
+  check(L("still blocked with only the meter photo missing"), await page.evaluate(id => view.trainId === id, id0));
+  await upload(page, '#nzS [data-slm-take="screen"]', path.join(FIX, "bk2250-broadband.jpg"), true);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return !!(t && t.noise.photo); })); i++) await sleep(250);
+  await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); t.noise.values.LAeq = { v: "80.0", src: "manual" }; t.noise.values.LCpeak = { v: "114.5", src: "manual" }; t.noise.values.LCeq = { v: "93.9", src: "manual" }; t.noise.src = { LAeq: "manual", LCpeak: "manual", LCeq: "manual" }; t.noise.date = todayAwst(); t.shiftDate = todayAwst(); });
+  /* multiple task photos + delete */
+  await upload(page, '#nzS [data-slm-take="task"]', path.join(FIX, "bk2250-broadband.jpg"), true);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => (db.trains.find(x => x.id === view.trainId).noise.taskPhotos || []).length >= 2)); i++) await sleep(250);
+  const mp = await page.evaluate(() => { const n = db.trains.find(x => x.id === view.trainId).noise; return { n: (n.taskPhotos || []).length, first: n.taskPhoto === n.taskPhotos[0], figs: document.querySelectorAll("#nzS-gallery .nz-gfig").length, del: document.querySelectorAll("[data-slm-tdel]").length }; });
+  check(L("multiple equipment / task photos: list t.noise.taskPhotos (2), gallery with a delete button each, taskPhoto = first"), mp.n === 2 && mp.first && mp.figs === 2 && mp.del === 2, JSON.stringify(mp));
+  await screenshot(page, vp + "-04-lockdown-reading");
+  /* nameplate OCR (text source stubbed so the test is offline and repeatable) */
+  await page.evaluate(() => { window.ENVSS_PLATE_TEXT = async () => "MAKITA\nANGLE GRINDER\nModel GA9020\n230V 2200W\nSerial No. 123456Y"; const t = db.trains.find(x => x.id === view.trainId); t.noise.equipMake = ""; t.noise.src.equipMake = ""; });
+  await upload(page, '#nzS [data-slm-take="plate"]', path.join(FIX, "bk2250-broadband.jpg"), true);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => (db.trains.find(x => x.id === view.trainId).noise.taskPhotos || []).length >= 3 && !!db.trains.find(x => x.id === view.trainId).noise.equipSerial)); i++) await sleep(250);
+  const pl = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return { make: t.noise.equipMake, serial: t.noise.equipSerial, name: t.noise.equipName, n: t.noise.taskPhotos.length, inp: document.getElementById("nzS-equipSerial").value, p2: ENVSS_NOISE.lockdown.parsePlate("ATLAS COPCO\nType: GTG21 F085\nS/N: B1234567"), p3: ENVSS_NOISE.lockdown.parsePlate("Milwaukee M18 FUEL\nCat. No. 2880-20\nSER. NO. J45A21300123") }; });
+  check(L("Scan nameplate: make / model and serial filled (editable), equipment name kept, nameplate photo added to the task photos"), pl.make === "Makita GA9020" && pl.serial === "123456Y" && pl.inp === "123456Y" && pl.name === "Air powered grinder" && pl.n === 3, JSON.stringify(pl));
+  check(L("nameplate parser: Atlas Copco Type / S/N, Milwaukee Cat. No. / SER. NO."), pl.p2.make === "Atlas Copco" && pl.p2.model === "GTG21" && pl.p2.serial === "B1234567" && pl.p3.make === "Milwaukee" && pl.p3.model === "2880-20" && pl.p3.serial === "J45A21300123", JSON.stringify([pl.p2, pl.p3]));
+  msgs.length = 0; await click(page, "[data-slm-tdel='2']"); await sleep(300);
+  check(L("a task photo can be removed one at a time (audited)"), await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return t.noise.taskPhotos.length === 2 && (t.audit || []).some(a => /Equipment \/ task photo removed/.test(a.action)); }));
+  /* + Same equipment / task / area: reuse last photos */
+  await click(page, "[data-slm-same]"); await sleep(300);
+  const sm0 = await page.evaluate(() => ({ modal: !!document.getElementById("nzSameModal"), reuse: (document.getElementById("nzSameReuse") || {}).textContent || "", nw: !!document.getElementById("nzSameNew") }));
+  check(L("+ Same equipment / task / area asks: Reuse last photos (2) or Add new photos"), sm0.modal && /Reuse last photos \(2\)/.test(sm0.reuse) && sm0.nw, JSON.stringify(sm0));
+  await click(page, "#nzSameReuse"); await sleep(500); await dismiss(page, 300);
+  const sm1 = await page.evaluate(id => { const a = db.trains.find(x => x.id === id), t = db.trains.find(x => x.id === view.trainId); return { moved: t !== a, prevSaved: !!a.noise.savedAt, f: ["source", "equipName", "equipMake", "equipSerial", "equipTask", "scope"].every(k => t.noise[k] === a.noise[k]), cleared: !t.noise.equipState && !t.noise.measPosition && !t.noise.photo && !Object.keys(t.noise.values || {}).length, ph: JSON.stringify(t.noise.taskPhotos) === JSON.stringify(a.noise.taskPhotos), refs: Object.values(t.photoRefs || {}).every(r => r.reusedFrom === a.id), gal: document.querySelectorAll("#nzS-gallery .nz-gfig").length, add: !!document.querySelector('#nzS-taskphoto [data-slm-take="task"]'), req: t.noise.req }; }, id0);
+  check(L("Reuse: new reading has source / equipment / make / serial / task / scope copied, state + position + meter values + meter photo cleared, the 2 photo references reused, + Add photo still there"), sm1.moved && sm1.prevSaved && sm1.f && sm1.cleared && sm1.ph && sm1.refs && sm1.gal === 2 && sm1.add && sm1.req === 1, JSON.stringify(sm1));
+  const id1 = await page.evaluate(() => view.trainId);
+  /* back with an unfinished reading: void with reason or stay */
+  page.dlg = "dismiss"; await click(page, "[data-slm-back]"); await sleep(300); page.dlg = "accept";
+  check(L("leaving an unfinished reading by ← asks: void with a reason, or stay (Cancel stays)"), await page.evaluate(id => view.trainId === id, id1) && msgs.some(m => /is not finished/.test(m)));
+  /* event card gates */
+  await page.evaluate(() => openEvent("e1")); await sleep(400); await dismiss(page, 300);
+  const gc = await page.evaluate(() => ({ gate: !!document.getElementById("nzOpenGate"), add: !!document.querySelector("[data-slm-new]"), locked: !!document.querySelector("[data-slm-new-locked]"), same: !!document.querySelector("[data-slm-same-ev]") }));
+  check(L("event card: an unfinished new reading locks + Add SLM measurement / + Same (notice with Open reading)"), gc.gate && !gc.add && gc.locked && gc.same, JSON.stringify(gc));
+  await page.evaluate(id => { const t = db.trains.find(x => x.id === id); t.status = "not_used"; t.voided = true; t.voidReason = "test void"; persist(); render(); }, id1); await sleep(300);
+  await click(page, "[data-slm-same-ev]"); await sleep(300);
+  await click(page, "#nzSameNew"); await sleep(500); await dismiss(page, 300);
+  const sm2 = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return { ph: (t.noise.taskPhotos || []).length, eq: t.noise.equipName, sameAs: !!t.noise.sameAs }; });
+  check(L("event card + Same with Add new photos: equipment copied, task photo list starts empty"), sm2.ph === 0 && sm2.eq === "Air powered grinder" && sm2.sameAs, JSON.stringify(sm2));
+  const id2 = await page.evaluate(() => view.trainId);
+  await page.evaluate(id => { const t = db.trains.find(x => x.id === id); t.status = "not_used"; t.voided = true; t.voidReason = "test void"; persist(); }, id2);
+  /* legacy reading keeps the old warning (no hard block) */
+  await page.evaluate(() => openTrain("tOld")); await sleep(300); msgs.length = 0; page.dlg = "dismiss";
   await click(page, "[data-slm-next]"); await sleep(300); page.dlg = "accept";
-  const b1 = await page.evaluate(() => view.trainId);
-  check(L("Save & next with LAeq / LCpeak / LCeq blank: a warning names them and Cancel stays on the reading"), b1 === id0 && msgs.some(m => /LAeq, LCpeak, LCeq/.test(m) && /Cancel = go back/.test(m)), JSON.stringify(msgs));
-  /* photo read finished with nothing: the warning on the reading */
-  await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); ENVSS_NOISE.slm.ocrState; });
-  await type(page, "#nzS-LAeq", "80.0"); msgs.length = 0; page.dlg = "dismiss";
-  await click(page, "[data-slm-next]"); await sleep(300); page.dlg = "accept";
-  check(L("with LAeq typed, the warning still lists LCpeak and LCeq"), msgs.some(m => /LCpeak, LCeq/.test(m) && !/LAeq,/.test(m)), JSON.stringify(msgs));
-  await page.screenshot({ path: `${OUT}/${vp}-03-slm-reading-equipment.png`, fullPage: true });
-  await type(page, "#nzS-LCpeak", "114.5"); await type(page, "#nzS-LCeq", "93.9"); await type(page, "#nzS-startTime", "09:57:59");
-  await type(page, "#nzS-extentTxt", "Around the grinder"); await type(page, "#nzS-extentDistance", "3");
-  msgs.length = 0; await click(page, "[data-slm-next]"); await sleep(400);
-  const nx = await page.evaluate(id => ({ moved: view.trainId !== id, prev: db.trains.find(t => t.id === id).noise.savedAt }), id0);
-  check(L("with all three values in, Save & next goes straight on (no warning)"), nx.moved && !!nx.prev && !msgs.some(m => /values still needed|Cancel = go back/.test(m)), JSON.stringify({ nx, msgs }));
+  check(L("older reading (no lockdown flag) keeps the old confirm for blank LCpeak / LCeq and is never hard-blocked"), msgs.some(m => /LCpeak, LCeq/.test(m) && /Cancel = go back/.test(m)) && !(await page.evaluate(() => !!document.getElementById("nzS-reqlist"))), JSON.stringify(msgs));
+  /* steps checklist + HPD required + Mark event complete gate (reading dates set to today: the meter photo read can set the fixture's own date) */
+  await page.evaluate(() => { db.trains.forEach(t => { if (t.eventId === "e1" && t.noise) { t.noise.date = todayAwst(); t.shiftDate = todayAwst(); } }); persist(); openEvent("e1"); }); await sleep(400); await dismiss(page, 300);
+  const st = await page.evaluate(() => ({ steps: [...document.querySelectorAll("#nzSteps li")].map(l => l.dataset.step + ":" + l.className), hpd: (document.querySelector("#hpdCard .hpd-help") || {}).textContent || "", order: !!document.querySelector("#nzSteps + #nzSlm, #nzSteps ~ #nzSlm"), det: ENVSS_NOISE.lockdown.steps(eventById("e1")).map(x => x.detail) }));
+  check(L("noise event shows the 4-step checklist (pre-cal done; HPD, measurements, post-cal to do) above the SLM card"), st.steps.join() === "pre:ok,hpd:todo,meas:todo,post:todo" && st.order, JSON.stringify(st));
+  check(L("Hearing protection onsite card says Required (step 2) on noise events"), /Required \(step 2\)/.test(st.hpd), st.hpd);
+  await page.evaluate(() => markEventUpload("e1")); await sleep(300);
+  const bm = await page.evaluate(() => ({ modal: !!document.getElementById("nzBlockModal"), items: [...document.querySelectorAll("#nzBlockModal [data-block]")].map(l => l.dataset.block), done: !!eventById("e1").uploadReady, logged: (eventById("e1").audit || []).some(a => /Mark event complete blocked/.test(a.action)) }));
+  check(L("Mark event complete blocked with a checklist (HPD, unfinished measurements, post-cal) and jump buttons; event not completed; audited"), bm.modal && ["hpd", "meas", "post"].every(k => bm.items.includes(k)) && !bm.done && bm.logged, JSON.stringify(bm));
+  await click(page, '#nzBlockModal [data-nz-jump="#hpdCard"]'); await sleep(200);
+  msgs.length = 0; await click(page, '#hpdCard [data-hpd="none"]'); await sleep(300);
+  const hp = await page.evaluate(() => ({ st: eventById("e1").hpd.status, why: eventById("e1").hpd.noneReason, done: ENVSS_HPD.auditDone(eventById("e1")), legacy: ENVSS_HPD.auditDone({ hpd: { status: "none_onsite" } }) }));
+  check(L("None onsite asks for a reason; HPD audit done with it; an older None onsite with no reason is not done"), hp.st === "none_onsite" && hp.why === "Test reason" && hp.done && !hp.legacy && msgs.some(m => /no hearing protection onsite/i.test(m)), JSON.stringify(hp));
+  await page.screenshot({ path: OUT + "/" + vp + "-05-steps-hpd.png", fullPage: true });
+  /* pre-cal gate on a fresh noise event */
+  await page.evaluate(TODAY => { db.events.push({ id: "e4", projectId: "p1", code: "0019999-NSEOC-001", type: "hygiene", podioEventKind: "noise", date: TODAY, stage: "planned", audit: [], noiseMode: "slm", noiseEquip: [{ id: "m2", type: "slm", model: "B&K 2250", serial: "3005099", slmClass: "1", labCal: "2026-03-12" }] }); persist(); openEvent("e4"); }, TODAY); await sleep(400); await dismiss(page, 300);
+  const pg = await page.evaluate(() => ({ gate: !!document.getElementById("nzPreGate"), jump: !!document.querySelector("[data-slm-jumpcal]"), add: !!document.querySelector("[data-slm-new]"), made: ENVSS_NOISE.slm.slmNew(eventById("e4"), null) }));
+  check(L("Step 1 gate: no pre-cal today = + Add SLM locked, notice with Go to the pre-cal check, and slmNew refuses"), pg.gate && pg.jump && !pg.add && pg.made === null, JSON.stringify(pg));
+  await click(page, "[data-slm-jumpcal]"); await sleep(300);
+  check(L("Go to the pre-cal check opens the pre-calibration form"), await page.evaluate(() => !!document.getElementById("nzSlmCal")));
+  /* Podio mapping, locked titles, duplicates, Event Audit */
+  const pm = await page.evaluate(TODAY => { const A = envssAuto;
+    const vent = A.groupsOf({ jobTypes: ["HHMP", "VENT", "NSEOC-ACA"] }, { appId: "30888385", kind: "vent", fieldType: "hygiene" })[0].token;
+    const noise = A.groupsOf({ jobTypes: ["HHMP", "VENT", "NSEOC-ACA"] }, { appId: "30888380", kind: "noise", fieldType: "hygiene" })[0].token;
+    const k = ["NSEOC", "NSEOC-ACA", "HAVIB", "VENT", "RFT", "AFM", "HHMP", "HYG", "DMIRS-SRS", "ACA"].map(t => t + "=" + A.kindOfToken(t)).join(",");
+    const p = db.projects[0];
+    const id1 = A.startManual(p, { itemId: "9001", jobNumber: "0019999", startDate: TODAY, planned: true, jobTypes: ["NSEOC-ACA"], reference: "0019999-Probe-HYG-NSEOC-ACA-Site" });
+    const ev1 = eventById(id1);
+    const id2 = A.startManual(p, { itemId: "9002", jobNumber: "0019999", startDate: TODAY, planned: true, jobTypes: ["HAVIB"], reference: "0019999-Probe-HYG-HAVIB-Site" });
+    const ev2 = eventById(id2);
+    const id3 = A.startManual(p, { itemId: "9003", jobNumber: "0019999", startDate: TODAY, planned: true, jobTypes: ["NSEOC"], reference: "0019999-Probe-HYG-NSEOC-Site" });
+    return { vent, noise, k, c1: ev1 && ev1.code, k1: ev1 && ev1.podioEventKind, t1: ev1 && ev1.type, c2: ev2 && ev2.code, h2: ev2 && ev2.havibEvent, id3, dup: !!document.getElementById("evDupPrompt"), lbl: ev2 && eventTypeLabel(ev2) }; }, TODAY);
+  check(L("Podio mapping: Vent Survey / Occ Noise apps take their own code (VENT / NSEOC-ACA, never HHMP); NSEOC*, HAVIB -> noise, VENT -> vent, RFT -> fit, AFM -> fibre, HHMP / HYG / DMIRS-SRS / ACA -> hygiene"), pm.vent === "VENT" && pm.noise === "NSEOC-ACA" && pm.k === "NSEOC=noise,NSEOC-ACA=noise,HAVIB=noise,VENT=vent,RFT=fit,AFM=fibre,HHMP=,HYG=,DMIRS-SRS=,ACA=", JSON.stringify(pm));
+  check(L("HYG item NSEOC-ACA -> 0019999-NSEOC-ACA-001 Noise event (type stays hygiene); HAVIB -> 0019999-HAVIB-001 'Noise / vibration event'"), pm.c1 === "0019999-NSEOC-ACA-001" && pm.k1 === "noise" && pm.t1 === "hygiene" && pm.c2 === "0019999-HAVIB-001" && pm.h2 && pm.lbl === "Noise / vibration event", JSON.stringify(pm));
+  check(L("starting another noise event while an unused planned one is on the same date is blocked with 'Open existing planned event'"), pm.id3 === false && pm.dup && /Open existing planned event/.test(await page.evaluate(() => document.getElementById("evDupOpen").textContent)), JSON.stringify(pm));
+  await click(page, "#evDupOpen"); await sleep(300);
+  check(L("Open existing planned event opens it"), await page.evaluate(() => view.page === "event" && /NSEOC/.test(eventById(view.eventId).code)));
+  await page.evaluate(TODAY => { db.events.push({ id: "e2", projectId: "p1", code: "0019999-HHMP-002", type: "hygiene", podioEventKind: "vent", date: TODAY, stage: "planned", audit: [] }, { id: "e3", projectId: "p1", code: "0019999-VENT-001", type: "hygiene", podioEventKind: "vent", date: TODAY, stage: "planned", audit: [] }); persist(); openProject("p1"); }, TODAY); await sleep(500); await dismiss(page, 300);
+  const au = await page.evaluate(() => ({ card: !!document.getElementById("evAuditCard"), kinds: [...document.querySelectorAll("#evAuditCard [data-evaudit]")].map(l => l.dataset.evaudit + ":" + l.textContent.split(":")[0]) }));
+  check(L("Event Audit card on the project: HHMP title on a Vent survey, unused PLANNED duplicate, readings with data still PREPPED"), au.card && au.kinds.includes("title:0019999-HHMP-002") && au.kinds.some(k => /^duplicate:/.test(k)) && au.kinds.includes("prepped:0019999-HHMP-003"), JSON.stringify(au));
+  await page.screenshot({ path: OUT + "/" + vp + "-06-event-audit.png", fullPage: true });
+  await page.evaluate(() => { view.page = "editEvent"; view.eventId = "e2"; render(); }); await sleep(300);
+  const ed = await page.evaluate(() => ({ ro: !!(document.getElementById("ecode") || {}).readOnly, locked: !!document.getElementById("ecodeLocked"), ovr: !!document.getElementById("ecodeOverride") }));
+  check(L("Edit event: title shown read-only; staff see 'Only the office / an admin can change'"), ed.ro && (ed.locked || ed.ovr), JSON.stringify(ed));
+  await page.evaluate(() => { window.isAdmin = () => true; render(); }); await sleep(300);
+  await page.evaluate(() => { const o = document.getElementById("ecodeOverride"); o.checked = true; o.dispatchEvent(new Event("change", { bubbles: true })); document.getElementById("ecodeNew").value = "0019999-VENT-002"; });
+  msgs.length = 0; await page.evaluate(() => saveEventEdits()); await sleep(200);
+  check(L("override with no reason is refused"), await page.evaluate(() => eventById("e2").code === "0019999-HHMP-002") && msgs.some(m => /reason/i.test(m)), JSON.stringify(msgs));
+  await page.evaluate(() => { view.page = "editEvent"; view.eventId = "e2"; render(); const o = document.getElementById("ecodeOverride"); o.checked = true; document.getElementById("ecodeNew").value = "0019999-vent-002"; document.getElementById("ecodeWhy").value = "Vent survey titled HHMP by mistake"; saveEventEdits(); }); await sleep(300);
+  const ov = await page.evaluate(() => { const e = eventById("e2"); return { code: e.code, o: e.codeOverride && e.codeOverride.reason, a: (e.audit || []).some(a => /office \/ admin override/.test(a.action) && a.from === "0019999-HHMP-002" && a.to === "0019999-VENT-002"), keep: envssAuto.canRenameCode(e) }; });
+  check(L("Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"), ov.code === "0019999-VENT-002" && ov.o && ov.a && ov.keep === false, JSON.stringify(ov));
   /* banner when a background read finishes without values after leaving */
   const bn = await page.evaluate(() => { const S = ENVSS_NOISE; const t = db.trains.find(x => x.id === "tOld"); return typeof S.slm.ocrState === "function"; });
   check(L("no page errors or console errors"), !errs.length, JSON.stringify(errs));

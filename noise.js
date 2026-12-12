@@ -642,6 +642,13 @@
     C().trainsOf(eventId).forEach(x => { if (x === self || !C().isNoise(x) || C().isBlank(x)) return; cnt++; const v = parseInt(str(nz(x).envssNo), 10); if (Number.isFinite(v) && v > max) max = v; });
     return Math.max(max, cnt) + 1;
   }
+  function nzMixed(ev) {   /* NSEOC-ACA etc: noise plus airborne on one event */
+    if (!ev) return false;
+    let codes = [];
+    try { if (typeof g.eventServiceCodes === "function") codes = [].concat(g.eventServiceCodes(ev) || []); } catch (e) {}
+    const txt = [str(ev.code)].concat(codes.map(x => typeof x === "string" ? x : JSON.stringify(x))).join(" ").toUpperCase();
+    return /(^|[^A-Z])ACA([^A-Z]|$)/.test(txt);
+  }
   function pickHtml20() {
     const ev = curEvent(), id = C().view().eventId;
     return `<div class="wrap">
@@ -650,6 +657,7 @@
     ${[["personal", NZ_TYPES[0]], ["slm", NZ_TYPES[1]], ["dose", NZ_TYPES[2]]].map(([w, a]) => `<div class="card" style="cursor:pointer" data-nz-add="${w}" onclick="ENVSS_NOISE.addMeasurement('${id}','${w}')">
       <strong>${a[1]}</strong><div class="muted">${w === "slm" ? (ev && ev.noiseMode === "slm" ? "Next SLM reading (Area or Task), same as Add SLM measurement on the event." : "Sets up the sound level meter(s) and the daily pre-calibration check first.") : a[2]}</div>
     </div>`).join("")}
+    ${nzMixed(ev) ? `<div class="card" style="cursor:pointer" id="nzFullPick" onclick="window.__nzFullPick=true;openPickType('${id}')"><strong>Airborne / other sample types</strong><div class="muted">Pumps, badges and blanks on this event (e.g. NSEOC-ACA: noise + airborne contaminants).</div></div>` : ""}
   </div>`;
   }
 
@@ -1027,7 +1035,7 @@
   function slmReadings(evId) { return C().trainsOf(evId).filter(isSlm23); }
   function slmEmpty(t) {
     const n = t.noise || {};
-    return !n.photo && !n.spectrumPhoto && !n.taskPhoto && !str(n.equipName).trim() && !str(n.equipMake).trim() && !str(n.equipTask).trim() && !str(n.source).trim() && !str(n.startTime).trim() && !str(n.stopTime).trim() && !str(n.recordId).trim()
+    return !n.photo && !n.spectrumPhoto && !n.taskPhoto && !(Array.isArray(n.taskPhotos) && n.taskPhotos.length) && !str(n.equipSerial).trim() && !str(n.equipState).trim() && !str(n.measPosition).trim() && !str(n.equipName).trim() && !str(n.equipMake).trim() && !str(n.equipTask).trim() && !str(n.source).trim() && !str(n.startTime).trim() && !str(n.stopTime).trim() && !str(n.recordId).trim()
       && !Object.keys(n.values || {}).some(k => str((n.values[k] || {}).v).trim()) && !Object.keys(n.octave || {}).some(k => str(n.octave[k]).trim());
   }
   const sv = (t, k) => str(((t.noise || {}).values || {})[k] && t.noise.values[k].v);
@@ -1054,6 +1062,47 @@
   const hasExtent = t => !!(str(t.noise.extent).trim() && str(t.noise.extentDistance).trim());
   function toFollow(t) { const o = []; if (needSpec(t) && !hasSpec(t)) o.push("spectrum"); if (needExtent(t) && !hasExtent(t)) o.push("extent"); return o; }
   const slmComplete = t => !toFollow(t).length && num(sv(t, "LAeq")) != null && !!(str(t.noise.startTime).trim() || str(t.noise.duration).trim()) && !!t.noise.scope;
+
+  /* ======================= v48.23.14 lockdown (John, 12 Dec 2026, after Ben's Austal 0019404 readings) =======================
+     "Make everything a required field that we need, and really step them through it." Readings made from this version on carry
+     t.noise.req = 1 and cannot be saved (Save & next / Done / + Same equipment) or followed by a new reading until every required
+     field is in: LAeq, LCeq, LCpeak, location / area (source), equipment / tool, task, operational state, measurement position and
+     a meter photo. Void with a reason stays the only way out of an aborted reading. Older readings (no req flag) open and save as
+     before. Equipment / task photos are now a list (t.noise.taskPhotos[]; t.noise.taskPhoto stays = the first, for older code). */
+  const STATE_CHIPS = ["Idle", "Running", "Full load", "Grinding", "Cutting", "Welding"];
+  const POS_CHIPS = ["Operator ear", "1 m", "3 m", "Area boundary"];
+  const taskPhotos = n => { const a = Array.isArray(n && n.taskPhotos) ? n.taskPhotos.filter(Boolean) : []; return a.length ? a : (n && n.taskPhoto ? [n.taskPhoto] : []); };
+  const reqd = t => !!(t && t.noise && t.noise.req);
+  function slmReqMissing(t) {
+    const n = t.noise || {}, o = [], add = (k, label, sel) => o.push({ k, label, sel });
+    if (!n.scope) add("scope", "Area or task", "#nzS .nz-scope");
+    if (!n.photo) add("photo", "Meter screen photo", "#nzS-photo");
+    S_MAIN.forEach(k => { if (num(sv(t, k)) == null) add(k, S_VAL[k], "#nzS-" + k); });
+    if (!str(n.source).trim()) add("source", "Location / area (noise source)", "#nzS-source");
+    if (!str(n.equipName).trim()) add("equipName", "Equipment / tool name", "#nzS-equipName");
+    if (!str(n.equipTask).trim()) add("equipTask", "Task / activity", "#nzS-equipTask");
+    if (!str(n.equipState).trim()) add("equipState", "Operational state", "#nzS-equipState");
+    if (!str(n.measPosition).trim()) add("measPosition", "Measurement position", "#nzS-measPosition");
+    return o;
+  }
+  const slmDone = t => slmComplete(t) && (!reqd(t) || !slmReqMissing(t).length);
+  function slmOpenIncomplete(ev, except) {
+    return slmReadings(ev.id).filter(x => x !== except && x.status !== "not_used" && reqd(x) && !slmEmpty(x) && slmReqMissing(x).length).sort((a, b) => (a.sampleNo || 0) - (b.sampleNo || 0))[0] || null;
+  }
+  const slmLastLive = ev => slmReadings(ev.id).filter(x => x.status !== "not_used" && !slmEmpty(x)).sort((a, b) => (b.sampleNo || 0) - (a.sampleNo || 0))[0] || null;
+  const preToday = ev => meters(ev).some(m => calOk(mcal(ev, todayA(), m.id).pre));
+  const PLATE_MAKES = ["Atlas Copco", "Ingersoll Rand", "Chicago Pneumatic", "Milwaukee", "Makita", "DeWalt", "Bosch", "Hilti", "Metabo", "Ryobi", "Festool", "HiKOKI", "Hitachi", "Stihl", "Husqvarna", "Lincoln Electric", "Lincoln", "Miller", "ESAB", "Kemppi", "Fronius", "Caterpillar", "CAT", "Komatsu", "Honda", "Kubota", "Cummins", "Sullair", "Kaeser", "Fein", "Flex", "Panasonic", "Hyster", "Toyota", "Genie", "JLG", "Wacker Neuson", "Ozito", "Dynapac", "Volvo", "John Deere", "Doosan", "Kobelco", "Yanmar", "Desoutter", "Uryu", "Sioux", "Dynabrade", "3M"];
+  function parsePlate(text) {
+    const lines = str(text).replace(/\r/g, "").split("\n").map(x => x.trim()).filter(Boolean), flat = " " + lines.join(" \n ") + " ";
+    const out = { make: "", model: "", serial: "" }, lo = flat.toLowerCase();
+    for (const mk of PLATE_MAKES) { if (new RegExp("(^|[^a-z])" + mk.toLowerCase() + "([^a-z]|$)").test(lo)) { out.make = mk; break; } }
+    let m = /(?:serial\s*(?:no|number|#)?|s\s*\/\s*n|ser\.?\s*no|\bsn)\s*[.:#]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i.exec(flat); if (m) out.serial = m[1].replace(/[.,;]+$/, "");
+    m = /(?:model|mod\.|type|cat\.?\s*no)\s*[.:#]?\s*([A-Z0-9][A-Z0-9\-\/\.]{1,20})/i.exec(flat);
+    if (m) out.model = m[1].trim().replace(/[.,;]+$/, "");
+    if (out.serial && out.model === out.serial) out.model = "";
+    out.any = !!(out.make || out.model || out.serial);
+    return out;
+  }
 
   /* ---- times: the meter shows DD-MM-YYYY and local time (AWST) ---- */
   const tsec = s => { const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(str(s).trim()); return m ? (+m[1] * 3600 + +m[2] * 60 + +(m[3] || 0)) : null; };
@@ -1437,7 +1486,13 @@
     const ph = C().photos;
     const ref = ph && ph.attach ? await ph.attach(r.file, t, which === "spectrum" ? "noiseSpectrum" : which === "task" ? "noiseTask" : "noiseScreen") : "";
     const n = t.noise;
-    if (which === "task") { n.taskPhoto = ref; note(t, "Equipment / task photo added", r.cropped ? "cropped" : "whole photo"); C().saveQuiet(); if (curTrain() === t) { const b = document.getElementById("nzS-taskphoto"); if (b) { b.innerHTML = slmPhotoHtml(t, "task"); try { ph.hydrate && ph.hydrate(); } catch (e) {} } } return; }
+    if (which === "task" || which === "plate") {   /* v48.23.14: several equipment / task photos per reading; a nameplate photo joins them */
+      n.taskPhotos = taskPhotos(n).concat([ref]); n.taskPhoto = n.taskPhotos[0];
+      note(t, which === "plate" ? "Nameplate photo added" : "Equipment / task photo added", "photo " + n.taskPhotos.length + (r.cropped ? " · cropped" : ""));
+      C().saveQuiet(); slmPaintTask(t); slmPaintChecks(t);
+      if (which === "plate") plateRead(t, r.file);
+      return;
+    }
     if (which === "spectrum") { n.spectrumPhoto = ref; note(t, "Spectrum photo added", r.cropped ? "cropped to frame" : "whole photo"); }
     else { n.photo = ref; n.photoCropped = r.cropped; n.entry = "photo"; note(t, "Meter screen photo added", r.cropped ? "cropped to frame" : "whole photo"); }
     C().saveQuiet();
@@ -1481,7 +1536,7 @@
     return `<div class="nz-calline"><span>${lbl}: <b class="${r.pass ? "nz-pass" : "nz-bad"}">${r.pass ? "PASS" : "FAIL"}</b> ${esc2(x.ref)} → ${esc2(x.reading)} dB (${r.dev > 0 ? "+" : ""}${r.dev}) · ${esc2(hm(x.at))}${x.calSerial ? " · cal " + esc2(x.calSerial) : ""}${drift != null ? ` · <span class="${Math.abs(drift) > DRIFT_LIMIT ? "nz-bad" : ""}">drift ${drift > 0 ? "+" : ""}${drift} dB</span>` : ""}${x.editedAt ? " · edited" : ""}</span><button type="button" class="btn ghost" data-slm-cal="${esc2(m.id)}" data-which="${which}">Edit</button></div>`;
   }
   function slmRowHtml(t) {
-    const n = t.noise, la = sv(t, "LAeq"), ok = slmComplete(t);
+    const n = t.noise, la = sv(t, "LAeq"), ok = slmDone(t);
     const tm = str(n.startTime).slice(0, 5);
     return `<button type="button" class="nz-srow ${t.status === "not_used" ? "nz-void" : ok ? "" : "nz-inc"}" data-slm-open="${esc2(t.id)}"><b>${esc2(t.sampleNo || t.pouch || "")}</b><span class="k">${n.scope === "task" ? "Task" : n.scope === "area" ? "Area" : "—"}</span><span class="s">${t.status === "not_used" && str(n.source).trim() ? "voided · " : ""}${esc2([str(n.source).trim(), str(n.equipName).trim()].filter(Boolean).join(" · ") || (ok ? "" : t.status === "not_used" ? "voided" : "draft"))}</span><span class="v">${la ? esc2(la) : "—"}</span><span class="tm">${esc2(tm)}</span>${toFollow(t).length && t.status !== "not_used" ? `<span class="nz-tf">⚑ needed: ${toFollow(t).map(x => x === "spectrum" ? "spectrum photo" : "extent + distance").join(", ")}</span>` : ""}</button>`;
   }
@@ -1491,7 +1546,7 @@
     const list = all.slice().sort((a, b) => (b.sampleNo || 0) - (a.sampleNo || 0));
     const cap = slmUi.all ? list.length : 60;
     const voided = list.filter(t => t.status === "not_used").length, live = list.filter(t => t.status !== "not_used");
-    const done = live.filter(slmComplete).length;
+    const done = live.filter(slmDone).length;
     const tf = live.filter(t => toFollow(t).length).length, nv = live.length - done - tf;
     return `<div class="nz-shead"><strong>Readings (${list.length})</strong><span class="muted">${done} complete${nv > 0 ? " · " + nv + " need values" : ""}${tf ? " · " + tf + " still need a spectrum photo or extent" : ""}${voided ? " · " + voided + " voided" : ""}</span></div>
       <div class="nz-srow nz-srow-h"><b>No.</b><span class="k">Type</span><span class="s">Source</span><span class="v">LAeq</span><span class="tm">Start</span></div>
@@ -1509,14 +1564,65 @@
     const ready = ms.some(m => calOk(mcal(ev, day, m.id).pre));
     if (!slmUi.form && !slmUi.cal) {
       if (needCal && !ready) h += `<p class="help nz-next">Next: do the pre-calibration check for ${esc2(meterText(needCal))}.</p>`;
-      h += `<div class="nz-sactions">${ready ? `<button type="button" class="btn green nz-big" data-slm-new>+ Add SLM measurement</button>` : `<button type="button" class="btn nz-big" disabled>+ Add SLM measurement</button><p class="help">Available once one SLM has today's pre-calibration check.</p>`}
+      const open = ready ? slmOpenIncomplete(ev) : null, last = slmLastLive(ev), can = ready && !open;
+      if (!ready && ms.length) h += `<div class="nz-need" id="nzPreGate"><strong>Step 1: today's SLM pre-calibration check first.</strong> New readings stay locked until it is done. <button type="button" class="btn mid" data-slm-jumpcal>Go to the pre-cal check</button></div>`;
+      if (open) h += `<div class="nz-need" id="nzOpenGate"><strong>Reading ${esc2(open.sampleNo || open.pouch || "")} is not finished</strong> (still needed: ${esc2(slmReqMissing(open).map(x => x.label).join(", "))}). Finish it, or void it with a reason, before adding another. <button type="button" class="btn mid" data-slm-gateopen="${esc2(open.id)}">Open reading ${esc2(open.sampleNo || open.pouch || "")}</button></div>`;
+      h += `<div class="nz-sactions">${can ? `<button type="button" class="btn green nz-big" data-slm-new>+ Add SLM measurement</button>` : `<button type="button" class="btn nz-big" data-slm-new-locked disabled>+ Add SLM measurement</button>${ready ? "" : `<p class="help">Available once one SLM has today's pre-calibration check.</p>`}`}
+        ${last ? `<button type="button" class="btn mid nz-big" data-slm-same-ev ${can ? "" : "disabled"}>+ Same equipment / task / area</button>` : ""}
         <button type="button" class="btn ghost" data-slm-addmeter>+ Add another SLM</button></div>`;
     }
     h += slmListHtml(ev);
     h += `<p class="help"><button type="button" class="linkish" data-slm-other>Dose badge or other measurement types</button></p></div>`;
     return h;
   }
-  function slmEventPaint(ev) { const r = slmEventPaint0(ev); try { havPaint(ev); } catch (e) { console.warn("havib card", e); } return r; }
+  function slmEventPaint(ev) { const r = slmEventPaint0(ev); try { havPaint(ev); } catch (e) { console.warn("havib card", e); } try { stepsPaint(ev); } catch (e) { console.warn("noise steps", e); } return r; }
+  /* ---- v48.23.14 lockdown: step checklist at the top of noise events + the Mark event complete gate ---- */
+  function hpdDone(ev) { const H = g.ENVSS_HPD; return !!(H && H.auditDone && H.auditDone(ev)); }
+  function calPairs(ev) {   /* [day, meterId] that need a pre and an end-of-day check: every day / meter with a live reading */
+    const out = {}; slmReadings(ev.id).forEach(t => { if (t.status === "not_used" || slmEmpty(t)) return; const d = str(t.noise.date || t.shiftDate || todayA()).slice(0, 10); if (t.noise.slmId) out[d + "|" + t.noise.slmId] = [d, t.noise.slmId]; });
+    return Object.values(out);
+  }
+  function noiseSteps(ev) {
+    const slm = ev.noiseMode === "slm", ms = meters(ev), pairs = calPairs(ev);
+    const live = slmReadings(ev.id).filter(t => t.status !== "not_used" && !slmEmpty(t)), bad = live.filter(t => !slmDone(t));
+    const hav = havLive(ev), hbad = hav.filter(h => havNeed(h).length);
+    const preMiss = pairs.filter(([d, id]) => !calOk(mcal(ev, d, id).pre)), postMiss = pairs.filter(([d, id]) => !calOk(mcal(ev, d, id).post));
+    const pre1 = pairs.length ? !preMiss.length : preToday(ev);
+    const steps = [];
+    if (slm) steps.push({ n: 1, key: "pre", label: "Start-of-day SLM pre-calibration", ok: pre1 && ms.length > 0, detail: !ms.length ? "Add the sound level meter" : pre1 ? "Done" : preMiss.length ? "Missing for " + preMiss.map(([d]) => d).join(", ") : "Do today's pre-cal check", jump: "#nzSlm" });
+    steps.push({ n: slm ? 2 : 1, key: "hpd", label: "Onsite hearing protection (HPD) audit", ok: hpdDone(ev), detail: hpdDone(ev) ? ((g.ENVSS_HPD && g.ENVSS_HPD.summary(ev).text) || "Done") : "Photograph each HPD onsite, or None onsite with a reason", jump: "#hpdCard" });
+    if (slm) {
+      steps.push({ n: 3, key: "meas", label: "SLM & HAVIB measurements", ok: (live.length + hav.length) > 0 && !bad.length && !hbad.length,
+        detail: !(live.length + hav.length) ? "No measurements yet" : [bad.length ? bad.length + " SLM reading" + (bad.length === 1 ? "" : "s") + " not finished (" + bad.slice(0, 6).map(t => "N" + String(t.sampleNo || "").padStart(2, "0")).join(", ") + (bad.length > 6 ? " …" : "") + ")" : "", hbad.length ? hbad.length + " vibration measurement" + (hbad.length === 1 ? "" : "s") + " not finished (" + hbad.map(havNo).join(", ") + ")" : ""].filter(Boolean).join(" · ") || live.length + " SLM, " + hav.length + " HAVIB done",
+        jump: bad.length ? "[data-slm-open=\"" + bad[0].id + "\"]" : hbad.length ? "#nzHav" : "#nzSlm", openTrain: bad.length ? bad[0].id : "" });
+      const post = pairs.length ? !postMiss.length : false;
+      steps.push({ n: 4, key: "post", label: "End-of-day SLM post-calibration & Mark event complete", ok: post && !!ev.uploadReady, detail: (post ? "Post-cal done" : pairs.length ? "End-of-day check missing for " + postMiss.map(([d]) => d).join(", ") : "Needs readings first") + (ev.uploadReady ? " · event complete" : " · then Mark event complete"), postOk: post, jump: "#nzSlm" });
+    }
+    return steps;
+  }
+  function noiseBlockers(ev) { return noiseSteps(ev).filter(s => s.key === "post" ? !s.postOk : !s.ok); }
+  function stepsHtml(ev) {
+    const st = noiseSteps(ev);
+    return `<div class="card nz-card nz-steps" id="nzSteps"><h3 class="brand-type nz-h">Noise event steps</h3><ol class="nz-steplist">${st.map(s => `<li class="${s.ok ? "ok" : "todo"}" data-step="${s.key}"><span class="nz-stepic">${s.ok ? "✓" : s.n}</span><span class="grow"><b>${esc2(s.label)}</b><br><span class="help">${esc2(s.detail)}</span></span>${s.ok ? "" : `<button type="button" class="btn ghost" data-nz-jump="${esc2(s.jump)}" data-nz-jumptrain="${esc2(s.openTrain || "")}">Go</button>`}</li>`).join("")}</ol></div>`;
+  }
+  function stepsPaint(ev) {
+    if (!isNoiseEvent(ev)) return;
+    const old = document.getElementById("nzSteps"), html = stepsHtml(ev);
+    if (old) { if (old.outerHTML !== html) old.outerHTML = html; return; }
+    const a = document.getElementById("nzSlm") || document.getElementById("nzMode") || document.getElementById("nzModeLine");
+    if (a) a.insertAdjacentHTML("beforebegin", html); else insertEventCard(html);
+  }
+  function jumpTo(sel, trainId) {
+    if (trainId) { g.openTrain(trainId); return; }
+    let el = null; try { el = document.querySelector(sel); } catch (e) {}
+    if (!el) return; el.scrollIntoView({ block: "center" }); el.classList.add("nz-flash"); setTimeout(() => el.classList.remove("nz-flash"), 1600);
+  }
+  function blockModal(ev, list) {
+    const o = document.getElementById("nzBlockModal"); if (o) o.remove();
+    const d = document.createElement("div"); d.className = "nz-modal"; d.id = "nzBlockModal";
+    d.innerHTML = `<div class="nz-dialog"><p class="nz-q">${esc2(ev.code || "This event")} cannot be marked complete yet</p><ul class="nz-blist">${list.map(s => `<li data-block="${s.key}"><b>${esc2(s.label)}</b>: ${esc2(s.detail)} <button type="button" class="btn ghost" data-nz-jump="${esc2(s.jump)}" data-nz-jumptrain="${esc2(s.openTrain || "")}">Go</button></li>`).join("")}</ul><div class="row nz-btnrow"><button type="button" class="btn" data-nz-blockclose>Close</button></div></div>`;
+    document.body.appendChild(d);
+  }
   function slmEventPaint0(ev) {
     const old = document.getElementById("nzSlm") || document.getElementById("nzMode");
     const mode = ev.noiseMode || "";
@@ -1682,10 +1788,13 @@
   }
 
   /* ---- new reading (Add SLM measurement / Save & next) ---- */
-  function slmNew(ev, prev) {
+  function slmNew(ev, prev, opts) {
     const c = C(), db = c.db();
     const ms = meters(ev); if (!ms.length) { alert("Add the sound level meter first."); return null; }
     const day = todayA();
+    opts = opts || {};
+    if (!preToday(ev)) { alert("Step 1 first: do today's SLM pre-calibration check. New readings are locked until it is done."); return null; }
+    { const open = slmOpenIncomplete(ev, prev); if (open) { alert("Reading " + (open.sampleNo || "") + " is not finished (still needed: " + slmReqMissing(open).map(x => x.label).join(", ") + ").\n\nFinish it, or void it with a reason, before adding another reading."); return null; } }
     let mid = (prev && prev.noise.slmId) || lastMeter(ev.id);
     if (!meterById(ev, mid)) mid = (ms.find(m => calOk(mcal(ev, day, m.id).pre)) || ms[0]).id;
     const m = meterById(ev, mid), cal = mcal(ev, day, mid).pre || {};
@@ -1712,9 +1821,43 @@
       db.trains.push(t);
       evNote(ev, "Noise Measurement " + no + " added", "SLM reading" + (scope ? " · " + (scope === "task" ? "Task" : "Area") : "") + " · " + meterText(m), "sample");
     }
+    t.noise.req = 1;   /* v48.23.14 lockdown: hard required fields on this reading */
+    if (opts.same && opts.from) {
+      const f = opts.from.noise || {};
+      ["source", "equipName", "equipMake", "equipSerial", "equipTask"].forEach(k => { t.noise[k] = str(f[k]); });
+      t.noise.scope = f.scope || t.noise.scope || "";
+      t.noise.equipState = ""; t.noise.measPosition = "";
+      const ps = opts.reuse ? taskPhotos(f) : [];
+      t.noise.taskPhotos = ps.slice(); t.noise.taskPhoto = ps[0] || "";
+      if (ps.length) { t.photoRefs = Object.assign({}, t.photoRefs); ps.forEach(r => { const pid = String(r).replace(/^envss-photo:/, ""); const m = (opts.from.photoRefs || {})[pid]; if (m) t.photoRefs[pid] = Object.assign({}, m, { reusedFrom: opts.from.id }); }); }
+      t.noise.sameAs = opts.from.id;
+      note(t, "Same equipment / task / area", "as reading " + (opts.from.sampleNo || "") + " · " + (ps.length ? "reused " + ps.length + " photo" + (ps.length === 1 ? "" : "s") : "new photos") + " · operational state, position and meter values cleared");
+    }
     setLastMeter(ev.id, mid);
     c.saveQuiet();
     return t;
+  }
+  /* "+ Same equipment / task / area": reuse the last reading's photos, or start with new ones (John, 12 Dec 2026 t1222u) */
+  function samePhotoChoice(from) {
+    const ps = taskPhotos(from.noise || {});
+    if (!ps.length) return Promise.resolve("new");
+    return new Promise(res => {
+      const d = document.createElement("div"); d.className = "nz-modal"; d.id = "nzSameModal";
+      d.innerHTML = `<div class="nz-dialog"><p class="nz-q">Same equipment / task / area as reading ${esc2(from.sampleNo || "")}</p>
+        <p class="help">${esc2([from.noise.source, from.noise.equipName, from.noise.equipTask].filter(x => str(x).trim()).join(" · "))}. Operational state, measurement position and the meter values start blank.</p>
+        <p class="help">Photos of the equipment / task:</p>
+        <div class="nz-btnrow row" style="flex-wrap:wrap"><button type="button" class="btn green" id="nzSameReuse">Reuse last photos (${ps.length})</button><button type="button" class="btn mid" id="nzSameNew">Add new photos</button><button type="button" class="btn ghost" id="nzSameCancel">Cancel</button></div>
+        <p class="help">Reuse keeps the same photo files (nothing copied) and you can still add more.</p></div>`;
+      document.body.appendChild(d);
+      d.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; d.remove(); res(b.id === "nzSameReuse" ? "reuse" : b.id === "nzSameNew" ? "new" : null); });
+    });
+  }
+  async function slmSame(ev, from, cur) {
+    const pick = await samePhotoChoice(from); if (!pick) return;
+    if (cur) { slmLeave(cur, "next"); C().saveQuiet(); }
+    const t = slmNew(ev, cur || null, { same: true, from, reuse: pick === "reuse" }); if (!t) return;
+    g.openTrain(t.id);
+    setTimeout(() => { const e = document.getElementById("nzS-equipState"); if (e) { e.scrollIntoView({ block: "center" }); try { e.focus(); } catch (x) {} } }, 60);
   }
   /* leaving a reading: an untouched one is marked not used (record kept, off the COC, not counted); a complete one is saved */
   function slmLeave(t, how) {
@@ -1756,7 +1899,8 @@
       <div id="nzS-checks">${slmChecksHtml(t)}</div>
       <label class="check-row nz-camopt"><input type="checkbox" data-slm-camopt ${camAfterNext() ? "checked" : ""}> Open the camera after Save &amp; next</label>
       <div id="nzS-need">${slmNeedHtml(t)}</div>
-      <div class="nz-sbar"><button type="button" class="btn ghost" data-slm-done>Done</button><button type="button" class="btn green nz-big${slmBlockers(t).length && t.status !== "not_used" ? " nz-blocked" : ""}" data-slm-next>Save &amp; next</button></div>`;
+      <div id="nzS-req">${slmReqHtml(t)}</div>
+      <div class="nz-sbar"><button type="button" class="btn ghost" data-slm-done>Done</button><button type="button" class="btn green nz-big${slmBlockers(t).length && t.status !== "not_used" ? " nz-blocked" : ""}" data-slm-next>Save &amp; next</button><button type="button" class="btn mid nz-same" data-slm-same>+ Same equipment / task / area</button></div>`;
     return h + slmFootHtml(t, audit) + "</div>";
   }
   /* v48.23.14 (John, 11 Dec 2026, after Austal 0019404-HHMP-003): the equipment / tool and task behind each reading, and a
@@ -1766,12 +1910,56 @@
   function slmEquipHtml(t) {
     const n = t.noise;
     return `<div class="nz-prompt nz-equip" id="nzS-equip"><strong>Equipment / tool and task</strong>
-      <div class="nz-grid2"><div><label>Equipment / tool name</label><input id="nzS-equipName" data-slm="equipName" autocomplete="off" value="${esc2(n.equipName || "")}" placeholder="e.g. Air powered grinder"></div>
-      <div><label>Make / model (optional)</label><input id="nzS-equipMake" data-slm="equipMake" autocomplete="off" value="${esc2(n.equipMake || "")}" placeholder="e.g. Makita GA9020"></div></div>
-      <label>Task / activity</label><input id="nzS-equipTask" data-slm="equipTask" autocomplete="off" value="${esc2(n.equipTask || "")}" placeholder="e.g. Grinding weld on deck plate">
+      <div class="row nz-plate" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="btn ghost">📷 Scan nameplate<input type="file" accept="image/*" capture="environment" data-slm-take="plate" hidden></label><span class="help" id="nzS-platest">${esc2(plateMsg(t))}</span></div>
+      <div class="nz-grid2"><div><label>Equipment / tool name${rq(t, "equipName")}</label><input id="nzS-equipName" data-slm="equipName" autocomplete="off" value="${esc2(n.equipName || "")}" placeholder="e.g. Air powered grinder"></div>
+      <div><label>Make / model</label><input id="nzS-equipMake" data-slm="equipMake" autocomplete="off" value="${esc2(n.equipMake || "")}" placeholder="e.g. Makita GA9020"></div>
+      <div><label>Equipment serial</label><input id="nzS-equipSerial" data-slm="equipSerial" autocomplete="off" value="${esc2(n.equipSerial || "")}" placeholder="from the nameplate"></div>
+      <div><label>Task / activity${rq(t, "equipTask")}</label><input id="nzS-equipTask" data-slm="equipTask" autocomplete="off" value="${esc2(n.equipTask || "")}" placeholder="e.g. Grinding weld on deck plate"></div></div>
+      <label>Operational state${rq(t, "equipState")}</label><input id="nzS-equipState" data-slm="equipState" autocomplete="off" value="${esc2(n.equipState || "")}" placeholder="e.g. Running / full load">
+      <div class="filters nz-chips">${STATE_CHIPS.map(v => `<button type="button" class="chip ${n.equipState === v ? "on" : ""}" data-slm-chip="equipState" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")}</div>
+      <label>Measurement position${rq(t, "measPosition")}</label><input id="nzS-measPosition" data-slm="measPosition" autocomplete="off" value="${esc2(n.measPosition || "")}" placeholder="e.g. Operator ear, 1 m from the tool">
+      <div class="filters nz-chips">${POS_CHIPS.map(v => `<button type="button" class="chip ${n.measPosition === v ? "on" : ""}" data-slm-chip="measPosition" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")}</div>
       <div id="nzS-taskphoto">${slmPhotoHtml(t, "task")}</div></div>`;
   }
   const slmMissing = t => S_MAIN.filter(k => num(sv(t, k)) == null);
+  const rq = (t, k) => reqd(t) && !str((t.noise || {})[k]).trim() ? ' <span class="nz-req">required</span>' : "";
+  function slmReqHtml(t) {
+    if (slmUi.reqShow !== t.id || t.status === "not_used" || !reqd(t)) return "";
+    const miss = slmReqMissing(t); if (!miss.length) return "";
+    return `<div class="nz-need nz-reqlist" id="nzS-reqlist"><strong>Required before this reading can be saved or another added:</strong><ul>${miss.map(m => `<li data-req="${m.k}">${esc2(m.label)}</li>`).join("")}</ul>${ocrOf(t, "screen").state === "reading" ? '<p class="help">The meter photo is still being read: wait a moment, or type the values.</p>' : ""}<p class="help">Aborted reading? Tap <em>Void reading</em> below and give a reason.</p></div>`;
+  }
+  function slmPaintReq(t) { const b = document.getElementById("nzS-req"); if (b) { const h = slmReqHtml(t); if (b.innerHTML !== h) b.innerHTML = h; } }
+  function slmReqGate(t) {   /* hard gate (readings with t.noise.req): true = may go on */
+    if (t.status === "not_used" || !reqd(t)) return true;
+    const miss = slmReqMissing(t); if (!miss.length) return true;
+    slmUi.reqShow = t.id; slmPaintReq(t);
+    const el = document.querySelector(miss[0].sel);
+    if (el) { try { el.scrollIntoView({ block: "center" }); } catch (e) {} const f = el.matches("input,select,textarea") ? el : el.querySelector("input:not([type=file]),select,button"); try { f && f.focus(); } catch (e) {} el.classList.add("nz-flash"); setTimeout(() => el.classList.remove("nz-flash"), 1600); }
+    note(t, "Save blocked: required fields missing", miss.map(x => x.label).join(", "));
+    return false;
+  }
+  function slmPaintTask(t) { if (curTrain() !== t) return; const b = document.getElementById("nzS-taskphoto"); if (b) b.innerHTML = slmPhotoHtml(t, "task"); try { C().photos && C().photos.hydrate && C().photos.hydrate(); } catch (e) {} }
+  const plateMsg = t => { const o = ocrOf(t, "plate"); return o.state === "reading" ? "Reading the nameplate…" : o.state === "done" ? "Read from the nameplate: " + o.got + ". Check against the plate." : o.state === "none" ? "Nothing read from the nameplate: type the details." : o.state === "failed" ? "Nameplate could not be read (" + (o.error || "") + "): type the details." : "Fills make / model and serial from a photo of the plate."; };
+  async function plateText(file) {
+    let txt = "";
+    try { const v = await visionText(file); if (v && v.text) txt = v.text; } catch (e) {}
+    if (parsePlate(txt).any) return txt;
+    const F = g.envssFit;
+    if (F && F.deviceReadPasses) { const pre = await smoothDownscale(file, 1600); const res = await F.deviceReadPasses(pre, [{ edge: 1400, psm: "6" }, { edge: 1000, psm: "11" }], arr => parsePlate(arr.map(a => linesFromWords(a.words) || a.text).join("\n")).serial !== ""); return txt + "\n" + res.map(r => linesFromWords(r.words) || r.text).join("\n"); }
+    const T = await loadTess(); const r = await T.recognize(await smoothDownscale(file, 1400), "eng"); return txt + "\n" + str(r && r.data && r.data.text);
+  }
+  async function plateRead(t, file) {
+    setOcr(t, "plate", { state: "reading" }); const st0 = document.getElementById("nzS-platest"); if (st0 && curTrain() === t) st0.textContent = plateMsg(t);
+    try {
+      const p = parsePlate(await (g.ENVSS_PLATE_TEXT ? g.ENVSS_PLATE_TEXT(file) : plateText(file))), n = t.noise, got = [];
+      const fill = (k, v, lbl) => { if (!v) return; if (str(n[k]).trim() && n.src && n.src[k] === "manual") return; const was = str(n[k]); n[k] = v; n.src = n.src || {}; n.src[k] = "plate"; got.push(lbl + " " + v); note(t, "Read from nameplate", lbl + " " + v, "noise." + k, was, v); };
+      fill("equipMake", [p.make, p.model].filter(Boolean).join(" "), "make / model"); fill("equipSerial", p.serial, "serial");
+      if (!str(n.equipName).trim() && p.make) fill("equipName", p.make + (p.model ? " " + p.model : ""), "equipment");
+      setOcr(t, "plate", { state: got.length ? "done" : "none", got: got.join(", ") });
+    } catch (e) { setOcr(t, "plate", { state: "failed", error: String(e && e.message || e) }); }
+    C().saveQuiet();
+    if (curTrain() === t) { slmFillInputs(t); const st = document.getElementById("nzS-platest"); if (st) st.textContent = plateMsg(t); }
+  }
   /* v48.23.14: Save & next / Done no longer go through quietly with blank LAeq / LCeq / LCpeak (Ben tapped through 80 of them) */
   function slmBlankOk(t, how) {
     if (t.status === "not_used") return true;
@@ -1821,8 +2009,10 @@
   function slmPhotoHtml(t, which) {
     const n = t.noise, ref = which === "spectrum" ? n.spectrumPhoto : which === "task" ? n.taskPhoto : n.photo, ph = C().photos;
     const label = which === "spectrum" ? "Photo of the Spectrum Table" : which === "task" ? "📷 Equipment / task photo" : "📷 Photo of the meter screen";
-    if (which === "task") return ref ? `<div class="nz-photo nz-thumb" data-nz-photo="task" style="max-width:220px">${ph && ph.imgTag ? ph.imgTag(ref, label) : ""}</div><label class="btn ghost">Retake equipment / task photo<input type="file" accept="image/*" capture="environment" data-slm-take="task" hidden></label>`
-      : `<label class="btn mid nz-take">${label}<input type="file" accept="image/*" capture="environment" data-slm-take="task" hidden></label><p class="help">Separate from the meter screen photo: the tool, the task and where it is.</p>`;
+    if (which === "task") { const ps = taskPhotos(n), pidOf = r => String(r).replace(/^envss-photo:/, "");
+      return ps.length ? `<div class="nz-gallery" id="nzS-gallery">${ps.map((r, i) => `<figure class="nz-gfig" data-nz-photo="task">${ph && ph.imgTag ? ph.imgTag(r, label + " " + (i + 1)) : ""}<figcaption>${i + 1}${((t.photoRefs || {})[pidOf(r)] || {}).reusedFrom ? " · reused" : ""}<button type="button" class="nz-gdel" data-slm-tdel="${i}" aria-label="Remove photo ${i + 1}">✕</button></figcaption></figure>`).join("")}</div>
+        <label class="btn ghost">+ Add photo<input type="file" accept="image/*" capture="environment" data-slm-take="task" hidden></label>`
+      : `<label class="btn mid nz-take">${label}<input type="file" accept="image/*" capture="environment" data-slm-take="task" hidden></label><p class="help">Separate from the meter screen photo: the tool, the task and where it is. You can add several.</p>`; }
     const os = ocrOf(t, which);
     const st = os.state === "reading" ? `<p class="help nz-ocrst">Reading the photo… you can carry on (Save &amp; next does not wait).</p>`
       : os.state === "failed" ? `<p class="nz-warn nz-ocrst">${os.error === "offline" ? "No signal: the photo is saved. Type the values, or tap Read again when online." : "The photo could not be read (" + esc2(os.error) + "). Type the values."}</p>`
@@ -1845,7 +2035,8 @@
   function slmPaintChecks(t) {
     const b = document.getElementById("nzS-checks"); if (b) b.innerHTML = slmChecksHtml(t);
     const nd = document.getElementById("nzS-need"); if (nd) { const h = slmNeedHtml(t); if (nd.innerHTML !== h) nd.innerHTML = h; }
-    const nx = document.querySelector("#nzS [data-slm-next]"); if (nx) nx.classList.toggle("nz-blocked", !!(slmBlockers(t).length && t.status !== "not_used"));
+    const nx = document.querySelector("#nzS [data-slm-next]"); if (nx) nx.classList.toggle("nz-blocked", !!((slmBlockers(t).length || (reqd(t) && slmReqMissing(t).length)) && t.status !== "not_used"));
+    slmPaintReq(t);
   }
   function slmPaintPhoto(t) {
     if (curTrain() !== t) return;
@@ -1913,8 +2104,10 @@
   function slmClick(e) {
     const mb = e.target.closest && e.target.closest("[data-slm-missopen],[data-slm-missclose]");
     if (mb) { if (mb.dataset.slmMissopen) { const id = mb.dataset.slmMissopen; delete (slmUi.missed || {})[id]; slmMissBanner(); g.openTrain(id); } else { slmUi.missed = {}; slmMissBanner(); } return true; }
+    const jb = e.target.closest && e.target.closest("[data-nz-jump],[data-nz-blockclose]");
+    if (jb) { const m = document.getElementById("nzBlockModal"); if (m) m.remove(); if (jb.dataset.nzJump != null) jumpTo(jb.dataset.nzJump, jb.dataset.nzJumptrain); return true; }
     if (havClick(e)) return true;
-    const b = e.target.closest && e.target.closest("[data-slm-mode],[data-slm-mode-change],[data-slm-meter-save],[data-slm-formcancel],[data-slm-medit],[data-slm-addmeter],[data-slm-cal],[data-slm-ref],[data-slm-calsave],[data-slm-calcancel],[data-slm-new],[data-slm-open],[data-slm-all],[data-slm-other],[data-slm-scope],[data-slm-next],[data-slm-done],[data-slm-back],[data-slm-reread],[data-slm-camopt],[data-slm-spec],[data-slm-specok],[data-slm-void],[data-slm-unvoid]");
+    const b = e.target.closest && e.target.closest("[data-slm-mode],[data-slm-mode-change],[data-slm-meter-save],[data-slm-formcancel],[data-slm-medit],[data-slm-addmeter],[data-slm-cal],[data-slm-ref],[data-slm-calsave],[data-slm-calcancel],[data-slm-new],[data-slm-open],[data-slm-all],[data-slm-other],[data-slm-scope],[data-slm-next],[data-slm-done],[data-slm-back],[data-slm-reread],[data-slm-camopt],[data-slm-spec],[data-slm-specok],[data-slm-void],[data-slm-unvoid],[data-slm-jumpcal],[data-slm-gateopen],[data-slm-same],[data-slm-same-ev],[data-slm-chip],[data-slm-tdel]");
     if (!b) return false;
     const c = C(), v = c.view();
     if (b.hasAttribute("data-slm-camopt")) { lsSet("envss-slm-camera-next", !!b.checked); return true; }
@@ -1972,6 +2165,9 @@
         c.saveQuiet(); slmRepaintEvent(); return true;
       }
       if (b.hasAttribute("data-slm-new")) { const t = slmNew(ev, null); if (t) { g.openTrain(t.id); } return true; }
+      if (b.hasAttribute("data-slm-jumpcal")) { const x = document.querySelector('#nzSlm [data-slm-cal][data-which="pre"]'); if (x) { x.scrollIntoView({ block: "center" }); x.click(); } return true; }
+      if (b.dataset.slmGateopen) { g.openTrain(b.dataset.slmGateopen); return true; }
+      if (b.hasAttribute("data-slm-same-ev")) { const from = slmLastLive(ev); if (from) slmSame(ev, from, null); return true; }
       if (b.dataset.slmOpen) { g.openTrain(b.dataset.slmOpen); return true; }
       if (b.hasAttribute("data-slm-all")) { slmUi.all = true; slmRepaintEvent(); return true; }
       if (b.hasAttribute("data-slm-other")) { g.openPickType(ev.id); return true; }
@@ -1988,18 +2184,40 @@
     if (b.hasAttribute("data-slm-unvoid")) { t.status = "prepped"; t.notUsedReason = ""; t.voided = false; t.voidReason = ""; delete n.autoVoid; slmDerive(t); note(t, "Reading used again", "", "status", "not_used", t.status); c.saveQuiet(); c.render(); return true; }
     if (b.hasAttribute("data-slm-spec")) { slmUi.specOpen = t.id; slmPaintFollow(t); return true; }
     if (b.dataset.slmReread) { photoBlob(b.dataset.slmReread).then(bl => { if (!bl) { alert("The photo is not on this device yet."); return; } slmRead(t, b.dataset.slmReread, new File([bl], "noise-" + b.dataset.slmReread + ".jpg", { type: "image/jpeg" })); }); return true; }
-    if (b.hasAttribute("data-slm-back")) { slmLeave(t, "back"); c.saveQuiet(); g.openEvent(t.eventId); return true; }
+    if (b.hasAttribute("data-slm-back")) {
+      if (reqd(t) && t.status !== "not_used" && !slmEmpty(t) && slmReqMissing(t).length) {
+        if (!confirm("Reading " + (t.sampleNo || "") + " is not finished. Still needed: " + slmReqMissing(t).map(x => x.label).join(", ") + ".\n\nOK = void this reading with a reason (kept in the list and the audit log).\nCancel = stay and finish it.")) { slmReqGate(t); return true; }
+        const why = prompt("Reason for voiding reading " + (t.sampleNo || "") + "?", ""); if (why == null || !why.trim()) { alert("A reason is needed to void a reading."); return true; }
+        slmVoid(t, why);
+      }
+      slmLeave(t, "back"); c.saveQuiet(); g.openEvent(t.eventId); return true; }
     if (b.hasAttribute("data-slm-specok")) {
       const u = Object.keys(n.octUnsure || {}); if (!u.length) return true;
       note(t, "Flagged spectrum bands checked against the screen", u.map(x => bandLabel(x) + " " + str(n.octave[x])).join(", "));
       n.octUnsure = {}; C().saveQuiet(); slmPaintFollow(t); slmPaintChecks(t); return true;
     }
-    if (b.hasAttribute("data-slm-done")) { if (!slmEmpty(t) && slmBlocked(t)) return true; if (!slmEmpty(t) && !slmBlankOk(t, "done")) return true; slmLeave(t, "done"); c.saveQuiet(); g.openEvent(t.eventId); return true; }
+    if (b.dataset.slmChip) { const k = b.dataset.slmChip, i = document.getElementById("nzS-" + k); if (i) { i.value = b.dataset.v; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); } b.parentNode.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); return true; }
+    if (b.hasAttribute("data-slm-tdel")) {
+      const i = +b.dataset.slmTdel, ps = taskPhotos(n); if (!ps[i] || !confirm("Remove equipment / task photo " + (i + 1) + " from this reading?")) return true;
+      const gone = ps.splice(i, 1)[0]; n.taskPhotos = ps; n.taskPhoto = ps[0] || "";
+      const pid = String(gone).replace(/^envss-photo:/, ""), shared = C().db().trains.some(x => x !== t && x.noise && taskPhotos(x.noise).includes(gone));
+      if (!shared && !((t.photoRefs || {})[pid] || {}).reusedFrom && c.photos && c.photos.discard) c.photos.discard(pid);
+      note(t, "Equipment / task photo removed", "photo " + (i + 1) + (shared ? " (still on another reading)" : "")); c.saveQuiet(); slmPaintTask(t); slmPaintChecks(t); return true;
+    }
+    if (b.hasAttribute("data-slm-same")) {
+      if (slmEmpty(t)) { alert("Nothing entered on this reading yet."); return true; }
+      if (slmBlocked(t)) return true;
+      if (!slmReqGate(t)) return true;
+      if (!reqd(t) && !slmBlankOk(t, "next")) return true;
+      slmSame(ev, t, t); return true;
+    }
+    if (b.hasAttribute("data-slm-done")) { if (!slmEmpty(t) && slmBlocked(t)) return true; if (!slmEmpty(t) && !slmReqGate(t)) return true; if (!slmEmpty(t) && !reqd(t) && !slmBlankOk(t, "done")) return true; slmLeave(t, "done"); c.saveQuiet(); g.openEvent(t.eventId); return true; }
     if (b.hasAttribute("data-slm-next")) {
       const reading = ocrOf(t, "screen").state === "reading";
       if (slmEmpty(t)) { alert("Nothing entered on this reading yet."); return true; }
       if (slmBlocked(t)) return true;
-      if (!slmBlankOk(t, "next")) return true;   /* v48.23.14: replaces the LAeq-only confirm; lists every blank main value */
+      if (!slmReqGate(t)) return true;   /* v48.23.14 lockdown: hard required fields */
+      if (!reqd(t) && !slmBlankOk(t, "next")) return true;   /* v48.23.14: replaces the LAeq-only confirm; lists every blank main value */
       void reading;
       slmLeave(t, "next");
       const nx = slmNew(ev, t); if (!nx) return true;
@@ -2037,7 +2255,7 @@
 
   function installV20() {
     const c = C();
-    if (typeof g.pickTypeHtml === "function") { const _p = g.pickTypeHtml; g.pickTypeHtml = function () { return isNoiseEvent(curEvent()) ? pickHtml20() : _p.apply(this, arguments); }; }
+    if (typeof g.pickTypeHtml === "function") { const _p = g.pickTypeHtml; g.pickTypeHtml = function () { if (g.__nzFullPick) { g.__nzFullPick = false; return _p.apply(this, arguments); } return isNoiseEvent(curEvent()) ? pickHtml20() : _p.apply(this, arguments); }; }
     if (typeof g.kindLabel === "function") { const _k = g.kindLabel; g.kindLabel = function (t) { try { if (t && (t.trainKind || "").startsWith("noise")) { const nm = nzKindName(t); if (nm) return nm; } } catch (e) {} return _k.apply(this, arguments); }; }
     if (typeof g.trainKindOptions === "function") {
       const _o = g.trainKindOptions;
@@ -2105,6 +2323,13 @@
         return r;
       };
     }
+    if (typeof g.markEventUpload === "function") {   /* v48.23.14 lockdown: noise events need the steps done before Mark event complete */
+      const _mk = g.markEventUpload;
+      g.markEventUpload = function (id) {
+        try { const ev = C().eventById(id); if (ev && isNoiseEvent(ev) && !ev.uploadReady) { const b = noiseBlockers(ev); if (b.length) { evNote(ev, "Mark event complete blocked", b.map(x => x.label + ": " + x.detail).join(" · ")); C().saveQuiet(); blockModal(ev, b); return; } } } catch (e) { console.warn("noise.js complete gate", e); }
+        return _mk.apply(this, arguments);
+      };
+    }
     installV20();
     installSlm23();
     if (typeof g.render === "function") {
@@ -2152,7 +2377,10 @@
       + ".nz-take.nz-big{display:flex;align-items:center;justify-content:center;margin:10px 0}.nz-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 8px}.nz-smore,.nz-spec,.nz-saudit{margin-top:12px}.nz-smore summary,.nz-spec summary,.nz-saudit summary{cursor:pointer;font-weight:700}"
       + ".nz-sbar{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px 0;background:var(--bg,#fff);z-index:5;margin-top:8px}.nz-camopt{margin-top:10px;font-size:13px}"
       + "@media (min-width:900px){.nz-slm{max-width:860px}.nz-slm .nz-sfields{grid-template-columns:repeat(3,1fr)}.nz-grid4{grid-template-columns:repeat(6,minmax(0,1fr))}}"
-      + "body.nz-slm-page .fab{display:none}";
+      + "body.nz-slm-page .fab{display:none}"
+      + ".nz-sbar .nz-same{grid-column:1 / -1;min-height:46px;font-weight:700}.nz-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.nz-chips .chip{min-height:40px}"
+      + ".nz-gallery{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.nz-gfig{margin:0;width:110px}.nz-gfig img{width:110px!important;height:110px;object-fit:cover;max-width:110px!important}.nz-gfig figcaption{display:flex;justify-content:space-between;align-items:center;font-size:12px}.nz-gdel{min-width:32px;min-height:32px;border-radius:8px;border:1px solid rgba(127,127,127,.5);background:transparent;color:inherit}"
+      + ".nz-reqlist ul{margin:6px 0 6px 18px;padding:0}.nz-reqlist li{font-weight:700;color:#C62828}.nz-steplist{list-style:none;margin:0;padding:0}.nz-steplist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.2)}.nz-stepic{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;font-weight:700;background:#FFB020;color:#222}.nz-steplist li.ok .nz-stepic{background:#1E8E3E;color:#fff}.nz-blist{margin:6px 0 6px 18px;padding:0}.nz-blist li{margin:6px 0}";
     document.head.appendChild(st);
     try { g.render(); } catch (e) {}
   }
@@ -2162,5 +2390,6 @@
     flags, parseScreen, calState, calEntryOk, duplicates, extraItems, device,
     addMeasurement, isNoiseEvent, nextEnvssNo, usedValues, optionOf,
     havib: { list: havList, summary: havSummary, no: havNo, newMeasurement: havNew, done: havDone, need: havNeed },
+    lockdown: { reqMissing: slmReqMissing, done: slmDone, steps: noiseSteps, blockers: noiseBlockers, parsePlate, taskPhotos, openIncomplete: slmOpenIncomplete, hasData: t => isSlm23(t) ? !slmEmpty(t) : !!(t && (t.startAt || t.endAt)) },
     slm: { lcdBox, lcdCrops, fixRecordId, ocrState: (id, w) => (slmOcr.get(id) || {})[w] || null, isSlm23, parseSlmScreen, parseSlmSpectrum, linesFromWords, mergeScreen, slmFlags, slmReadFile, bandBoxes, cropPlan, cropValue, mergeSpectrum, slmNew, slmAdd, slmComplete, meters, mcal, SLM_BANDS, fillScreen, fillSpectrum } };
 })(window);

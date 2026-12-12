@@ -1,6 +1,6 @@
 {
- "when": "2026-12-11T10:34:22.782Z",
- "passed": 56,
+ "when": "2026-12-12T04:00:50.523Z",
+ "passed": 134,
  "failed": 0,
  "results": [
   {
@@ -69,15 +69,119 @@
   },
   {
    "ok": true,
-   "name": "chromebook: Save & next with LAeq / LCpeak / LCeq blank: a warning names them and Cancel stays on the reading"
+   "name": "chromebook: new readings carry the lockdown flag; new fields: equipment serial, operational state + chips, measurement position + chips, Scan nameplate"
   },
   {
    "ok": true,
-   "name": "chromebook: with LAeq typed, the warning still lists LCpeak and LCeq"
+   "name": "chromebook: Save & next blocked: red list names every missing required field, focus on the first, no confirm to click through"
   },
   {
    "ok": true,
-   "name": "chromebook: with all three values in, Save & next goes straight on (no warning)"
+   "name": "chromebook: Done is blocked the same way"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: chips fill operational state / position; the red list shrinks live to what is still missing (meter photo)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: still blocked with only the meter photo missing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: multiple equipment / task photos: list t.noise.taskPhotos (2), gallery with a delete button each, taskPhoto = first"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Scan nameplate: make / model and serial filled (editable), equipment name kept, nameplate photo added to the task photos"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: nameplate parser: Atlas Copco Type / S/N, Milwaukee Cat. No. / SER. NO."
+  },
+  {
+   "ok": true,
+   "name": "chromebook: a task photo can be removed one at a time (audited)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Same equipment / task / area asks: Reuse last photos (2) or Add new photos"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Reuse: new reading has source / equipment / make / serial / task / scope copied, state + position + meter values + meter photo cleared, the 2 photo references reused, + Add photo still there"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: leaving an unfinished reading by ← asks: void with a reason, or stay (Cancel stays)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: event card: an unfinished new reading locks + Add SLM measurement / + Same (notice with Open reading)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: event card + Same with Add new photos: equipment copied, task photo list starts empty"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: older reading (no lockdown flag) keeps the old confirm for blank LCpeak / LCeq and is never hard-blocked"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: noise event shows the 4-step checklist (pre-cal done; HPD, measurements, post-cal to do) above the SLM card"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Hearing protection onsite card says Required (step 2) on noise events"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Mark event complete blocked with a checklist (HPD, unfinished measurements, post-cal) and jump buttons; event not completed; audited"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: None onsite asks for a reason; HPD audit done with it; an older None onsite with no reason is not done"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Step 1 gate: no pre-cal today = + Add SLM locked, notice with Go to the pre-cal check, and slmNew refuses"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Go to the pre-cal check opens the pre-calibration form"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Podio mapping: Vent Survey / Occ Noise apps take their own code (VENT / NSEOC-ACA, never HHMP); NSEOC*, HAVIB -> noise, VENT -> vent, RFT -> fit, AFM -> fibre, HHMP / HYG / DMIRS-SRS / ACA -> hygiene"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: HYG item NSEOC-ACA -> 0019999-NSEOC-ACA-001 Noise event (type stays hygiene); HAVIB -> 0019999-HAVIB-001 'Noise / vibration event'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: starting another noise event while an unused planned one is on the same date is blocked with 'Open existing planned event'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Open existing planned event opens it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Event Audit card on the project: HHMP title on a Vent survey, unused PLANNED duplicate, readings with data still PREPPED"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Edit event: title shown read-only; staff see 'Only the office / an admin can change'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: override with no reason is refused"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"
   },
   {
    "ok": true,
@@ -141,15 +245,119 @@
   },
   {
    "ok": true,
-   "name": "chromebook1920: Save & next with LAeq / LCpeak / LCeq blank: a warning names them and Cancel stays on the reading"
+   "name": "chromebook1920: new readings carry the lockdown flag; new fields: equipment serial, operational state + chips, measurement position + chips, Scan nameplate"
   },
   {
    "ok": true,
-   "name": "chromebook1920: with LAeq typed, the warning still lists LCpeak and LCeq"
+   "name": "chromebook1920: Save & next blocked: red list names every missing required field, focus on the first, no confirm to click through"
   },
   {
    "ok": true,
-   "name": "chromebook1920: with all three values in, Save & next goes straight on (no warning)"
+   "name": "chromebook1920: Done is blocked the same way"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: chips fill operational state / position; the red list shrinks live to what is still missing (meter photo)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: still blocked with only the meter photo missing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: multiple equipment / task photos: list t.noise.taskPhotos (2), gallery with a delete button each, taskPhoto = first"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Scan nameplate: make / model and serial filled (editable), equipment name kept, nameplate photo added to the task photos"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: nameplate parser: Atlas Copco Type / S/N, Milwaukee Cat. No. / SER. NO."
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: a task photo can be removed one at a time (audited)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Same equipment / task / area asks: Reuse last photos (2) or Add new photos"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Reuse: new reading has source / equipment / make / serial / task / scope copied, state + position + meter values + meter photo cleared, the 2 photo references reused, + Add photo still there"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: leaving an unfinished reading by ← asks: void with a reason, or stay (Cancel stays)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: event card: an unfinished new reading locks + Add SLM measurement / + Same (notice with Open reading)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: event card + Same with Add new photos: equipment copied, task photo list starts empty"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: older reading (no lockdown flag) keeps the old confirm for blank LCpeak / LCeq and is never hard-blocked"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: noise event shows the 4-step checklist (pre-cal done; HPD, measurements, post-cal to do) above the SLM card"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Hearing protection onsite card says Required (step 2) on noise events"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Mark event complete blocked with a checklist (HPD, unfinished measurements, post-cal) and jump buttons; event not completed; audited"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: None onsite asks for a reason; HPD audit done with it; an older None onsite with no reason is not done"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Step 1 gate: no pre-cal today = + Add SLM locked, notice with Go to the pre-cal check, and slmNew refuses"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Go to the pre-cal check opens the pre-calibration form"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Podio mapping: Vent Survey / Occ Noise apps take their own code (VENT / NSEOC-ACA, never HHMP); NSEOC*, HAVIB -> noise, VENT -> vent, RFT -> fit, AFM -> fibre, HHMP / HYG / DMIRS-SRS / ACA -> hygiene"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: HYG item NSEOC-ACA -> 0019999-NSEOC-ACA-001 Noise event (type stays hygiene); HAVIB -> 0019999-HAVIB-001 'Noise / vibration event'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: starting another noise event while an unused planned one is on the same date is blocked with 'Open existing planned event'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Open existing planned event opens it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Event Audit card on the project: HHMP title on a Vent survey, unused PLANNED duplicate, readings with data still PREPPED"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Edit event: title shown read-only; staff see 'Only the office / an admin can change'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: override with no reason is refused"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"
   },
   {
    "ok": true,
@@ -213,15 +421,119 @@
   },
   {
    "ok": true,
-   "name": "pixel7: Save & next with LAeq / LCpeak / LCeq blank: a warning names them and Cancel stays on the reading"
+   "name": "pixel7: new readings carry the lockdown flag; new fields: equipment serial, operational state + chips, measurement position + chips, Scan nameplate"
   },
   {
    "ok": true,
-   "name": "pixel7: with LAeq typed, the warning still lists LCpeak and LCeq"
+   "name": "pixel7: Save & next blocked: red list names every missing required field, focus on the first, no confirm to click through"
   },
   {
    "ok": true,
-   "name": "pixel7: with all three values in, Save & next goes straight on (no warning)"
+   "name": "pixel7: Done is blocked the same way"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: chips fill operational state / position; the red list shrinks live to what is still missing (meter photo)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: still blocked with only the meter photo missing"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: multiple equipment / task photos: list t.noise.taskPhotos (2), gallery with a delete button each, taskPhoto = first"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Scan nameplate: make / model and serial filled (editable), equipment name kept, nameplate photo added to the task photos"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: nameplate parser: Atlas Copco Type / S/N, Milwaukee Cat. No. / SER. NO."
+  },
+  {
+   "ok": true,
+   "name": "pixel7: a task photo can be removed one at a time (audited)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Same equipment / task / area asks: Reuse last photos (2) or Add new photos"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Reuse: new reading has source / equipment / make / serial / task / scope copied, state + position + meter values + meter photo cleared, the 2 photo references reused, + Add photo still there"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: leaving an unfinished reading by ← asks: void with a reason, or stay (Cancel stays)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: event card: an unfinished new reading locks + Add SLM measurement / + Same (notice with Open reading)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: event card + Same with Add new photos: equipment copied, task photo list starts empty"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: older reading (no lockdown flag) keeps the old confirm for blank LCpeak / LCeq and is never hard-blocked"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: noise event shows the 4-step checklist (pre-cal done; HPD, measurements, post-cal to do) above the SLM card"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Hearing protection onsite card says Required (step 2) on noise events"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Mark event complete blocked with a checklist (HPD, unfinished measurements, post-cal) and jump buttons; event not completed; audited"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: None onsite asks for a reason; HPD audit done with it; an older None onsite with no reason is not done"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Step 1 gate: no pre-cal today = + Add SLM locked, notice with Go to the pre-cal check, and slmNew refuses"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Go to the pre-cal check opens the pre-calibration form"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Podio mapping: Vent Survey / Occ Noise apps take their own code (VENT / NSEOC-ACA, never HHMP); NSEOC*, HAVIB -> noise, VENT -> vent, RFT -> fit, AFM -> fibre, HHMP / HYG / DMIRS-SRS / ACA -> hygiene"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: HYG item NSEOC-ACA -> 0019999-NSEOC-ACA-001 Noise event (type stays hygiene); HAVIB -> 0019999-HAVIB-001 'Noise / vibration event'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: starting another noise event while an unused planned one is on the same date is blocked with 'Open existing planned event'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Open existing planned event opens it"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Event Audit card on the project: HHMP title on a Vent survey, unused PLANNED duplicate, readings with data still PREPPED"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Edit event: title shown read-only; staff see 'Only the office / an admin can change'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: override with no reason is refused"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"
   },
   {
    "ok": true,
