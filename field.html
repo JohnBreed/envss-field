@@ -15963,5 +15963,230 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   window.envssEventLock = { findUnusedPlanned, promptDup, audit, mismatch, kindOf, tokenOfCode, used };
 })();
 </script>
+<script>
+/* ENVSS Field v48.23.14 quick switcher (John, 12 Dec 2026 t1224u / t1225u: "I want the techs to be able to quickly swap between
+   measurement types"; all three ideas, added before publishing):
+   1. Sticky switcher bar at the top of every event screen: one-tap pills for each measurement type on the project (Air, Dose
+      badges, SLM, HAVIB, Vent, Fibre, Fit) with live counts; the current one is highlighted; a tap opens that type's event and
+      scrolls to its card (SLM / HAVIB / dose badges on a noise event) without going back to Project events.
+   2. "+ Measure" on the bar and on Project events: pick what you are measuring (+ Air sample, + Dose badge, + SLM reading,
+      + Vibration (HAVIB), + Vent reading) and it goes into the project's open event of that type (a PLANNED one from Podio
+      included). Only when the project has no open event of that type is one made, after a confirm, titled by the app
+      ({job}-{service}-{nnn}, envssAuto.nextTyped) and audit-logged. The SLM route keeps the Step 1 pre-cal gate (it opens the
+      pre-cal check instead) and the required-field gate (an unfinished reading is opened instead of a new one).
+   3. "+ Log HAVIB for this tool" on SLM readings lives in noise.js (ENVSS_NOISE.havib.fromSlm). */
+(function () {
+  "use strict";
+  const LK = () => window.envssEventLock || null;
+  const kindOf = e => (LK() ? LK().kindOf(e) : (e && e.podioEventKind) || "hygiene");
+  const tokOf = e => (LK() ? LK().tokenOfCode(e && e.code) : "");
+  const NZ = () => window.ENVSS_NOISE || null;
+  const live = t => !!t && t.status !== "not_used";
+  const isSlmT = t => !!(t && t.noise && t.noise.slm23);
+  const isVentT = t => !!t && t.trainKind === "vent";
+  const isDoseT = t => !!t && isNoise(t) && !isSlmT(t);
+  const isAirT = t => !!t && !isNoise(t) && !isVentT(t);
+  const evsOf = pid => (db.events || []).filter(e => e && e.projectId === pid);
+  const today = () => (typeof todayAwst === "function" ? todayAwst() : new Date().toISOString().slice(0, 10));
+  const havLive = e => (Array.isArray(e && e.havib) ? e.havib : []).filter(h => h && h.status !== "void");
+  const KINDS = { air: ["hygiene"], dose: ["noise", "hygiene"], slm: ["noise"], havib: ["noise"], vent: ["vent"], fibre: ["fibre"], fit: ["fit"] };
+  const LABEL = { air: "Air", dose: "Dose badges", slm: "SLM", havib: "HAVIB", vent: "Vent", fibre: "Fibre", fit: "Fit" };
+  const EVLABEL = { hygiene: "Hygiene event", noise: "Noise event", vent: "Vent survey", fibre: "AFM event", fit: "Fit-test event" };
+  function score(e, key, curId, openOnly) {
+    let s = 0;
+    if (!e.uploadReady) s += 1000; else if (openOnly) return -1;
+    const k = kindOf(e), ks = KINDS[key] || [];
+    s += (ks.length - ks.indexOf(k)) * 100;
+    if (e.id === curId) s += 50;
+    if (e.date === today()) s += 30;
+    if (key === "havib" && (e.havibEvent || havLive(e).length)) s += 20;
+    if (key === "dose" && !openOnly && trainsOf(e.id).some(t => isDoseT(t) && live(t))) s += 200;
+    if (key === "slm" && (e.noiseMode === "slm" || trainsOf(e.id).some(isSlmT))) s += 20;
+    return s;
+  }
+  /* the event a type goes to: open (not marked complete) first, then the one on screen, today's, then the latest date */
+  function target(pid, key, curId, openOnly) {
+    const ks = KINDS[key] || [];
+    const c = evsOf(pid).filter(e => ks.includes(kindOf(e))).map(e => ({ e, s: score(e, key, curId, openOnly) })).filter(x => x.s >= 0);
+    c.sort((a, b) => b.s - a.s || String(b.e.date || "").localeCompare(String(a.e.date || "")) || String(a.e.code || "").localeCompare(String(b.e.code || "")));
+    return c.length ? c[0].e : null;
+  }
+  function countFor(key, e) {
+    if (!e) return 0;
+    const ts = trainsOf(e.id);
+    if (key === "air") return ts.filter(t => isAirT(t) && live(t)).length;
+    if (key === "dose") return ts.filter(t => isDoseT(t) && live(t)).length;
+    if (key === "slm") { const S = NZ() && NZ().slm; return ts.filter(t => isSlmT(t) && live(t) && !(S && S.isEmpty && S.isEmpty(t))).length; }
+    if (key === "havib") return havLive(e).length;
+    if (key === "vent") return ts.filter(t => isVentT(t) && live(t)).length;
+    return ts.filter(live).length;
+  }
+  function pills(pid, cur) {
+    const evs = evsOf(pid), has = k => evs.some(e => kindOf(e) === k), out = [];
+    const add = key => { const e = target(pid, key, cur && cur.id, false); if (e) out.push({ key, e }); };
+    if (has("hygiene")) add("air");
+    if (has("noise") || evs.some(e => trainsOf(e.id).some(isDoseT))) add("dose");
+    if (has("noise")) { add("slm"); add("havib"); }
+    if (has("vent")) add("vent");
+    if (has("fibre")) add("fibre");
+    if (has("fit")) add("fit");
+    return out;
+  }
+  function activeKey(ev) {
+    const m = (view.qswMode || {})[ev.id], k = kindOf(ev);
+    if (m && (KINDS[m] || []).includes(k)) return m;
+    return k === "noise" ? (ev.noiseMode === "dose" ? "dose" : "slm") : k === "hygiene" ? "air" : k;
+  }
+  function pillLabel(key, e) {
+    const n = countFor(key, e);
+    if (key === "havib") { const mx = havLive(e).reduce((m, h) => Math.max(m, +h.no || 0), 0); return LABEL[key] + " (" + (mx ? "V" + String(mx).padStart(2, "0") : "0") + ")"; }
+    return LABEL[key] + " (" + n + ")";
+  }
+  function barHtml(ev) {
+    const act = activeKey(ev), list = pills(ev.projectId, ev);
+    return '<div class="qsw-pills" role="tablist">' + list.map(x => {
+      const on = x.key === act && x.e.id === ev.id;
+      return '<button type="button" role="tab" class="chip qsw-pill' + (on ? " on" : "") + '" aria-selected="' + on + '" data-qsw="' + x.key + '" data-qsw-ev="' + esc(x.e.id) + '" title="' + esc(x.e.code || "") + '">' + esc(pillLabel(x.key, x.e)) + "</button>";
+    }).join("") + '</div><button type="button" class="btn orange qsw-add" id="qswMeasure">+ Measure</button>';
+  }
+  function headerH() { const h = document.querySelector(".app-header"); return h ? Math.round(h.getBoundingClientRect().height) : 0; }
+  function paintBar() {
+    const old = document.getElementById("qswBar");
+    if (view.page !== "event") { if (old) old.remove(); return; }
+    const ev = eventById(view.eventId); if (!ev) { if (old) old.remove(); return; }
+    const html = barHtml(ev);
+    if (old) { if (old.dataset.ev === ev.id) { if (old.innerHTML !== html) { const sx = (old.querySelector(".qsw-pills") || {}).scrollLeft || 0; old.innerHTML = html; const pp = old.querySelector(".qsw-pills"); if (pp) pp.scrollLeft = sx; } old.style.top = headerH() + "px"; return; } old.remove(); }
+    const wrap = document.querySelector("#app .wrap"); if (!wrap) return;
+    const d = document.createElement("div"); d.id = "qswBar"; d.className = "qsw-bar"; d.dataset.ev = ev.id; d.setAttribute("aria-label", "Measurement types"); d.innerHTML = html; d.style.top = headerH() + "px";
+    const back = wrap.querySelector(".back-ctl"); if (back) back.insertAdjacentElement("afterend", d); else wrap.insertAdjacentElement("afterbegin", d);
+    const on = d.querySelector(".qsw-pill.on"); if (on) { const pp = d.querySelector(".qsw-pills"); pp.scrollLeft = Math.max(0, on.offsetLeft - 8); }
+  }
+  function paintProject() {
+    if (view.page !== "project" || document.getElementById("qswMeasureProj")) return;
+    const row = document.querySelector("#app .wrap > .row"); if (!row) return;
+    row.insertAdjacentHTML("beforeend", '<button type="button" class="btn orange qsw-add" id="qswMeasureProj">+ Measure</button>');
+  }
+  function toast(msg) {
+    let t = document.getElementById("qswToast");
+    if (!t) { t = document.createElement("div"); t.id = "qswToast"; t.className = "qsw-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.tm); toast.tm = setTimeout(() => { t.hidden = true; }, 7000);
+  }
+  function jump(key) {
+    let el = null;
+    if (key === "slm") el = document.getElementById("nzSlm") || document.getElementById("nzMode");
+    else if (key === "havib") el = document.getElementById("nzHForm") || document.getElementById("nzHav");
+    else if (key === "dose") { const ev = eventById(view.eventId), d = ev && trainsOf(ev.id).find(t => isDoseT(t) && live(t)); el = d ? document.querySelector('.train[onclick*="' + d.id + '"]') : null; }
+    if (el) { try { el.scrollIntoView({ block: "start" }); } catch (e) {} } else window.scrollTo(0, 0);
+  }
+  function go(key, evId) {
+    view.qswMode = Object.assign({}, view.qswMode, { [evId]: key });
+    if (view.page !== "event" || view.eventId !== evId) openEvent(evId); else render();
+    setTimeout(() => jump(key), 60);
+  }
+  /* ---------- + Measure router ---------- */
+  const ROUTES = [["air", "+ Air sample", "Pump, passive badge or blank on the hygiene event"], ["dose", "+ Dose badge", "Personal dose badge (noise · personal)"], ["slm", "+ SLM reading", "Sound level meter reading (pre-cal first)"], ["havib", "+ Vibration (HAVIB)", "New V## hand-arm vibration measurement"], ["vent", "+ Vent reading", "LEV / vent survey measurement"]];
+  const KIND_OF_ROUTE = { air: "hygiene", dose: "noise", slm: "noise", havib: "noise", vent: "vent" };
+  function routeTarget(pid, key, curId) { return target(pid, key, curId, true); }
+  function newToken(pid, key) {
+    const evs = evsOf(pid), tk = tok => (window.envssAuto && envssAuto.kindOfToken ? envssAuto.kindOfToken(tok) : "");
+    if (key === "vent") return "VENT";
+    if (key === "havib") return "HAVIB";
+    if (key === "dose" || key === "slm") { const t = evs.map(tokOf).find(x => /^NSE/.test(x)); return t || "NSEOC"; }
+    const fromEv = evs.filter(e => kindOf(e) === "hygiene").map(tokOf).find(x => x && !tk(x) && x !== "AFM");
+    if (fromEv) return fromEv;
+    const jt = []; evs.forEach(e => (e.podioJobTypes || []).forEach(x => jt.push(String(x).toUpperCase())));
+    return jt.find(x => x && !tk(x) && x !== "AFM" && /^[A-Z0-9-]+$/.test(x)) || "HYG";
+  }
+  function createFor(p, key) {
+    const kind = KIND_OF_ROUTE[key], tok = newToken(p.id, key), date = today();
+    const dup = LK() ? LK().findUnusedPlanned(p.id, kind, tok, date) : null; if (dup) return dup;
+    const job = (String(p.number || "").match(/^\d{7}/) || [])[0] || String(p.number || "");
+    let code = window.envssAuto && envssAuto.nextTyped ? envssAuto.nextTyped(job, tok) : "";
+    if (!code) { let n = 1; do { code = job + "-" + tok + "-" + String(n).padStart(3, "0"); n++; } while ((db.events || []).some(e => e.code === code) && n < 999); }
+    const lbl = tok === "HAVIB" ? "Noise / vibration event" : EVLABEL[kind];
+    if (!confirm("There is no open " + EVLABEL[kind] + " on " + job + " yet.\n\nCreate " + code + " (" + lbl + ") for today, " + date + "?\nThe title is set by the app from the service ({job}-{service}-{nnn}) and is locked.")) return null;
+    const ev = { id: uid("e"), projectId: p.id, type: "hygiene", code, stage: "planned", date, multiDay: false, minesAct: false, notes: "", uploadReady: false, operators: [], measureRouter: true,
+      audit: [{ at: nowIso(), who: whoText(), action: "Created from + Measure", field: "code", from: "", to: code, detail: tok + " · " + lbl + " · no open " + EVLABEL[kind] + " on the project" }] };
+    if (kind !== "hygiene") ev.podioEventKind = kind;
+    if (tok === "HAVIB") ev.havibEvent = true;
+    if (key === "slm") ev.noiseMode = "slm"; else if (key === "dose") ev.noiseMode = "dose";
+    db.events.push(ev); save();
+    return ev;
+  }
+  function route(key, pid) {
+    closeMenu();
+    const p = project(pid); if (!p) return;
+    let ev = routeTarget(pid, key, view.page === "event" ? view.eventId : null);
+    if (!ev) { ev = createFor(p, key); if (!ev) return; }
+    view.qswMode = Object.assign({}, view.qswMode, { [ev.id]: key });
+    const note = msg => { ev.audit = Array.isArray(ev.audit) ? ev.audit : []; ev.audit.push({ at: nowIso(), who: whoText(), action: "+ Measure", field: "", from: "", to: "", detail: msg }); };
+    if (key === "air" || key === "vent") { note(LABEL[key] + " · add"); save(); openPickType(ev.id); return ev; }
+    if (key === "dose") { note("Dose badge added"); addTrain(ev.id, "noise_personal"); return ev; }
+    const N = NZ();
+    if (key === "havib") {
+      if (!N || !N.havib) { openEvent(ev.id); return ev; }
+      N.havib.newMeasurement(ev); save(); openEvent(ev.id); setTimeout(() => jump("havib"), 80); return ev;
+    }
+    /* SLM: Step 1 pre-cal gate and the unfinished-reading gate stay in force */
+    const S = N && N.slm;
+    if (!S) { openEvent(ev.id); return ev; }
+    if (ev.noiseMode !== "slm") {
+      if (!ev.noiseMode && !trainsOf(ev.id).some(t => isNoise(t))) { const was = ev.noiseMode || ""; ev.noiseMode = "slm"; ev.audit = Array.isArray(ev.audit) ? ev.audit : []; ev.audit.push({ at: nowIso(), who: whoText(), action: "Noise measured by", field: "noiseMode", from: was, to: "slm", detail: "Measurement by SLM (+ Measure)" }); save(); }
+      else { openEvent(ev.id); setTimeout(() => jump("slm"), 60); toast("This noise event is set to " + (ev.noiseMode === "dose" ? "dose badges" : "no method yet") + ". Choose Measurement by SLM on it first."); return ev; }
+    }
+    if (!S.meters(ev).length) { openEvent(ev.id); setTimeout(() => jump("slm"), 60); toast("Step 1: add the sound level meter and do today's pre-calibration check first."); return ev; }
+    if (!S.preToday(ev)) {
+      openEvent(ev.id);
+      setTimeout(() => { const b = document.querySelector('#nzSlm [data-slm-cal][data-which="pre"]') || document.querySelector("[data-slm-jumpcal]"); if (b) { try { b.scrollIntoView({ block: "center" }); } catch (x) {} b.click(); } else jump("slm"); }, 60);
+      toast("Step 1 first: today's SLM pre-calibration check. New SLM readings stay locked until it is done.");
+      return ev;
+    }
+    const open = S.openIncomplete(ev);
+    if (open) { openTrain(open.id); toast("Reading " + (open.sampleNo || "") + " is not finished. Finish it, or void it with a reason, before adding another."); return ev; }
+    const t = S.slmNew(ev, null); if (t) openTrain(t.id); else openEvent(ev.id);
+    return ev;
+  }
+  function closeMenu() { const m = document.getElementById("qswMenu"); if (m) m.remove(); }
+  function openMenu(pid) {
+    closeMenu();
+    const p = project(pid); if (!p) return;
+    const cur = view.page === "event" ? view.eventId : null;
+    const d = document.createElement("div"); d.id = "qswMenu"; d.className = "qsw-modal";
+    d.innerHTML = '<div class="qsw-dialog" role="dialog" aria-label="Measure"><div class="row"><strong class="grow">What are you measuring?</strong><button type="button" class="btn ghost" id="qswMenuCancel">Close</button></div><p class="help">' + esc(envssProjectCode ? envssProjectCode(p) : p.number) + '. It goes into the open event for that type, or one is made with the locked title.</p>'
+      + ROUTES.map(([k, l, b]) => { const e = routeTarget(pid, k, cur); return '<button type="button" class="card qsw-opt" data-qsw-add="' + k + '"><strong>' + esc(l) + '</strong><span>' + esc(b) + " · " + (e ? "→ " + esc(e.code) : "new " + esc(EVLABEL[KIND_OF_ROUTE[k]])) + "</span></button>"; }).join("") + "</div>";
+    d.dataset.pid = pid;
+    document.body.appendChild(d);
+    d.addEventListener("click", e => { if (e.target === d) closeMenu(); });
+  }
+  document.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest("[data-qsw],#qswMeasure,#qswMeasureProj,[data-qsw-add],#qswMenuCancel");
+    if (!b) { if (view.page === "event") setTimeout(paintBar, 60); return; }
+    e.preventDefault();
+    if (b.dataset.qsw) { go(b.dataset.qsw, b.dataset.qswEv); return; }
+    if (b.id === "qswMeasure") { const ev = eventById(view.eventId); if (ev) openMenu(ev.projectId); return; }
+    if (b.id === "qswMeasureProj") { if (view.projectId) openMenu(view.projectId); return; }
+    if (b.id === "qswMenuCancel") { closeMenu(); return; }
+    if (b.dataset.qswAdd) { const m = document.getElementById("qswMenu"); route(b.dataset.qswAdd, m ? m.dataset.pid : (view.projectId || "")); }
+  });
+  document.addEventListener("change", () => { if (view.page === "event") setTimeout(paintBar, 60); });
+  addEventListener("resize", () => { const b = document.getElementById("qswBar"); if (b) b.style.top = headerH() + "px"; });
+  const st = document.createElement("style");
+  st.textContent = ".qsw-bar{position:sticky;z-index:15;display:flex;gap:8px;align-items:center;background:var(--bg);padding:8px 0;margin:6px 0 4px;border-bottom:1px solid var(--line);max-width:100%;min-width:0}"
+    + ".qsw-pills{display:flex;gap:6px;overflow-x:auto;flex:1 1 auto;min-width:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch;padding-bottom:2px}"
+    + ".qsw-pill{flex:0 0 auto;white-space:nowrap;min-height:40px;font-weight:700;cursor:pointer;margin:0}.qsw-add{flex:0 0 auto;white-space:nowrap;min-height:40px}"
+    + "#nzSlm,#nzHav,#nzHForm,#nzSteps,#nzMode,.train{scroll-margin-top:130px}"
+    + ".qsw-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9999;padding:10px}"
+    + ".qsw-dialog{background:var(--surf2,#1c2233);color:var(--text,#fff);border-radius:14px;padding:14px;width:100%;max-width:520px;max-height:90vh;overflow:auto}"
+    + ".qsw-opt{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;font:inherit;color:inherit;padding:10px 12px;margin:6px 0;min-height:52px;cursor:pointer}.qsw-opt strong{font-size:16px}.qsw-opt span{font-size:13px;opacity:.8}"
+    + ".qsw-toast{position:fixed;left:12px;right:12px;bottom:84px;z-index:9000;max-width:560px;margin:0 auto;background:#7A3E00;color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3)}.qsw-toast[hidden]{display:none}"
+    + ".nz-havlink{margin-top:10px}.nz-havlink .btn{width:100%}.nz-hback{gap:8px;flex-wrap:wrap;margin:6px 0}";
+  document.head.appendChild(st);
+  const _r = render;
+  render = function () { const r = _r.apply(this, arguments); try { paintBar(); paintProject(); } catch (e) { console.warn("v48.23.14 quick switcher", e); } return r; };
+  window.render = render;
+  window.envssQuickSwitch = { pills, target, routeTarget, route, go, openMenu, countFor, activeKey, paintBar };
+})();
+</script>
 </body>
 </html>

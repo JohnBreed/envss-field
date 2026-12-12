@@ -475,7 +475,8 @@ async function run(vp) {
 
   /* ---- 11. regressions: noise event ---- */
   await openEv(page, "eN");
-  const nt = await txt(page);
+  /* v48.23.14 quick switcher: the switcher bar's "Vent (n)" pill (a link to the project's vent survey) is left out of this check */
+  const nt = await page.evaluate(() => { const a = document.getElementById("app").cloneNode(true); const b = a.querySelector("#qswBar"); if (b) b.remove(); document.body.appendChild(a); a.style.position = "absolute"; a.style.left = "-99999px"; const x = a.innerText; a.remove(); return x; });
   check(L("noise event: no anemometer card, no vent wording"), !(await has(page, "#vtEquip")) && !/\bVent\b|anemometer/i.test(nt), (nt.match(/.{0,60}(\bVent\b|anemometer).{0,60}/i) || [""])[0]);
   await page.evaluate(() => openPickType("eN")); await sleep(300);
   const np = await page.evaluate(() => ({ h: document.querySelector("#app h2").innerText, cards: [...document.querySelectorAll("#app .card strong")].map(x => x.innerText), v20: !!(window.ENVSS_NOISE && ENVSS_NOISE.addMeasurement) }));

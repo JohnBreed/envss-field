@@ -1670,7 +1670,7 @@
     const e = { at: new Date().toISOString(), who: C().who(), action, field: field || "", from: from == null ? "" : String(from), to: to == null ? "" : String(to), detail: detail || "" };
     stamp(e); h.audit.push(e); evNote(ev, havNo(h) + " " + action, detail, field ? "havib." + field : "havib", from, to);
   }
-  function havNew(ev) {
+  function havNew(ev, pre) {
     if (!Array.isArray(ev.havib)) ev.havib = [];
     const prev = ev.havib.slice().reverse().find(h => h.status !== "void" && (h.meterModel || h.meterSerial)) || null;
     const mem = lsGet("envss-havib-meter", {}) || {};
@@ -1678,11 +1678,12 @@
     const src = prev || mem;
     const h = { id: "hv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no, kind: "havib", status: "draft", date: todayA(),
       meterModel: src.meterModel || HAV_METER_DEFAULT, meterSerial: src.meterSerial || "", adapter: src.adapter || "", calDate: src.calDate || "", calCheck: src.calCheck || "",
-      equipName: "", equipMake: "", power: "", task: "", location: "", exposureMin: "", a8: "", pts: "", meterTime: "", operator: "", notes: "",
+      equipName: "", equipMake: "", equipSerial: "", power: "", task: "", location: "", exposureMin: "", a8: "", pts: "", meterTime: "", operator: "", notes: "",
       taskPhoto: "", meterPhoto: "", photoRefs: {}, createdAt: new Date().toISOString(), audit: [] };
+    if (pre) { ["equipName", "equipMake", "equipSerial", "location", "task"].forEach(k => { if (str(pre[k]).trim()) h[k] = str(pre[k]).trim(); }); if (pre.fromSlm) { h.fromSlm = pre.fromSlm; h.fromSlmNo = str(pre.fromSlmNo); } }
     nowStamp(h);
     ev.havib.push(h);
-    havNote(ev, h, "Vibration measurement added", (prev ? "meter carried over from " + havNo(prev) + ": " : "") + [h.meterModel, h.meterSerial ? "SN " + h.meterSerial : ""].filter(Boolean).join(" · "));
+    havNote(ev, h, "Vibration measurement added", (prev ? "meter carried over from " + havNo(prev) + ": " : "") + [h.meterModel, h.meterSerial ? "SN " + h.meterSerial : ""].filter(Boolean).join(" · ") + (h.fromSlm ? " · tool, make / model, serial, area and task from SLM reading " + (h.fromSlmNo || "") : ""));
     havUi.open = h.id; C().saveQuiet(); return h;
   }
   function havRowHtml(h) {
@@ -1697,6 +1698,7 @@
   }
   function havFormHtml(ev, h) {
     return `<div class="nz-sform nz-hform" id="nzHForm" data-hav-id="${esc2(h.id)}"><div class="row"><strong class="grow">Vibration measurement ${havNo(h)}${h.status === "void" ? " (voided)" : ""}</strong><button type="button" class="btn ghost" data-hav-close>Close</button></div>
+      ${h.fromSlm && C().db().trains.some(x => x.id === h.fromSlm) ? `<div class="row nz-hback"><button type="button" class="btn mid" data-hav-backslm="${esc2(h.fromSlm)}">← Back to SLM reading ${esc2(h.fromSlmNo || "")}</button><span class="help grow">Tool, area and task copied from that reading.</span></div>` : ""}
       <p class="help">Separate from the SLM noise readings (N01, N02 …). Saved as you type.</p>
       <div class="nz-prompt"><strong>HAV meter (instrument)</strong>
         <div class="nz-grid2">${havIn("meterModel", "Meter model", h, HAV_METER_DEFAULT)}${havIn("meterSerial", "Meter serial number", h, "e.g. 12345")}
@@ -1705,7 +1707,7 @@
         <p class="help">Carried over to the next vibration measurement on this event, so the serial is typed once.</p></div>
       <div class="nz-prompt"><strong>Tool / equipment measured</strong>
         <div class="nz-grid2">${havIn("equipName", "Tool name / type", h, "e.g. Air powered grinder")}${havIn("equipMake", "Make / model", h, "e.g. Atlas Copco GTG21")}
-        <div><label>Power source</label>${havSel("power", HAV_POWER, h.power)}</div>${havIn("location", "Location / work area", h, "e.g. Bay 3 hull block")}</div>
+        ${havIn("equipSerial", "Tool serial (optional)", h, "from the nameplate")}<div><label>Power source</label>${havSel("power", HAV_POWER, h.power)}</div>${havIn("location", "Location / work area", h, "e.g. Bay 3 hull block")}</div>
         ${havIn("task", "Task / activity", h, "e.g. Grinding welds on deck plate")}
         <div class="nz-grid2">${havIn("exposureMin", "Estimated daily trigger time (min)", h, "e.g. 120", ' inputmode="decimal"')}${havIn("operator", "Operator (optional)", h, "")}</div>
         <div id="nzH-taskphoto">${havPhotoHtml(h, "task")}</div></div>
@@ -1739,12 +1741,16 @@
   }
   function havCur() { const f = document.getElementById("nzHForm"); if (!f) return null; const v = C().view(); const ev = v && C().eventById(v.eventId); const h = havList(ev).find(x => x.id === f.dataset.havId); return h ? { ev, h } : null; }
   function havClick(e) {
-    const b = e.target.closest && e.target.closest("[data-hav-new],[data-hav-open],[data-hav-close],[data-hav-save],[data-hav-next],[data-hav-void],[data-hav-unvoid]");
+    const b = e.target.closest && e.target.closest("[data-hav-new],[data-hav-open],[data-hav-close],[data-hav-save],[data-hav-next],[data-hav-void],[data-hav-unvoid],[data-hav-backslm]");
     if (!b) return false;
     const v = C().view(); const ev = v && C().eventById(v.eventId); if (!ev) return true;
     if (b.hasAttribute("data-hav-new")) { havNew(ev); havPaint(ev); return true; }
     if (b.dataset.havOpen) { havUi.open = b.dataset.havOpen; havPaint(ev); return true; }
     const cur = havCur(); if (!cur) return true; const h = cur.h;
+    if (b.dataset.havBackslm) {   /* v48.23.14 quick switcher: back to the SLM reading this tool came from (saved as typed; no confirm) */
+      if (h.status !== "void") { const was = h.status; h.status = havDone(h) ? "done" : "draft"; if (was !== h.status) havNote(ev, h, "Status", h.status, "status", was, h.status); }
+      havUi.open = null; C().saveQuiet(); g.openTrain(b.dataset.havBackslm); return true;
+    }
     if (b.hasAttribute("data-hav-close") || b.hasAttribute("data-hav-save") || b.hasAttribute("data-hav-next")) {
       const need = h.status === "void" ? [] : havNeed(h);
       if (need.length && !b.hasAttribute("data-hav-close") && !confirm("⚠ Vibration " + havNo(h) + " still needs: " + need.join(", ") + ".\n\nOK = save anyway (marked as needing values). Cancel = go back.")) return true;
@@ -1783,7 +1789,7 @@
   /* summary line for exports / summaries: one row per vibration measurement */
   function havSummary(ev) {
     return havList(ev).map(h => ({ no: havNo(h), status: h.status, date: h.date, meterModel: h.meterModel, meterSerial: h.meterSerial, adapter: h.adapter, calDate: h.calDate, calCheck: h.calCheck,
-      tool: h.equipName, makeModel: h.equipMake, power: h.power, task: h.task, location: h.location, exposureMin: h.exposureMin, a8: h.a8, pts: h.pts, meterTime: h.meterTime, operator: h.operator, notes: h.notes,
+      tool: h.equipName, makeModel: h.equipMake, toolSerial: h.equipSerial || "", power: h.power, task: h.task, location: h.location, exposureMin: h.exposureMin, a8: h.a8, pts: h.pts, meterTime: h.meterTime, operator: h.operator, notes: h.notes,
       taskPhoto: !!h.taskPhoto, meterPhoto: !!h.meterPhoto, voidReason: h.voidReason || "" }));
   }
 
@@ -1860,6 +1866,28 @@
     setTimeout(() => { const e = document.getElementById("nzS-equipState"); if (e) { e.scrollIntoView({ block: "center" }); try { e.focus(); } catch (x) {} } }, 60);
   }
   /* leaving a reading: an untouched one is marked not used (record kept, off the COC, not counted); a complete one is saved */
+  /* v48.23.14 quick switcher (John, 12 Dec 2026 t1224u/t1225u): "+ Log HAVIB for this tool" on an SLM reading. The reading is
+     already saved as typed; an unfinished one (lockdown readings) stays a draft after a clear warning and still blocks the next
+     SLM reading until it is finished or voided. A new V## on the same event gets the area (source), tool name, make / model,
+     serial and task, and a "← Back to SLM reading" button. Nothing is copied into the noise sample numbering. */
+  function slmToHav(t) {
+    if (!t || !isSlm23(t)) return null;
+    const n = t.noise, ev = evOf(t); if (!ev) return null;
+    if (!str(n.equipName).trim() && !str(n.equipTask).trim()) {
+      alert("Enter the equipment / tool name (and task) on this reading first, so the vibration measurement can be filled in from it.");
+      const el = document.getElementById("nzS-equipName"); if (el) { try { el.scrollIntoView({ block: "center" }); el.focus(); } catch (x) {} }
+      return null;
+    }
+    const miss = t.status !== "not_used" && reqd(t) ? slmReqMissing(t) : [];
+    if (miss.length && !confirm("Reading " + (t.sampleNo || "") + " is kept as a draft: everything typed is saved.\nStill needed to finish it: " + miss.map(x => x.label).join(", ") + ".\nIt must be finished (or voided with a reason) before another SLM reading can be added.\n\nOK = keep it as a draft and log HAVIB for this tool.\nCancel = stay and finish the reading.")) { slmReqGate(t); return null; }
+    slmLeave(t, "havib");
+    const h = havNew(ev, { equipName: n.equipName, equipMake: n.equipMake, equipSerial: n.equipSerial, location: n.source, task: n.equipTask, fromSlm: t.id, fromSlmNo: t.sampleNo || t.pouch || "" });
+    note(t, "Log HAVIB for this tool", havNo(h) + " opened with this reading's tool / area / task" + (miss.length ? " · reading kept as a draft (still needed: " + miss.map(x => x.label).join(", ") + ")" : ""));
+    C().saveQuiet();
+    g.openEvent(ev.id);
+    setTimeout(() => { const f = document.getElementById("nzHForm") || document.getElementById("nzHav"); if (f) { try { f.scrollIntoView({ block: "start" }); } catch (x) {} } }, 80);
+    return h;
+  }
   function slmLeave(t, how) {
     if (!t || !isSlm23(t)) return;
     if (slmEmpty(t)) { if (t.status === "prepped") { t.status = "not_used"; t.notUsedReason = "Empty SLM reading (opened, nothing entered)"; t.noise.autoVoid = true; note(t, "Marked not used", "empty SLM reading, nothing entered", "status", "prepped", "not_used"); } return; }
@@ -1919,7 +1947,8 @@
       <div class="filters nz-chips">${STATE_CHIPS.map(v => `<button type="button" class="chip ${n.equipState === v ? "on" : ""}" data-slm-chip="equipState" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")}</div>
       <label>Measurement position${rq(t, "measPosition")}</label><input id="nzS-measPosition" data-slm="measPosition" autocomplete="off" value="${esc2(n.measPosition || "")}" placeholder="e.g. Operator ear, 1 m from the tool">
       <div class="filters nz-chips">${POS_CHIPS.map(v => `<button type="button" class="chip ${n.measPosition === v ? "on" : ""}" data-slm-chip="measPosition" data-v="${esc2(v)}">${esc2(v)}</button>`).join("")}</div>
-      <div id="nzS-taskphoto">${slmPhotoHtml(t, "task")}</div></div>`;
+      <div id="nzS-taskphoto">${slmPhotoHtml(t, "task")}</div>
+      <div class="nz-havlink"><button type="button" class="btn nz-big" style="background:#6A1B9A;color:#fff" data-slm-havib>+ Log HAVIB for this tool</button><p class="help">Opens a new vibration measurement (V##) on this event with the area, tool, make / model, serial and task already filled in.</p></div></div>`;
   }
   const slmMissing = t => S_MAIN.filter(k => num(sv(t, k)) == null);
   const rq = (t, k) => reqd(t) && !str((t.noise || {})[k]).trim() ? ' <span class="nz-req">required</span>' : "";
@@ -2107,7 +2136,7 @@
     const jb = e.target.closest && e.target.closest("[data-nz-jump],[data-nz-blockclose]");
     if (jb) { const m = document.getElementById("nzBlockModal"); if (m) m.remove(); if (jb.dataset.nzJump != null) jumpTo(jb.dataset.nzJump, jb.dataset.nzJumptrain); return true; }
     if (havClick(e)) return true;
-    const b = e.target.closest && e.target.closest("[data-slm-mode],[data-slm-mode-change],[data-slm-meter-save],[data-slm-formcancel],[data-slm-medit],[data-slm-addmeter],[data-slm-cal],[data-slm-ref],[data-slm-calsave],[data-slm-calcancel],[data-slm-new],[data-slm-open],[data-slm-all],[data-slm-other],[data-slm-scope],[data-slm-next],[data-slm-done],[data-slm-back],[data-slm-reread],[data-slm-camopt],[data-slm-spec],[data-slm-specok],[data-slm-void],[data-slm-unvoid],[data-slm-jumpcal],[data-slm-gateopen],[data-slm-same],[data-slm-same-ev],[data-slm-chip],[data-slm-tdel]");
+    const b = e.target.closest && e.target.closest("[data-slm-mode],[data-slm-mode-change],[data-slm-meter-save],[data-slm-formcancel],[data-slm-medit],[data-slm-addmeter],[data-slm-cal],[data-slm-ref],[data-slm-calsave],[data-slm-calcancel],[data-slm-new],[data-slm-open],[data-slm-all],[data-slm-other],[data-slm-scope],[data-slm-next],[data-slm-done],[data-slm-back],[data-slm-reread],[data-slm-camopt],[data-slm-spec],[data-slm-specok],[data-slm-void],[data-slm-unvoid],[data-slm-jumpcal],[data-slm-gateopen],[data-slm-same],[data-slm-same-ev],[data-slm-chip],[data-slm-tdel],[data-slm-havib]");
     if (!b) return false;
     const c = C(), v = c.view();
     if (b.hasAttribute("data-slm-camopt")) { lsSet("envss-slm-camera-next", !!b.checked); return true; }
@@ -2204,6 +2233,7 @@
       if (!shared && !((t.photoRefs || {})[pid] || {}).reusedFrom && c.photos && c.photos.discard) c.photos.discard(pid);
       note(t, "Equipment / task photo removed", "photo " + (i + 1) + (shared ? " (still on another reading)" : "")); c.saveQuiet(); slmPaintTask(t); slmPaintChecks(t); return true;
     }
+    if (b.hasAttribute("data-slm-havib")) { slmToHav(t); return true; }
     if (b.hasAttribute("data-slm-same")) {
       if (slmEmpty(t)) { alert("Nothing entered on this reading yet."); return true; }
       if (slmBlocked(t)) return true;
@@ -2389,7 +2419,7 @@
   g.ENVSS_NOISE = { version: NOISE_VERSION, loaded: true, rejects, startGaps, equipHtml, hpdFields, installTrainLayer, stopGaps, needsHpdAtStop, setStopValues,
     flags, parseScreen, calState, calEntryOk, duplicates, extraItems, device,
     addMeasurement, isNoiseEvent, nextEnvssNo, usedValues, optionOf,
-    havib: { list: havList, summary: havSummary, no: havNo, newMeasurement: havNew, done: havDone, need: havNeed },
+    havib: { list: havList, summary: havSummary, no: havNo, newMeasurement: havNew, done: havDone, need: havNeed, fromSlm: slmToHav, open: id => { havUi.open = id || null; } },
     lockdown: { reqMissing: slmReqMissing, done: slmDone, steps: noiseSteps, blockers: noiseBlockers, parsePlate, taskPhotos, openIncomplete: slmOpenIncomplete, hasData: t => isSlm23(t) ? !slmEmpty(t) : !!(t && (t.startAt || t.endAt)) },
-    slm: { lcdBox, lcdCrops, fixRecordId, ocrState: (id, w) => (slmOcr.get(id) || {})[w] || null, isSlm23, parseSlmScreen, parseSlmSpectrum, linesFromWords, mergeScreen, slmFlags, slmReadFile, bandBoxes, cropPlan, cropValue, mergeSpectrum, slmNew, slmAdd, slmComplete, meters, mcal, SLM_BANDS, fillScreen, fillSpectrum } };
+    slm: { preToday, openIncomplete: slmOpenIncomplete, lastLive: slmLastLive, readings: slmReadings, isEmpty: slmEmpty, lcdBox, lcdCrops, fixRecordId, ocrState: (id, w) => (slmOcr.get(id) || {})[w] || null, isSlm23, parseSlmScreen, parseSlmSpectrum, linesFromWords, mergeScreen, slmFlags, slmReadFile, bandBoxes, cropPlan, cropValue, mergeSpectrum, slmNew, slmAdd, slmComplete, meters, mcal, SLM_BANDS, fillScreen, fillSpectrum } };
 })(window);

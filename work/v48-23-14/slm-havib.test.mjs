@@ -1,5 +1,6 @@
 /* v48.23.14 (John, 11 Dec 2026, after Austal 0019404-HHMP-003): SLM equipment / task fields + photo, separate
    "+ Vibration measurement" (HAVIB, V01 ...) with HAV meter + tool info, blank-value warning at Save & next, reader helpers.
+   Quick switcher (12 Dec): sticky switcher bar, + Measure router, + Log HAVIB for this tool.
    Usage: ROOT=<repo> [SHOTS=<dir>] node work/v48-23-14/slm-havib.test.mjs
    Chromebook 1366x768 + 1920x869 and Pixel 7. Made-up data only; Supabase mocked in memory (no production reads or writes). */
 import fs from "fs"; import path from "path";
@@ -200,6 +201,89 @@ for (const vp of Object.keys(VPS)) {
   check(L("Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"), ov.code === "0019999-VENT-002" && ov.o && ov.a && ov.keep === false, JSON.stringify(ov));
   /* banner when a background read finishes without values after leaving */
   const bn = await page.evaluate(() => { const S = ENVSS_NOISE; const t = db.trains.find(x => x.id === "tOld"); return typeof S.slm.ocrState === "function"; });
+
+  /* ===== v48.23.14 quick switcher (John, 12 Dec 2026 t1224u / t1225u): sticky switcher bar, + Measure router, + Log HAVIB for this tool ===== */
+  page.dlg = "accept";
+  await page.evaluate(TODAY => {
+    db.projects.push({ id: "p2", number: "0019888", name: "probe switcher", source: "field", site: "Test site" }, { id: "p3", number: "0019777", name: "probe router", source: "field", site: "Test site" });
+    const tr = (id, ev, no, kind, extra) => Object.assign({ id, eventId: ev, pouch: String(no), sampleNo: no, trainKind: kind, contaminantId: kind.startsWith("noise") ? "NOISE" : "", mode: kind.endsWith("static") ? "static" : "personal", status: "prepped", shiftDate: TODAY, audit: [], location: "", person: { first: "A", last: "B" }, rpd: {}, hpd: {} }, extra || {});
+    db.events.push({ id: "a1", projectId: "p2", code: "0019888-HHMP-001", type: "hygiene", date: TODAY, stage: "planned", audit: [] },
+      { id: "n1", projectId: "p2", code: "0019888-NSEOC-ACA-001", type: "hygiene", podioEventKind: "noise", date: TODAY, stage: "planned", audit: [], noiseMode: "slm", noiseEquip: [{ id: "m9", type: "slm", model: "B&K 2250", serial: "3008286", slmClass: "1", labCal: "2026-03-12" }] },
+      { id: "v1", projectId: "p2", code: "0019888-VENT-001", type: "hygiene", podioEventKind: "vent", date: TODAY, stage: "planned", audit: [] },
+      { id: "h3", projectId: "p3", code: "0019777-HHMP-001", type: "hygiene", date: TODAY, stage: "planned", audit: [] });
+    db.trains.push(tr("qa1", "a1", 1, "airborne_personal"), tr("qa2", "a1", 2, "airborne_personal"), tr("qd1", "a1", 3, "noise_personal"));
+    persist();
+  }, TODAY);
+  await page.evaluate(() => openEvent("a1")); await sleep(400); await dismiss(page, 400);
+  const qb = await page.evaluate(() => { const b = document.getElementById("qswBar"), hh = Math.round(document.querySelector(".app-header").getBoundingClientRect().height);
+    return { bar: !!b, keys: [...document.querySelectorAll("#qswBar [data-qsw]")].map(x => x.dataset.qsw + "=" + x.textContent + (x.classList.contains("on") ? "*" : "")), pos: b && getComputedStyle(b).position, top: b && parseInt(b.style.top, 10), hh, measure: !!document.getElementById("qswMeasure"), over: document.documentElement.scrollWidth - innerWidth, pillsOver: b ? b.getBoundingClientRect().right - innerWidth : 99 }; });
+  check(L("switcher bar on the event screen: Air (2)* / Dose badges (1) / SLM (0) / HAVIB (0) / Vent (0) pills, current one highlighted, + Measure"), qb.bar && qb.keys.join() === "air=Air (2)*,dose=Dose badges (1),slm=SLM (0),havib=HAVIB (0),vent=Vent (0)" && qb.measure, JSON.stringify(qb));
+  check(L("switcher bar is sticky under the app header with no horizontal page overflow"), qb.pos === "sticky" && qb.top === qb.hh && qb.over <= 0 && qb.pillsOver <= 1, JSON.stringify(qb));
+  await page.evaluate(() => window.scrollTo(0, 400)); await sleep(150);
+  check(L("bar stays at the top while scrolling"), await page.evaluate(() => { const b = document.getElementById("qswBar"), r = b.getBoundingClientRect(); return document.documentElement.scrollHeight <= innerHeight + 5 || Math.abs(r.top - parseInt(b.style.top, 10)) <= 2; }));
+  await screenshot(page, vp + "-07-switcher-air");
+  await click(page, '#qswBar [data-qsw="slm"]'); await sleep(400); await dismiss(page, 300);
+  const qs1 = await page.evaluate(() => ({ ev: view.eventId, on: ((document.querySelector("#qswBar .qsw-pill.on") || {}).dataset || {}).qsw, slm: !!document.getElementById("nzSlm"), page: view.page }));
+  check(L("one tap on SLM opens the noise event (no Project events screen) with SLM highlighted and its card shown"), qs1.page === "event" && qs1.ev === "n1" && qs1.on === "slm" && qs1.slm, JSON.stringify(qs1));
+  await click(page, '#qswBar [data-qsw="vent"]'); await sleep(400); await dismiss(page, 300);
+  check(L("one tap on Vent opens the vent survey"), await page.evaluate(() => view.page === "event" && view.eventId === "v1" && document.querySelector("#qswBar .qsw-pill.on").dataset.qsw === "vent"));
+  await click(page, '#qswBar [data-qsw="dose"]'); await sleep(400); await dismiss(page, 300);
+  check(L("Dose badges goes to the event that holds the dose badges (the hygiene event here)"), await page.evaluate(() => view.eventId === "a1" && document.querySelector("#qswBar .qsw-pill.on").dataset.qsw === "dose"));
+  /* + Measure from Project events: SLM with no pre-cal today -> pre-cal check, nothing created */
+  const nEv0 = await page.evaluate(() => db.events.length), nT0 = await page.evaluate(() => db.trains.length);
+  await page.evaluate(() => openProject("p2")); await sleep(400); await dismiss(page, 300);
+  check(L("Project events screen has + Measure"), await click(page, "#qswMeasureProj"));
+  await sleep(200);
+  const mn = await page.evaluate(() => [...document.querySelectorAll("#qswMenu [data-qsw-add]")].map(b => b.dataset.qswAdd + ":" + (b.textContent.match(/→ (\S+)/) || [])[1]));
+  check(L("+ Measure picker: Air / Dose badge / SLM / Vibration / Vent, each naming the event it goes into"), mn.join() === "air:0019888-HHMP-001,dose:0019888-NSEOC-ACA-001,slm:0019888-NSEOC-ACA-001,havib:0019888-NSEOC-ACA-001,vent:0019888-VENT-001", JSON.stringify(mn));
+  await screenshot(page, vp + "-08-measure-menu");
+  await click(page, '[data-qsw-add="slm"]'); await sleep(500); await dismiss(page, 300);
+  const pc = await page.evaluate(() => ({ page: view.page, ev: view.eventId, cal: !!document.getElementById("nzSlmCal"), toast: (document.getElementById("qswToast") || {}).textContent || "", n: db.trains.length, e: db.events.length }));
+  check(L("+ SLM reading honours Step 1: no pre-cal today = opens the noise event's pre-cal check with the notice, no reading made, no event made"), pc.page === "event" && pc.ev === "n1" && pc.cal && /Step 1/.test(pc.toast) && pc.n === nT0 && pc.e === nEv0, JSON.stringify(pc));
+  await page.evaluate(() => { const ev = eventById("n1"); ev.noiseCal = { [todayAwst()]: { meters: { m9: { pre: { ref: "94.0", reading: "94.0", calSerial: "CAL9", at: new Date().toISOString(), by: "test", result: "pass", dev: 0 } } } } }; persist(); openEvent("a1"); }); await sleep(400); await dismiss(page, 300);
+  await click(page, "#qswMeasure"); await sleep(200); await click(page, '[data-qsw-add="slm"]'); await sleep(500); await dismiss(page, 300);
+  const sr = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return { page: view.page, ev: t && t.eventId, slm: !!(t && t.noise && t.noise.slm23), req: t && t.noise.req, e: db.events.length, form: !!document.getElementById("nzS") }; });
+  check(L("+ SLM reading from the event bar (pre-cal done) opens a new SLM reading on the existing noise event, no duplicate event"), sr.page === "train" && sr.ev === "n1" && sr.slm && sr.req === 1 && sr.form && sr.e === nEv0, JSON.stringify(sr));
+  const slmId = await page.evaluate(() => view.trainId);
+  /* + Log HAVIB for this tool */
+  await click(page, '[data-slm-scope="task"]'); await sleep(300);
+  check(L("SLM reading shows + Log HAVIB for this tool beside the equipment fields"), await page.evaluate(() => /Log HAVIB for this tool/.test((document.querySelector("#nzS-equip [data-slm-havib]") || {}).textContent || "")));
+  for (const [k, v] of [["source", "Bay 2 hull block"], ["equipName", "Needle scaler"], ["equipMake", "Atlas Copco RRC 22"], ["equipSerial", "SN778"], ["equipTask", "Descaling weld spatter"]]) await type(page, "#nzS-" + k, v);
+  page.dlg = "dismiss"; msgs.length = 0; await click(page, "[data-slm-havib]"); await sleep(300); page.dlg = "accept";
+  check(L("unfinished reading: + Log HAVIB warns it stays a draft (lists what is missing); Cancel stays on the reading with the red list"), msgs.some(m => /kept as a draft/.test(m) && /Meter screen photo/.test(m)) && await page.evaluate(id => view.page === "train" && view.trainId === id && !!document.getElementById("nzS-reqlist"), slmId), JSON.stringify(msgs));
+  msgs.length = 0; await click(page, "[data-slm-havib]"); await sleep(500); await dismiss(page, 300);
+  const hv = await page.evaluate(id => { const ev = eventById("n1"), h = (ev.havib || []).slice(-1)[0] || {}, v = k => (document.getElementById("nzH-" + k) || {}).value; const t = db.trains.find(x => x.id === id);
+    return { page: view.page, ev: view.eventId, title: (document.querySelector("#nzHForm strong") || {}).textContent, f: [v("location"), v("equipName"), v("equipMake"), v("equipSerial"), v("task")], from: h.fromSlm === id, back: !!document.querySelector('[data-hav-backslm="' + id + '"]'), kept: t && t.status === "prepped" && t.noise.equipName === "Needle scaler", audit: (t.audit || []).some(a => /Log HAVIB for this tool/.test(a.action)), pill: (document.querySelector('#qswBar [data-qsw="havib"]') || {}).textContent }; }, slmId);
+  check(L("+ Log HAVIB opens V01 on the same noise event with area, tool, make / model, serial and task filled; reading kept (draft) and audited"), hv.page === "event" && hv.ev === "n1" && /V01/.test(hv.title) && hv.f.join("|") === "Bay 2 hull block|Needle scaler|Atlas Copco RRC 22|SN778|Descaling weld spatter" && hv.from && hv.kept && hv.audit, JSON.stringify(hv));
+  check(L("HAVIB form has ← Back to SLM reading; switcher pill counts live: HAVIB (V01)"), hv.back && hv.pill === "HAVIB (V01)", JSON.stringify(hv));
+  await screenshot(page, vp + "-09-havib-from-slm");
+  await click(page, "[data-hav-backslm]"); await sleep(400);
+  check(L("← Back to SLM reading returns to the same reading"), await page.evaluate(id => view.page === "train" && view.trainId === id, slmId));
+  /* the hard required-field gate still holds through + Measure */
+  await page.evaluate(() => openEvent("v1")); await sleep(300); await dismiss(page, 300);
+  const nT1 = await page.evaluate(() => db.trains.length);
+  await click(page, "#qswMeasure"); await sleep(200); await click(page, '[data-qsw-add="slm"]'); await sleep(500); await dismiss(page, 300);
+  const og = await page.evaluate(() => ({ page: view.page, id: view.trainId, n: db.trains.length, toast: (document.getElementById("qswToast") || {}).textContent }));
+  check(L("+ SLM reading with an unfinished reading opens that reading (required-field gate kept), no new reading"), og.page === "train" && og.id === slmId && og.n === nT1 && /not finished/.test(og.toast), JSON.stringify(og));
+  /* + Vibration and + Air from the router */
+  await page.evaluate(() => openProject("p2")); await sleep(300); await click(page, "#qswMeasureProj"); await sleep(200); await click(page, '[data-qsw-add="havib"]'); await sleep(500); await dismiss(page, 300);
+  check(L("+ Vibration (HAVIB) from Project events opens a new V02 on the existing noise event"), await page.evaluate(() => view.page === "event" && view.eventId === "n1" && /V02/.test((document.querySelector("#nzHForm strong") || {}).textContent || "") && db.events.filter(e => e.projectId === "p2").length === 3));
+  await click(page, "#qswMeasure"); await sleep(200); await click(page, '[data-qsw-add="air"]'); await sleep(400);
+  check(L("+ Air sample opens Add sample on the hygiene event"), await page.evaluate(() => view.page === "pickType" && view.eventId === "a1"));
+  await click(page, "#qswMeasure"); await sleep(100);
+  check(L("no + Measure on the Add sample screen (event screens and Project events only)"), !(await page.evaluate(() => !!document.getElementById("qswMeasure"))));
+  /* router makes a locked event only when none of that type is open */
+  await page.evaluate(() => openProject("p3")); await sleep(300);
+  page.dlg = "dismiss"; msgs.length = 0; await click(page, "#qswMeasureProj"); await sleep(200); await click(page, '[data-qsw-add="havib"]'); await sleep(300); page.dlg = "accept";
+  check(L("no noise event: + Vibration asks before making one; Cancel makes nothing"), msgs.some(m => /Create 0019777-HAVIB-001/.test(m)) && await page.evaluate(() => db.events.filter(e => e.projectId === "p3").length === 1), JSON.stringify(msgs));
+  await click(page, "#qswMeasureProj"); await sleep(200); await click(page, '[data-qsw-add="vent"]'); await sleep(500);
+  const mk = await page.evaluate(() => { const e = db.events.find(x => x.projectId === "p3" && x.podioEventKind === "vent"); return { code: e && e.code, kind: e && eventTypeLabel(e), audit: e && e.audit.some(a => a.action === "Created from + Measure" && a.to === e.code), page: view.page, ev: view.eventId === (e && e.id), rename: e && window.envssEventLock.mismatch(e) }; });
+  check(L("no vent event: + Vent reading makes 0019777-VENT-001 (Vent survey, locked title, audited) and opens Add measurement in it"), mk.code === "0019777-VENT-001" && mk.kind === "Vent survey" && mk.audit && mk.page === "pickType" && mk.ev && !mk.rename, JSON.stringify(mk));
+  await page.evaluate(() => openProject("p3")); await sleep(300); await click(page, "#qswMeasureProj"); await sleep(200); await click(page, '[data-qsw-add="vent"]'); await sleep(400);
+  check(L("+ Vent reading again routes into 0019777-VENT-001 (never a duplicate)"), await page.evaluate(() => db.events.filter(e => e.projectId === "p3").length === 2 && eventById(view.eventId).code === "0019777-VENT-001"));
+  await page.evaluate(() => openProject("p3")); await sleep(300); await click(page, "#qswMeasureProj"); await sleep(200); await click(page, '[data-qsw-add="dose"]'); await sleep(400);
+  const dz = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); return { page: view.page, kind: t && t.trainKind, ev: t && eventById(t.eventId).code, n: db.events.filter(e => e.projectId === "p3").length }; });
+  check(L("+ Dose badge with no noise event goes into the hygiene event as a noise · personal dose badge"), dz.page === "train" && dz.kind === "noise_personal" && dz.ev === "0019777-HHMP-001" && dz.n === 2, JSON.stringify(dz));
   check(L("no page errors or console errors"), !errs.length, JSON.stringify(errs));
   void bn; await ctx.close();
 }

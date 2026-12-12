@@ -1,6 +1,6 @@
 {
- "when": "2026-12-12T04:00:50.523Z",
- "passed": 134,
+ "when": "2026-12-12T04:43:27.498Z",
+ "passed": 203,
  "failed": 0,
  "results": [
   {
@@ -185,6 +185,98 @@
   },
   {
    "ok": true,
+   "name": "chromebook: switcher bar on the event screen: Air (2)* / Dose badges (1) / SLM (0) / HAVIB (0) / Vent (0) pills, current one highlighted, + Measure"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: switcher bar is sticky under the app header with no horizontal page overflow"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: bar stays at the top while scrolling"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: one tap on SLM opens the noise event (no Project events screen) with SLM highlighted and its card shown"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: one tap on Vent opens the vent survey"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Dose badges goes to the event that holds the dose badges (the hygiene event here)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Project events screen has + Measure"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Measure picker: Air / Dose badge / SLM / Vibration / Vent, each naming the event it goes into"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + SLM reading honours Step 1: no pre-cal today = opens the noise event's pre-cal check with the notice, no reading made, no event made"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + SLM reading from the event bar (pre-cal done) opens a new SLM reading on the existing noise event, no duplicate event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: SLM reading shows + Log HAVIB for this tool beside the equipment fields"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: unfinished reading: + Log HAVIB warns it stays a draft (lists what is missing); Cancel stays on the reading with the red list"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Log HAVIB opens V01 on the same noise event with area, tool, make / model, serial and task filled; reading kept (draft) and audited"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: HAVIB form has ← Back to SLM reading; switcher pill counts live: HAVIB (V01)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: ← Back to SLM reading returns to the same reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + SLM reading with an unfinished reading opens that reading (required-field gate kept), no new reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Vibration (HAVIB) from Project events opens a new V02 on the existing noise event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Air sample opens Add sample on the hygiene event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no + Measure on the Add sample screen (event screens and Project events only)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no noise event: + Vibration asks before making one; Cancel makes nothing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no vent event: + Vent reading makes 0019777-VENT-001 (Vent survey, locked title, audited) and opens Add measurement in it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Vent reading again routes into 0019777-VENT-001 (never a duplicate)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Dose badge with no noise event goes into the hygiene event as a noise · personal dose badge"
+  },
+  {
+   "ok": true,
    "name": "chromebook: no page errors or console errors"
   },
   {
@@ -361,6 +453,98 @@
   },
   {
    "ok": true,
+   "name": "chromebook1920: switcher bar on the event screen: Air (2)* / Dose badges (1) / SLM (0) / HAVIB (0) / Vent (0) pills, current one highlighted, + Measure"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: switcher bar is sticky under the app header with no horizontal page overflow"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: bar stays at the top while scrolling"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: one tap on SLM opens the noise event (no Project events screen) with SLM highlighted and its card shown"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: one tap on Vent opens the vent survey"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Dose badges goes to the event that holds the dose badges (the hygiene event here)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Project events screen has + Measure"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Measure picker: Air / Dose badge / SLM / Vibration / Vent, each naming the event it goes into"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + SLM reading honours Step 1: no pre-cal today = opens the noise event's pre-cal check with the notice, no reading made, no event made"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + SLM reading from the event bar (pre-cal done) opens a new SLM reading on the existing noise event, no duplicate event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: SLM reading shows + Log HAVIB for this tool beside the equipment fields"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: unfinished reading: + Log HAVIB warns it stays a draft (lists what is missing); Cancel stays on the reading with the red list"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Log HAVIB opens V01 on the same noise event with area, tool, make / model, serial and task filled; reading kept (draft) and audited"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: HAVIB form has ← Back to SLM reading; switcher pill counts live: HAVIB (V01)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: ← Back to SLM reading returns to the same reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + SLM reading with an unfinished reading opens that reading (required-field gate kept), no new reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Vibration (HAVIB) from Project events opens a new V02 on the existing noise event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Air sample opens Add sample on the hygiene event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: no + Measure on the Add sample screen (event screens and Project events only)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: no noise event: + Vibration asks before making one; Cancel makes nothing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: no vent event: + Vent reading makes 0019777-VENT-001 (Vent survey, locked title, audited) and opens Add measurement in it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Vent reading again routes into 0019777-VENT-001 (never a duplicate)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Dose badge with no noise event goes into the hygiene event as a noise · personal dose badge"
+  },
+  {
+   "ok": true,
    "name": "chromebook1920: no page errors or console errors"
   },
   {
@@ -534,6 +718,98 @@
   {
    "ok": true,
    "name": "pixel7: Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: switcher bar on the event screen: Air (2)* / Dose badges (1) / SLM (0) / HAVIB (0) / Vent (0) pills, current one highlighted, + Measure"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: switcher bar is sticky under the app header with no horizontal page overflow"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: bar stays at the top while scrolling"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: one tap on SLM opens the noise event (no Project events screen) with SLM highlighted and its card shown"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: one tap on Vent opens the vent survey"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Dose badges goes to the event that holds the dose badges (the hygiene event here)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Project events screen has + Measure"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Measure picker: Air / Dose badge / SLM / Vibration / Vent, each naming the event it goes into"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + SLM reading honours Step 1: no pre-cal today = opens the noise event's pre-cal check with the notice, no reading made, no event made"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + SLM reading from the event bar (pre-cal done) opens a new SLM reading on the existing noise event, no duplicate event"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: SLM reading shows + Log HAVIB for this tool beside the equipment fields"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: unfinished reading: + Log HAVIB warns it stays a draft (lists what is missing); Cancel stays on the reading with the red list"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Log HAVIB opens V01 on the same noise event with area, tool, make / model, serial and task filled; reading kept (draft) and audited"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: HAVIB form has ← Back to SLM reading; switcher pill counts live: HAVIB (V01)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: ← Back to SLM reading returns to the same reading"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + SLM reading with an unfinished reading opens that reading (required-field gate kept), no new reading"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Vibration (HAVIB) from Project events opens a new V02 on the existing noise event"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Air sample opens Add sample on the hygiene event"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no + Measure on the Add sample screen (event screens and Project events only)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no noise event: + Vibration asks before making one; Cancel makes nothing"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no vent event: + Vent reading makes 0019777-VENT-001 (Vent survey, locked title, audited) and opens Add measurement in it"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Vent reading again routes into 0019777-VENT-001 (never a duplicate)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Dose badge with no noise event goes into the hygiene event as a noise · personal dose badge"
   },
   {
    "ok": true,
