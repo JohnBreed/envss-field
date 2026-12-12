@@ -15869,6 +15869,9 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     ".gps-acc{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:10px;font-size:12px;font-weight:700}",
     ".gps-acc-good{background:#D7F5E6;color:#0B5B37}.gps-acc-fair{background:#FFF0D6;color:#7A4A00}.gps-acc-poor{background:#FDE0DE;color:#9B1C14}",
     ".gm-ov{position:fixed;inset:0;z-index:9000;background:#fff;display:flex;flex-direction:column}",
+    ".gm-ov,.gm-ov .gm-side,.gm-ov .gm-row,.gm-ov .help,.gm-ov .muted{color:#14284B;opacity:1}.gm-ov .muted{color:#4A5674}",
+    ".gm-ov .chip,.gm-ov .btn.ghost{background:#fff;color:#14284B;border:1.5px solid #14284B;opacity:1}",
+    ".gm-ov .chip.on{background:#14284B;color:#fff}",
     ".gm-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #DDE2EC;background:#F6F8FB}",
     ".gm-title{font-weight:700;color:var(--navy,#14284B);flex:1 1 220px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".gm-head .chip{cursor:pointer}.gm-head .chip.on{background:var(--navy,#14284B);color:#fff}",
@@ -16013,7 +16016,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     st.mode = "plain";
     box.innerHTML = `<div class="gm-plain" id="gmPlain"></div><div class="gm-note">${E(note || "Plain coordinate view (map tiles not available). North is up.")}</div>`;
     const pl = box.querySelector("#gmPlain");
-    const W = pl.clientWidth || 600, H = pl.clientHeight || 400, pad = 40;
+    const W = pl.clientWidth || 600, H = pl.clientHeight || 400, pad = 80;
     let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
     mapped.forEach(r => { minLat = Math.min(minLat, r.fix.lat); maxLat = Math.max(maxLat, r.fix.lat); minLng = Math.min(minLng, r.fix.lng); maxLng = Math.max(maxLng, r.fix.lng); });
     const midLat = (minLat + maxLat) / 2, kx = Math.cos(midLat * Math.PI / 180);
