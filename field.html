@@ -1981,6 +1981,7 @@ function render() {
   else if (view.page === "newProject") root.innerHTML = newProjectHtml();
   else if (view.page === "editEvent") root.innerHTML = editEventHtml();
   else if (view.page === "pickType") root.innerHTML = pickTypeHtml();
+  else if (view.page === "site" && typeof window.siteOverviewHtml === "function") root.innerHTML = window.siteOverviewHtml();   /* site overview (feat/site-sample-overview) */
   bind();
 }
 
@@ -15727,6 +15728,327 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     return _openTrain.apply(this, arguments);
   };
   window.openTrain = openTrain;
+})();
+</script>
+<script>
+/* ===== Site overview + multi-day Stop & schedule next run (John, 12 Dec 2026 AWST; feature branch feat/site-sample-overview, not published).
+   (1) Site overview: every sample across every event of the project (or every project at the same site) in one checklist, grouped by AWST day
+       (Earlier / Overdue, Today, Tomorrow, later days), green = running, orange = not started / scheduled, muted = stopped / void, Active only filter.
+   (2) Schedule next run on this pump: offered right after STOP on pump samples (and as a button on a stopped pump sample). Same pump, event,
+       location and start flow; start defaults to tomorrow 07:00 AWST; new cowl typed or scanned (duplicate check). Creates a prepped sample with
+       scheduledStartAt / scheduledFromSampleId; logged in the existing t.audit and ev.audit only.
+   GPS and audit shown on the overview are read straight from t.startLoc / t.endLoc / t.audit (read-only, no copies). The arrival check-off ticks
+   are a device-only visual checklist (localStorage, today only); they are not written to the sample. ===== */
+(function () {
+  "use strict";
+  const TZ = "Australia/Perth";
+  const e9 = s => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s));
+  const str = v => (v == null ? "" : String(v)).trim();
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function ymdAwst(iso) { const t = Date.parse(iso); if (!isFinite(t)) return ""; return new Date(t + 8 * 3600e3).toISOString().slice(0, 10); }
+  function hmAwst(iso) { const t = Date.parse(iso); if (!isFinite(t)) return ""; return new Date(t + 8 * 3600e3).toISOString().slice(11, 16); }
+  function fmtDay(ymd) { const p = String(ymd || "").split("-").map(Number); if (p.length < 3 || !p[0]) return ymd || ""; const d = new Date(Date.UTC(p[0], p[1] - 1, p[2])); return WK[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()]; }
+  function fmtWhen(iso) { const y = ymdAwst(iso); return y ? fmtDay(y) + " " + hmAwst(iso) : ""; }
+  function awstIso(ymd, hm) { if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd || "") || !/^\d{2}:\d{2}$/.test(hm || "")) return ""; const t = Date.parse(ymd + "T" + hm + ":00+08:00"); return isFinite(t) ? new Date(t).toISOString() : ""; }
+  const fibre = t => (typeof isFibreTrain === "function" && isFibreTrain(t));
+  const voided = t => ["rejected", "fault", "not_used"].includes(t.status) || (fibre(t) && !!t.rejectCode);
+  function state(t) {
+    if (voided(t)) return "void";
+    if (isBlank(t)) return "blank";
+    if (t.status === "running") return "running";
+    if (isStoppedTrain(t) || ["ended", "sample_stopped", "uploaded"].includes(t.status) || t.endAt) return "stopped";
+    return t.scheduledStartAt ? "scheduled" : "notstarted";
+  }
+  const ACTIVE = new Set(["running", "notstarted", "scheduled"]);
+  function dayOf(t, ev) {
+    if (t.status === "running" && t.startAt) return ymdAwst(t.startAt);
+    if (t.scheduledStartAt && !t.startAt) return ymdAwst(t.scheduledStartAt);
+    if (t.shiftDate) return t.shiftDate;
+    if (t.startAt) return ymdAwst(t.startAt);
+    return (ev && ev.date) || "";
+  }
+  function bucketOf(day) {
+    const today = todayAwst(), tom = addDaysAwst(today, 1);
+    if (!day) return { key: "nodate", label: "No date", rank: 9 };
+    if (day < today) return { key: "earlier", label: "Earlier / Overdue", rank: 0 };
+    if (day === today) return { key: "today", label: "Today", rank: 1 };
+    if (day === tom) return { key: "tomorrow", label: "Tomorrow", rank: 2 };
+    return { key: "later", label: "Later days", rank: 3 };
+  }
+  const STATE_LABEL = { running: "Running", notstarted: "Not started", scheduled: "Scheduled", stopped: "Stopped", void: "Rejected / void", blank: "Field blank" };
+  function gpsInfo(t) {
+    const parts = []; let warn = false;
+    [["Start", t.startAt, t.startLoc], ["Stop", t.endAt, t.endLoc]].forEach(([lbl, at, loc]) => {
+      if (!at) return;
+      if (loc && loc.lat != null) { const acc = Math.round(Number(loc.acc) || 0); if (acc <= 50) parts.push(lbl + " GPS ✓ ±" + acc + " m"); else { parts.push(lbl + " GPS >50 m (±" + acc + " m)"); warn = true; } }
+      else { parts.push(lbl + " No GPS"); warn = true; }
+    });
+    return { text: parts.length ? parts.join(" · ") : "GPS —", warn };
+  }
+  function lastAudit(t) {
+    const a = (t.audit || []).filter(x => x && x.at).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))).pop();
+    if (!a) return null;
+    const who = str(a.who).split(" <")[0].split(" · ")[0];
+    return { who, at: a.at, action: a.action || "", text: (a.action || "") + " · " + who + " · " + fmtWhen(a.at) + " AWST" };
+  }
+  /* device-only arrival checklist (today, AWST) */
+  const CK = "envss-site-checks-v1";
+  function checks() { try { const o = JSON.parse(localStorage.getItem(CK) || "{}"); const d = todayAwst(); return o && o.day === d ? o : { day: d, ids: {} }; } catch (e) { return { day: todayAwst(), ids: {} }; } }
+  function setCheck(id, on) { const o = checks(); if (on) o.ids[id] = new Date().toISOString(); else delete o.ids[id]; try { localStorage.setItem(CK, JSON.stringify(o)); } catch (e) {} }
+  const normSite = s => str(s).toLowerCase().replace(/\s+/g, " ");
+  function siteProjects(p) {
+    const s = normSite(p && p.site); if (!s) return [p];
+    return db.projects.filter(x => x && normSite(x.site) === s);
+  }
+  function rowsFor(pid, whole) {
+    const p = project(pid); if (!p) return [];
+    const pids = new Set((whole ? siteProjects(p) : [p]).map(x => x.id));
+    const evs = db.events.filter(e => pids.has(e.projectId));
+    const out = [];
+    evs.forEach(ev => trainsOf(ev.id).forEach(t => { const day = dayOf(t, ev); out.push({ t, ev, st: state(t), day, b: bucketOf(day) }); }));
+    return out;
+  }
+  function evShort(ev) { const p = project(ev.projectId); const c = str(ev.code); const n = p && p.number ? String(p.number) : ""; return n && c.indexOf(n + "-") === 0 ? c.slice(n.length + 1) : c; }
+  function who(t) { const p = t.person || {}; const n = [str(p.first), str(p.last)].filter(Boolean).join(" "); return [n, str(t.location)].filter(Boolean).join(" · ") || (isStatic(t) ? "Static" : "—"); }
+  function cowlOf(t) { if (fibre(t)) return cowlDisplay(t) || ""; return str(t.mediaId || t.cowlNo); }
+  function rowHtml(r, ck) {
+    const t = r.t, g = gpsInfo(t), la = lastAudit(t);
+    const pump = isNoise(t) ? (t.dosimeterSerial ? "Dosimeter " + t.dosimeterSerial : "") : (t.pumpSerial ? "Pump " + t.pumpSerial : (isPassive(t) ? "Passive badge" : ""));
+    const cw = cowlOf(t), du = str(t.duSerial);
+    const dayBadge = r.b.key === "earlier" ? (ACTIVE.has(r.st) ? "Overdue · " : "") + fmtDay(r.day) : r.b.key === "later" ? fmtDay(r.day) : r.b.key === "nodate" ? "No date" : r.b.label + " · " + fmtDay(r.day);
+    const sched = r.st === "scheduled" ? " " + hmAwst(t.scheduledStartAt) : r.st === "running" && t.startAt ? " since " + hmAwst(t.startAt) : "";
+    const on = !!ck.ids[t.id];
+    return '<div class="so-row so-' + r.st + (on ? " so-checked" : "") + '" data-so-train="' + e9(t.id) + '" data-so-state="' + r.st + '" data-so-bucket="' + r.b.key + '" data-so-event="' + e9(r.ev.id) + '">'
+      + '<label class="so-ck" title="Checked on arrival (this device, today)"><input type="checkbox" data-so-check="' + e9(t.id) + '"' + (on ? " checked" : "") + '><span class="sr">Checked</span></label>'
+      + '<div class="so-main"><div class="so-top"><span class="so-ev" title="' + e9(r.ev.code) + '">' + e9(evShort(r.ev)) + '</span> <b class="so-no">' + e9(displayNo(t)) + '</b> <span class="so-who">' + e9(who(t)) + '</span></div>'
+      + '<div class="so-meta">' + (pump ? '<span class="so-pump">' + e9(pump) + '</span>' : "") + (cw ? '<span class="so-cowl">' + (fibre(t) ? "Cowl " : "Media ") + e9(cw) + (du ? " · " + e9(du) : "") + '</span>' : (du ? '<span class="so-cowl">' + e9(du) + '</span>' : "")) + '</div>'
+      + '<div class="so-sub"><span class="so-gps' + (g.warn ? " warn" : "") + '">' + e9(g.text) + '</span>' + (la ? '<span class="so-audit" title="' + e9(la.text) + '">Last: ' + e9(la.action) + " · " + e9(la.who) + " · " + e9(fmtWhen(la.at)) + ' AWST</span>' : "") + (on ? '<span class="so-ckd">✓ Checked ' + e9(hmAwst(ck.ids[t.id])) + '</span>' : "") + '</div></div>'
+      + '<div class="so-side"><span class="so-state so-st-' + r.st + '">' + e9(STATE_LABEL[r.st] + sched) + '</span><span class="so-day so-day-' + r.b.key + '">' + e9(dayBadge) + '</span>'
+      + '<button type="button" class="btn mid so-open" data-so-open="' + e9(t.id) + '">Open</button></div></div>';
+  }
+  function siteOverviewHtml() {
+    const p = project(view.projectId);
+    if (!p) return '<div class="wrap">Missing project.</div>';
+    const so = view.so = Object.assign({ filter: "active", day: "all", whole: false }, view.so || {});
+    const sp = siteProjects(p), canWhole = sp.length > 1;
+    const whole = canWhole && so.whole;
+    const all = rowsFor(p.id, whole);
+    const ck = checks();
+    const nEv = new Set(all.map(r => r.ev.id)).size;
+    let rows = all.filter(r => so.filter === "all" || ACTIVE.has(r.st));
+    if (so.day !== "all") rows = rows.filter(r => r.b.key === so.day);
+    rows.sort((a, b) => a.b.rank - b.b.rank || String(a.day).localeCompare(String(b.day)) || (a.st === "running" ? 0 : 1) - (b.st === "running" ? 0 : 1) || String(a.ev.code).localeCompare(String(b.ev.code)) || sampleNoOf(a.t) - sampleNoOf(b.t));
+    const cnt = k => all.filter(r => r.st === k).length;
+    const groups = []; rows.forEach(r => { const k = r.b.key === "later" ? "later:" + r.day : r.b.key; let g = groups.find(x => x.k === k); if (!g) { g = { k, b: r.b, day: r.day, rows: [] }; groups.push(g); } g.rows.push(r); });
+    const dayChip = (k, l) => '<button type="button" class="chip ' + (so.day === k ? "on" : "") + '" data-so-day="' + k + '">' + l + '</button>';
+    return '<div class="wrap so-wrap" id="siteOverview">'
+      + '<button class="btn ghost" onclick="openProject(\'' + e9(p.id) + '\')">← Project events</button>'
+      + '<div class="row" style="margin-top:10px"><div class="grow"><h2 class="brand-type" style="margin:0;color:var(--navy)">Site overview</h2>'
+      + '<div class="proj-job">' + e9(typeof envssProjectCode === "function" ? envssProjectCode(p) : p.number) + '</div><div class="proj-name">' + e9(p.name || "") + (p.site ? " · " + e9(p.site) : "") + '</div>'
+      + '<div class="muted" id="soCounts">' + all.length + " sample" + (all.length === 1 ? "" : "s") + " across " + nEv + " event" + (nEv === 1 ? "" : "s") + " · " + cnt("running") + " running · " + (cnt("notstarted") + cnt("scheduled")) + " not started · " + cnt("stopped") + " stopped</div></div></div>"
+      + '<div class="filters so-filters"><button type="button" class="chip ' + (so.filter === "active" ? "on" : "") + '" data-so-filter="active" id="soActive">Active only</button><button type="button" class="chip ' + (so.filter === "all" ? "on" : "") + '" data-so-filter="all" id="soAll">All</button>'
+      + '<span class="so-sep"></span>' + dayChip("all", "All days") + dayChip("earlier", "Overdue / earlier") + dayChip("today", "Today") + dayChip("tomorrow", "Tomorrow") + dayChip("later", "Later")
+      + (canWhole ? '<span class="so-sep"></span><button type="button" class="chip ' + (whole ? "on" : "") + '" data-so-whole="1" id="soWhole">Whole site · ' + sp.length + ' projects</button>' : "") + '</div>'
+      + '<p class="help so-legend"><span class="so-dot so-running"></span> running <span class="so-dot so-notstarted"></span> not started / scheduled <span class="so-dot so-stopped"></span> stopped / void. GPS and the last audit entry are read from each sample. Ticks are this device only (today).</p>'
+      + (groups.length ? groups.map(g => '<div class="so-group" data-so-group="' + g.b.key + '"><h3 class="so-gh">' + e9(g.b.key === "later" ? fmtDay(g.day) + " · Later" : g.b.key === "earlier" || g.b.key === "nodate" ? g.b.label : g.b.label + " · " + fmtDay(g.day)) + ' <span class="muted">(' + g.rows.length + ')</span></h3>' + g.rows.map(r => rowHtml(r, ck)).join("") + '</div>').join("")
+        : '<div class="empty" id="soEmpty">' + (so.filter === "active" ? "No running or not-started samples on this site" + (so.day !== "all" ? " for this day" : "") + "." : "No samples.") + '</div>')
+      + '</div>';
+  }
+  window.siteOverviewHtml = siteOverviewHtml;
+  window.openSiteOverview = function (pid) { view.page = "site"; view.projectId = pid; view.siteReturn = pid; render(); try { window.scrollTo(0, 0); } catch (e) {} };
+  function bindSite() {
+    const root = document.getElementById("siteOverview"); if (!root) return;
+    root.querySelectorAll("[data-so-filter]").forEach(b => b.onclick = () => { view.so.filter = b.dataset.soFilter; render(); });
+    root.querySelectorAll("[data-so-day]").forEach(b => b.onclick = () => { view.so.day = b.dataset.soDay; render(); });
+    root.querySelectorAll("[data-so-whole]").forEach(b => b.onclick = () => { view.so.whole = !view.so.whole; render(); });
+    root.querySelectorAll("[data-so-open]").forEach(b => b.onclick = e => { e.stopPropagation(); view.siteReturn = view.projectId; openTrain(b.dataset.soOpen); });
+    root.querySelectorAll("[data-so-check]").forEach(c => c.onchange = () => { setCheck(c.dataset.soCheck, c.checked); render(); });
+  }
+  /* ---------- multi-day: schedule the next run on this pump ---------- */
+  function eligible(t) { return !!t && !isBlank(t) && !isNoise(t) && !isPassive(t) && !voided(t) && (fibre(t) || !!str(t.pumpSerial) || (t.trainKind || "airborne_personal").indexOf("airborne") === 0); }
+  function successors(t) { return db.trains.filter(x => x && x.scheduledFromSampleId === t.id); }
+  function sameFamilyEvents(t) { const ev = eventById(t.eventId); if (!ev) return []; const f = fibre(t); return db.events.filter(e => e.projectId === ev.projectId && (typeof isFibreEvent === "function" ? isFibreEvent(e) === f : true)); }
+  function cowlKey(t) { return fibre(t) ? cowlDigits(t.cowlNo || t.mediaId) : str(t.mediaId || t.cowlNo).toUpperCase(); }
+  function cowlHits(val, isF, exceptId) {
+    const k = isF ? cowlDigits(val) : str(val).toUpperCase(); if (!k) return [];
+    return db.trains.filter(x => x && x.id !== exceptId && cowlKey(x) === k && (fibre(x) === isF));
+  }
+  function nextNo(ev, t) { return fibre(t) ? nextFibreSampleNo(ev.id) : nextSampleNo(ev.id, false); }
+  function makeNext(t, ev, o) {
+    const no = nextNo(ev, t), f = fibre(t);
+    let nt;
+    if (f) nt = fibreTrainRecord(ev, no, t.trainKind);
+    else nt = { id: uid("t"), eventId: ev.id, pouch: String(no), sampleNo: no, trainKind: t.trainKind || "airborne_personal", contaminantId: t.contaminantId || "", pumpSerial: "", dosimeterSerial: "", headId: t.headId || "", mediaId: "",
+      startFlow: "", endFlow: "", desiredVolumeL: t.desiredVolumeL || "", minMinutes: t.minMinutes || "", mode: t.mode || "personal",
+      person: { first: "", last: "", sex: "", dob: "", occupation: "", company: "", hours: "", daysOn: "", daysOff: "" }, rpd: { worn: "", model: "", shaven: "", fit: "" }, hpd: { worn: "", model: "", style: "", classRating: "" },
+      location: "", startAt: "", endAt: "", status: "prepped", comments: "", shiftDate: "", shiftKind: t.shiftKind || "day", rejectReason: "", rejectCode: "", photo: "", audit: [] };
+    if (!f) {
+      if (Array.isArray(t.analyses)) nt.analyses = JSON.parse(JSON.stringify(t.analyses));
+      ["rotameter", "v44Equip", "methodOn", "seg", "locationCode", "occupationCode", "irsstCat"].forEach(k => { if (t[k] != null && t[k] !== "") nt[k] = t[k]; });
+      if (o.sameWorker && t.person) nt.person = Object.assign(nt.person, JSON.parse(JSON.stringify(t.person)));
+    } else if (t.rotameter) nt.rotameter = t.rotameter;
+    nt.pumpSerial = o.pump; nt.location = o.location; nt.startFlow = o.startFlow;
+    if (f) { nt.cowlNo = cowlDigits(o.cowl); nt.mediaId = nt.cowlNo; } else nt.mediaId = o.cowl;
+    if (o.du) { nt.duSerial = o.du; nt.duSerialSource = o.duSource || "manual"; }
+    nt.shiftDate = o.date; nt.status = "prepped"; nt.startAt = ""; nt.endAt = "";
+    nt.scheduledStartAt = o.iso; nt.scheduledFromSampleId = t.id; nt.scheduledFromEventId = t.eventId;
+    const when = fmtDay(o.date) + " " + o.time + " AWST";
+    const prevEv = eventById(t.eventId);
+    const cowlTxt = (f ? "cowl " : "media ") + (f ? nt.cowlNo : nt.mediaId) + (o.du ? " (" + o.du + ")" : "");
+    nt.audit = [auditStamp({ at: nowIso(), action: "Created", detail: "scheduled next run from " + displayNo(t) + (prevEv ? " (" + prevEv.code + ")" : "") + " · start " + when + " · pump " + o.pump + " · " + cowlTxt, field: "", from: "", to: "" })];
+    db.trains.push(nt);
+    t.audit = t.audit || [];
+    t.audit.push(auditStamp({ at: nowIso(), action: "Next run scheduled", detail: displayNo(nt) + " in " + ev.code + " · start " + when + " · same pump " + o.pump + " · new " + cowlTxt, field: "", from: "", to: "" }));
+    const log = window.v42EvLog || function (e, a, d, fl) { e.audit = e.audit || []; e.audit.push({ at: nowIso(), who: whoText(), action: a, field: fl || "event", from: "", to: "", detail: d || "" }); };
+    log(ev, displayNo(nt) + " scheduled (next run of " + displayNo(t) + ")", "start " + when + " · pump " + o.pump + " · " + cowlTxt, "sample");
+    if (prevEv && prevEv !== ev) log(prevEv, displayNo(t) + ": next run scheduled in " + ev.code, displayNo(nt) + " · start " + when, "sample");
+    return nt;
+  }
+  function closeModal() { document.querySelectorAll(".so-modal").forEach(m => m.remove()); }
+  function openSchedule(t) {
+    if (!eligible(t)) return;
+    closeModal();
+    const f = fibre(t), evs = sameFamilyEvents(t), tom = addDaysAwst(todayAwst(), 1);
+    const w = document.createElement("div"); w.className = "v46-modal so-modal"; w.id = "soSchedule";
+    w.innerHTML = '<div class="v46-dialog so-dialog" role="dialog" aria-modal="true" aria-labelledby="soSchedTitle"><h3 id="soSchedTitle" style="margin:0 0 6px">Schedule next run on this pump</h3>'
+      + '<p class="help">' + e9(displayNo(t)) + (t.endAt ? " stopped " + e9(fmtWhen(t.endAt)) + " AWST" : "") + '. Set the pump timer, then fill the new cowl. The new sample is created as not started (orange) and you press START when it runs.</p>'
+      + '<label for="soEvent">Event</label><select id="soEvent">' + evs.map(e => '<option value="' + e9(e.id) + '"' + (e.id === t.eventId ? " selected" : "") + '>' + e9(e.code) + (e.uploadReady ? " (complete)" : "") + '</option>').join("") + '</select>'
+      + '<div class="grid2"><div><label for="soPump">Pump serial</label><input id="soPump" value="' + e9(t.pumpSerial || "") + '" autocomplete="off"></div><div><label for="soFlow">Start flow (L/min)</label><input id="soFlow" inputmode="decimal" value="' + e9(t.startFlow || "") + '"></div></div>'
+      + '<label for="soLoc">Location</label><input id="soLoc" value="' + e9(t.location || "") + '">'
+      + '<div class="grid2"><div><label for="soDate">Start date (AWST)</label><input id="soDate" type="date" value="' + tom + '"></div><div><label for="soTime">Start time (AWST)</label><input id="soTime" type="time" value="07:00"></div></div>'
+      + '<label for="soCowl">' + (f ? "New cowl number (5 digits)" : "New cowl / cassette / media ID") + '</label><input id="soCowl" ' + (f ? 'inputmode="numeric" placeholder="11850"' : 'placeholder="e.g. C-1234"') + ' autocomplete="off">'
+      + (f ? '<label for="soDu">Cassette manufacturer serial (DU), optional</label><div class="row" style="gap:6px;align-items:end"><input id="soDu" class="grow" placeholder="e.g. DU962561" autocomplete="off"><button type="button" class="btn mid" id="soDuScan">Scan</button></div>' : "")
+      + (!f && !isStatic(t) && t.person && (t.person.first || t.person.last) ? '<label class="v46-pick"><input type="checkbox" id="soSameWorker" checked> Same worker (' + e9([t.person.first, t.person.last].filter(Boolean).join(" ")) + ')</label>' : "")
+      + '<p class="help" id="soErr" style="color:var(--danger);font-weight:700" hidden></p>'
+      + '<div class="row" style="gap:10px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" id="soCancel">Cancel</button><button type="button" class="btn orange" id="soCreate">Schedule next run</button></div></div>';
+    document.body.appendChild(w);
+    const $ = id => w.querySelector("#" + id);
+    const tmp = { duSerial: "", duSerialSource: "" };
+    if ($("soDuScan")) $("soDuScan").onclick = () => scanDuSerial(tmp, $("soDu"));
+    $("soCancel").onclick = () => { w.remove(); };
+    $("soCreate").onclick = () => {
+      const err = m => { $("soErr").textContent = m; $("soErr").hidden = false; };
+      const ev = eventById($("soEvent").value) || eventById(t.eventId);
+      const o = { pump: str($("soPump").value), startFlow: str($("soFlow").value), location: str($("soLoc").value), date: $("soDate").value, time: $("soTime").value, cowl: str($("soCowl").value), du: $("soDu") ? str($("soDu").value) : "", sameWorker: $("soSameWorker") ? $("soSameWorker").checked : false };
+      o.duSource = o.du && tmp.duSerial === o.du && tmp.duSerialSource ? tmp.duSerialSource : "manual";
+      o.iso = awstIso(o.date, o.time);
+      if (!o.pump) return err("Enter the pump serial.");
+      if (!o.iso) return err("Enter the start date and time.");
+      if (f && !cowlValid(o.cowl)) return err("Cowl number must be exactly 5 digits.");
+      if (!o.cowl) return err("Enter the new cowl / cassette number.");
+      if (!f && o.cowl.toUpperCase() === str(t.mediaId).toUpperCase()) return err("That is the cowl / cassette already used on " + displayNo(t) + ". Enter the new one.");
+      const hits = cowlHits(o.cowl, f, null);
+      const inEv = hits.filter(x => x.eventId === ev.id);
+      if (inEv.length) return err((f ? "Cowl " + cowlDigits(o.cowl) : o.cowl) + " is already on " + inEv.map(displayNo).join(", ") + " in this event.");
+      if (hits.length && !confirm((f ? "Cowl " + cowlDigits(o.cowl) : o.cowl) + " is already on " + hits.map(x => displayNo(x) + " (" + ((eventById(x.eventId) || {}).code || "") + ")").join(", ") + ". Cowls are single use. Use it anyway?")) return;
+      const nt = makeNext(t, ev, o);
+      w.remove();
+      save();
+      toast(nt, ev);
+    };
+  }
+  function toast(nt, ev) {
+    const d = document.createElement("div"); d.className = "so-toast"; d.id = "soToast";
+    d.innerHTML = e9(displayNo(nt)) + " scheduled " + e9(fmtWhen(nt.scheduledStartAt)) + " AWST on pump " + e9(nt.pumpSerial) + ' <button type="button" class="linkish" id="soToastGo">Site overview</button> <button type="button" class="linkish" id="soToastX">✕</button>';
+    document.querySelectorAll(".so-toast").forEach(x => x.remove());
+    document.body.appendChild(d);
+    d.querySelector("#soToastGo").onclick = () => { d.remove(); openSiteOverview(ev.projectId); };
+    d.querySelector("#soToastX").onclick = () => d.remove();
+    setTimeout(() => d.remove(), 15000);
+  }
+  window.soOpenSchedule = id => openSchedule(db.trains.find(x => x.id === id));
+  window.soInternals = { state, dayOf, bucketOf, gpsInfo, lastAudit, rowsFor, awstIso, fmtDay, eligible };
+  /* offered right after STOP, once the STOP follow-up questions are done */
+  const BUSY = '.g19-modal, #v488Modal, .v4820-modal, .v46-modal, .cg-modal, .v483-modal, .v488-modal, .v44-dlg-wrap, [aria-modal="true"]';
+  const pending = new Set();
+  document.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest("#btnStop"); if (!b || b.disabled || view.page !== "train") return;
+    const t = db.trains.find(x => x.id === view.trainId); if (!t || !eligible(t) || t.status !== "running" || pending.has(t.id)) return;
+    pending.add(t.id);
+    const until = Date.now() + 180000; let idleSince = 0;
+    const iv = setInterval(() => {
+      if (Date.now() > until) { clearInterval(iv); pending.delete(t.id); return; }
+      if (!t.endAt || t.status === "running") { idleSince = 0; return; }
+      if (document.querySelector(BUSY)) { idleSince = 0; return; }
+      if (!idleSince) { idleSince = Date.now(); return; }
+      if (Date.now() - idleSince < 1200) return;
+      clearInterval(iv); pending.delete(t.id);
+      if (successors(t).length || !eligible(t)) return;
+      offer(t);
+    }, 250);
+  }, true);
+  function offer(t) {
+    closeModal();
+    const w = document.createElement("div"); w.className = "v46-modal so-modal"; w.id = "soOffer";
+    w.innerHTML = '<div class="v46-dialog" role="dialog" aria-modal="true"><p class="v46-q" id="soOfferQ">' + e9(displayNo(t)) + ' stopped. Multi-day job?</p>'
+      + '<p class="help">Schedule the next run on pump ' + e9(t.pumpSerial || "") + ' (for example tomorrow 07:00 AWST with a new cowl) while you set the pump timer.</p>'
+      + '<div class="row" style="gap:10px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" id="soOfferNo">Not now</button><button type="button" class="btn orange" id="soOfferYes">Schedule next run</button></div></div>';
+    document.body.appendChild(w);
+    w.querySelector("#soOfferNo").onclick = () => w.remove();
+    w.querySelector("#soOfferYes").onclick = () => { w.remove(); openSchedule(t); };
+  }
+  /* page decorations after each render */
+  function decorate() {
+    if (view.page === "site") { bindSite(); return; }
+    if (view.page === "project" && view.projectId) {
+      const wrap = document.querySelector("#app .wrap"); if (!wrap || document.getElementById("btnSiteOverview")) return;
+      const all = rowsFor(view.projectId, false), act = all.filter(r => ACTIVE.has(r.st)).length, run = all.filter(r => r.st === "running").length;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn mid so-entry"; b.id = "btnSiteOverview";
+      b.innerHTML = "Site overview · all samples <span class=\"chip-n\">" + act + " active</span>" + (run ? " <span class=\"chip-n so-run-n\">" + run + " running</span>" : "");
+      b.onclick = () => openSiteOverview(view.projectId);
+      const filters = wrap.querySelector(".filters"); if (filters) wrap.insertBefore(b, filters); else wrap.appendChild(b);
+      return;
+    }
+    if (view.page === "event" && view.eventId) {
+      const ev = eventById(view.eventId); const wrap = document.querySelector("#app .wrap"); if (!ev || !wrap || document.getElementById("btnSiteOverviewEv")) return;
+      const back = wrap.querySelector(".back-ctl") || wrap.querySelector("button.btn.ghost");
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost so-entry-ev"; b.id = "btnSiteOverviewEv"; b.textContent = "Site overview";
+      b.onclick = () => openSiteOverview(ev.projectId);
+      if (back && back.parentNode) back.parentNode.insertBefore(b, back.nextSibling); else wrap.prepend(b);
+      return;
+    }
+    if (view.page === "train" && view.trainId) {
+      const t = db.trains.find(x => x.id === view.trainId); const wrap = document.querySelector("#app .wrap"); if (!t || !wrap) return;
+      const ev = eventById(t.eventId);
+      if (view.siteReturn && ev && ev.projectId === view.siteReturn && !document.getElementById("btnBackSite")) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost"; b.id = "btnBackSite"; b.textContent = "← Site overview"; b.style.marginLeft = "6px";
+        b.onclick = () => { try { collectTrain(t); commit(); } catch (e) {} openSiteOverview(view.siteReturn); };
+        const back = wrap.querySelector("button.btn.ghost"); if (back && back.parentNode) back.parentNode.insertBefore(b, back.nextSibling);
+      }
+      if (document.getElementById("soSampleCard")) return;
+      const from = t.scheduledFromSampleId ? db.trains.find(x => x.id === t.scheduledFromSampleId) : null;
+      const succ = successors(t);
+      let h = "";
+      if (t.scheduledStartAt && !t.startAt) h += '<p class="help so-sched-note" id="soSchedNote"><b>Scheduled start ' + e9(fmtWhen(t.scheduledStartAt)) + ' AWST</b>' + (from ? " (next run of " + e9(displayNo(from)) + ")" : "") + '. Press START when the pump starts; the actual start time is recorded.</p>';
+      if (succ.length) h += '<p class="help" id="soNextNote">Next run scheduled: ' + succ.map(x => '<button type="button" class="linkish" data-so-goto="' + e9(x.id) + '">' + e9(displayNo(x)) + " · " + e9(fmtWhen(x.scheduledStartAt)) + ' AWST</button>').join(", ") + '</p>';
+      if (isStoppedTrain(t) && eligible(t)) h += '<button type="button" class="btn orange" id="btnScheduleNext">' + (succ.length ? "Schedule another run on this pump" : "Schedule next run on this pump") + '</button>';
+      if (!h) return;
+      const card = document.createElement("div"); card.className = "card so-sample-card"; card.id = "soSampleCard"; card.innerHTML = h;
+      const anchor = (document.getElementById("btnStop") || {}).closest ? document.getElementById("btnStop").closest(".row") : null;
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling); else { const h2 = wrap.querySelector(".row"); if (h2 && h2.parentNode) h2.parentNode.insertBefore(card, h2.nextSibling); else wrap.prepend(card); }
+      const sb = card.querySelector("#btnScheduleNext"); if (sb) sb.onclick = () => { try { collectTrain(t); commit(); } catch (e) {} openSchedule(t); };
+      card.querySelectorAll("[data-so-goto]").forEach(b => b.onclick = () => openTrain(b.dataset.soGoto));
+    }
+  }
+  const _renderSO = render;
+  render = function () { const r = _renderSO.apply(this, arguments); try { decorate(); } catch (e) { console.warn("site overview", e); } return r; };
+  window.render = render;
+  const _goDashSO = goDash; goDash = function () { view.siteReturn = null; return _goDashSO.apply(this, arguments); }; window.goDash = goDash;
+  const st = document.createElement("style");
+  st.textContent = ".so-row{display:flex;gap:10px;align-items:stretch;background:var(--card,#fff);border:1px solid #e4e7ec;border-left:8px solid #9aa3ad;border-radius:10px;padding:8px 10px;margin:6px 0}"
+    + ".so-row.so-running{border-left-color:#1E8E4E;background:#E8F6EE}.so-row.so-notstarted,.so-row.so-scheduled{border-left-color:#E07A1F;background:#FFF1E3}"
+    + ".so-row.so-stopped,.so-row.so-blank{opacity:.72;background:#F2F3F5}.so-row.so-void{opacity:.55;background:#F2F3F5}.so-row.so-void .so-no{text-decoration:line-through}"
+    + ".so-ck{display:flex;align-items:center;margin:0}.so-ck input{width:26px;height:26px}.so-ck .sr{position:absolute;left:-9999px}.so-main{flex:1;min-width:0}"
+    + ".so-top{font-size:15px;color:#1b2333}.so-ev{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--navy,#2D3A6A);color:#fff;margin-right:4px}"
+    + ".so-who{color:#4a5568}.so-meta{font-size:13px;margin-top:2px;display:flex;gap:10px;flex-wrap:wrap;color:#1b2333}.so-sub{font-size:12px;margin-top:2px;display:flex;gap:10px;flex-wrap:wrap;color:#5b6472}"
+    + ".so-gps.warn{color:#9B2C2C;font-weight:700}.so-ckd{color:#1E8E4E;font-weight:700}.so-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;justify-content:center}"
+    + ".so-state{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#d9dde3;color:#333;white-space:nowrap}.so-st-running{background:#1E8E4E;color:#fff}.so-st-notstarted,.so-st-scheduled{background:#E07A1F;color:#fff}"
+    + ".so-day{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:#eef0f4;color:#2D3A6A;white-space:nowrap}.so-day-earlier{background:#FBE3E3;color:#9B2C2C}.so-day-tomorrow{background:#E3E9FB}.so-day-later{background:#ECE3FB}"
+    + ".so-open{min-height:0;padding:5px 14px}.so-gh{margin:14px 0 4px;font-size:15px;color:var(--navy,#2D3A6A)}.so-sep{display:inline-block;width:10px}"
+    + ".so-dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-left:6px}.so-dot.so-running{background:#1E8E4E}.so-dot.so-notstarted{background:#E07A1F}.so-dot.so-stopped{background:#9aa3ad}"
+    + ".so-entry{margin:10px 0 4px}.so-sample-card{margin:8px 0}.so-dialog{max-width:520px;width:100%;max-height:90vh;overflow:auto}"
+    + ".so-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b2333;color:#fff;padding:10px 14px;border-radius:10px;z-index:10000;font-size:14px;max-width:92vw}.so-toast .linkish{color:#9fd3ff}";
+  document.head.appendChild(st);
 })();
 </script>
 <script src="coc-send.js?v=48.23.13"></script>
