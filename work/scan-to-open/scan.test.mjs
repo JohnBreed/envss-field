@@ -396,6 +396,138 @@ for (const vp of vps) {
     await ctx.close();
   }
 }
+
+/* ===== v48.24.0 fleet QR asset codes (John, 12 Dec 2026): https://eq.envss.com.au/ENVSS-<PREFIX>-<ID> and bare ENVSS-<PREFIX>-<ID>
+   home Scan / typed / photo / #scan launch -> equipment card with a same-tab link to https://eq.envss.com.au/<ASSET_CODE>;
+   sample-row rotameter / DU scans take the bare serial. ===== */
+const PARSE_CASES = [
+  ["https://eq.envss.com.au/ENVSS-PMP-84274", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["http://eq.envss.com.au/ENVSS-PMP-84274", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["eq.envss.com.au/ENVSS-PMP-84274", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["https://eq.envss.com.au/ENVSS-PMP-84274/", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["https://EQ.ENVSS.COM.AU/envss-pmp-84274?src=qr#x", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["https://eq.envss.com.au/ENVSS-PMP-84274#top", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["  ENVSS-PMP-84274  ", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["envss-pmp-84274", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["ENVSS-DST-00123", "ENVSS-DST-00123", "DST", "00123"],
+  ["ENVSS-NSE-00685", "ENVSS-NSE-00685", "NSE", "00685"],
+  ["ENVSS-NSED-1234", "ENVSS-NSED-1234", "NSED", "1234"],
+  ["ENVSS-ROT-23555271", "ENVSS-ROT-23555271", "ROT", "23555271"],
+  ["https://eq.envss.com.au/ENVSS-ROT-23555271", "ENVSS-ROT-23555271", "ROT", "23555271"],
+  ["ENVSS-ENV-M-001", "ENVSS-ENV-M-001", "ENV-M", "001"],
+  ["https://eq.envss.com.au/ENVSS-ENV-M-001", "ENVSS-ENV-M-001", "ENV-M", "001"],
+  ["ENVSS-ENVM-002", "ENVSS-ENVM-002", "ENVM", "002"],
+  ["ENVSS-VEH-1ABC234", "ENVSS-VEH-1ABC234", "VEH", "1ABC234"],
+  ["ENVSS-PMP-A038169", "ENVSS-PMP-A038169", "PMP", "A038169"],
+  ["field.html#scan=https%3A%2F%2Feq.envss.com.au%2FENVSS-PMP-84274", "ENVSS-PMP-84274", "PMP", "84274"],
+  ["ENVSS-XYZ-77", "ENVSS-XYZ-77", "XYZ", "77"]
+].concat(["CHG","CYC","MIC","VIB","STN","LOG","MDM","BAT","SOL","REG","SNS","GWM","DOS","SLM","HYG","THM","CAL","GEN","CMP","PHN"].map(p => ["https://eq.envss.com.au/ENVSS-" + p + "-10" + p.length, "ENVSS-" + p + "-10" + p.length, p, "10" + p.length]));
+const LEGACY_CASES = [["84274", "84274", ""], ["DU962561", "DU962561", ""], ["13917", "13917", ""], ["ENVSS:PUMP:84274", "84274", "pump"], ["ENVSS:ROTA:23555271", "23555271", "rota"],
+  ["ENVSS:COWL:13917", "13917", "cowl"], ["ENVSS:DU:DU962561", "DU962561", "cowl"], ["ENVSS-PUMP-84274", "84274", "pump"], ["https://johnbreed.github.io/envss-field/field.html#scan=84274", "84274", ""],
+  ["field.html?scan=84274", "84274", ""], ["#scan:13917", "13917", ""], ["ENVSS84274", "84274", ""]];
+for (const vp of vps) {
+  const L = s => vp + ": A " + s;
+  {
+    const { page, ctx } = await open(vp);
+    await page.evaluate(() => { window.__opens = []; window.open = function (u) { window.__opens.push(String(u)); return null; }; window.__eqRoutes = []; window.__envssEqRoute = u => window.__eqRoutes.push(u); });
+    /* parser */
+    const pr = await page.evaluate((cases, legacy) => ({
+      a: cases.map(c => { const r = envssScan.parseCode(c[0]); return { in: c[0], ok: r.isAssetCode === true && r.assetCode === c[1] && r.prefix === c[2] && r.serial === c[3] && r.eqUrl === "https://eq.envss.com.au/" + c[1] && r.code === c[3].toUpperCase(), r }; }),
+      l: legacy.map(c => { const r = envssScan.parseCode(c[0]); return { in: c[0], ok: !r.isAssetCode && r.code === c[1] && r.hint === c[2], r }; })
+    }), PARSE_CASES, LEGACY_CASES);
+    const badA = pr.a.filter(x => !x.ok), badL = pr.l.filter(x => !x.ok);
+    check(L("parseCode: " + PARSE_CASES.length + " eq.envss.com.au URL / bare ENVSS-<PREFIX>-<ID> forms (all 3-letter prefixes, NSED, ENV-M, ENVM, generic) -> assetCode, prefix, serial, eqUrl"), !badA.length, badA);
+    check(L("parseCode: https://eq.envss.com.au/ENVSS-PMP-84274 -> assetCode ENVSS-PMP-84274, prefix PMP, serial 84274, isAssetCode true"), pr.a[0].ok, pr.a[0]);
+    check(L("parseCode: " + LEGACY_CASES.length + " legacy forms unchanged (#scan=, ?scan=, #scan:, ENVSS:PUMP/ROTA/COWL/DU, ENVSS-PUMP-, bare serial / cowl / DU)"), !badL.length, badL);
+    const cats = await page.evaluate(() => ["ENVSS-PMP-1", "ENVSS-DST-1", "ENVSS-NSE-1", "ENVSS-ROT-1", "ENVSS-ENV-M-1", "ENVSS-VEH-1", "ENVSS-QQQ-1"].map(c => envssScan.parseCode(c).category));
+    check(L("category labels (Sampling Pump, Dust Monitor, Environmental Noise Monitor, Rotameter, Environmental Monitor, Vehicle, generic)"), JSON.stringify(cats) === JSON.stringify(["Sampling Pump", "Dust Monitor", "Environmental Noise Monitor", "Rotameter", "Environmental Monitor", "Vehicle", "ENVSS Equipment"]), cats);
+    /* home typed full URL */
+    await page.evaluate(() => { view.page = "dash"; render(); }); await sleep(200);
+    await page.click("#btnScanHome"); await sleep(400);
+    await typeLookup(page, "https://eq.envss.com.au/ENVSS-PMP-84274");
+    const card = () => page.evaluate(() => { const a = document.getElementById("scnEqOpen"); const c = document.getElementById("scnAsset"); return { card: c && c.dataset.asset, cat: (document.getElementById("scnAssetCat") || {}).textContent || "", href: a && a.getAttribute("href"), target: a && a.getAttribute("target"), find: !!document.getElementById("scnEqFind"), page: view.page, modal: !!document.getElementById("scanModal"), st: envssScan.state(), opens: window.__opens.slice(), routes: window.__eqRoutes.slice() }; });
+    let c = await card();
+    check(L("typed https://eq.envss.com.au/ENVSS-PMP-84274 on home Scan -> equipment card ENVSS-PMP-84274 · Sampling Pump · serial 84274"), c.card === "ENVSS-PMP-84274" && /Sampling Pump · serial 84274/.test(c.cat) && c.modal, c);
+    check(L("routes to https://eq.envss.com.au/ENVSS-PMP-84274 (primary same-tab link, test hook, state.asset.url), no window.open / popup"), c.href === "https://eq.envss.com.au/ENVSS-PMP-84274" && c.target === "_self" && c.routes.slice(-1)[0] === "https://eq.envss.com.au/ENVSS-PMP-84274" && c.st.asset && c.st.asset.url === c.href && c.opens.length === 0, c);
+    check(L("asset scan does not jump into a field sample on its own; 'Find in field samples' offered"), c.page === "dash" && c.find, c);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-a1-eq-asset-card.png") });
+    await page.click("#scnEqFind"); await sleep(300);
+    let w = await where(page);
+    check(L("'Find in field samples' on ENVSS-PMP-84274 -> pump 84274 -> opens its running sample (TA1)"), w.page === "train" && w.trainId === "TA1" && !w.modal, w);
+    /* live camera lock on the QR URL */
+    await page.evaluate(() => { view.page = "dash"; render(); }); await sleep(200);
+    await page.click("#btnScanHome"); await sleep(500);
+    await page.evaluate(() => { window.__bd.value = "https://eq.envss.com.au/ENVSS-PMP-84274"; }); await sleep(700);
+    c = await card(); let tr = await tracks(page);
+    check(L("live camera QR https://eq.envss.com.au/ENVSS-PMP-84274 -> same equipment card + route, camera stopped"), c.card === "ENVSS-PMP-84274" && c.href === "https://eq.envss.com.au/ENVSS-PMP-84274" && !c.st.active && tr.every(s => s === "ended"), { c, tr });
+    await page.evaluate(() => { window.__bd.value = ""; });
+    /* photo fallback */
+    await page.evaluate(() => { envssScan.close(); envssScan.open({ camera: false }); window.__bd.value = "https://eq.envss.com.au/ENVSS-DST-00123"; }); await sleep(200);
+    const fi = await page.$("#scnPhoto"); await fi.uploadFile(PNG); await sleep(600);
+    c = await card();
+    check(L("Scan from photo of https://eq.envss.com.au/ENVSS-DST-00123 -> Dust Monitor card -> https://eq.envss.com.au/ENVSS-DST-00123"), c.card === "ENVSS-DST-00123" && /Dust Monitor/.test(c.cat) && c.href === "https://eq.envss.com.au/ENVSS-DST-00123", c);
+    await page.evaluate(() => { window.__bd.value = ""; });
+    /* typed bare codes */
+    for (const [code, cat] of [["ENVSS-PMP-84274", "Sampling Pump"], ["ENVSS-DST-00123", "Dust Monitor"], ["ENVSS-NSE-00685", "Environmental Noise Monitor"], ["ENVSS-NSED-1234", "Environmental Noise Monitor"], ["ENVSS-ROT-23555271", "Rotameter"], ["ENVSS-ENV-M-001", "Environmental Monitor"], ["ENVSS-VEH-1ABC234", "Vehicle"]]) {
+      await page.evaluate(() => { envssScan.close(); envssScan.open({ camera: false }); }); await sleep(150);
+      await typeLookup(page, code);
+      c = await card();
+      check(L("typed bare " + code + " -> " + cat + " card -> https://eq.envss.com.au/" + code), c.card === code && c.cat.indexOf(cat) === 0 && c.href === "https://eq.envss.com.au/" + code && c.target === "_self" && c.routes.slice(-1)[0] === c.href, c);
+    }
+    check(L("no window.open used by any asset route"), (await page.evaluate(() => window.__opens.length)) === 0);
+    /* legacy hyphen form still a pump lookup */
+    await page.evaluate(() => { envssScan.close(); envssScan.open({ camera: false }); }); await sleep(150);
+    await typeLookup(page, "ENVSS-PUMP-84274");
+    w = await where(page);
+    check(L("legacy ENVSS-PUMP-84274 still opens pump 84274's sample (not an asset card)"), w.page === "train" && w.trainId === "TA1" && !w.modal, w);
+    /* sample-row rotameter scan with an eq ROT sticker */
+    await page.evaluate(() => {
+      const pid = db.projects[0].id;
+      const EH = { id: "EH", projectId: pid, type: "hygiene", stage: "planned", date: "2026-12-12", code: "0019406-HYG-001", uploadReady: false, operators: [], rotameter: "" };
+      db.events.push(EH);
+      const t = Object.assign(fibreTrainRecord(EH, 1, "airborne_personal"), { id: "TH1", contaminantId: "RES", mode: "personal" }); db.trains.push(t);
+      persist();
+    });
+    await page.evaluate(() => openTrain("TH1")); await sleep(300);
+    await page.click("#btnRotaScan"); await sleep(450);
+    await page.evaluate(() => { window.__bd.value = "https://eq.envss.com.au/ENVSS-ROT-23555271"; }); await sleep(700);
+    let rr = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TH1"); return { rota: t.rotameter, inp: (document.getElementById("rotameter") || {}).value, modal: !!document.getElementById("scanModal"), audit: (t.audit || []).filter(a => a.action === "Changed Rotameter").map(a => a.detail), page: view.page }; });
+    check(L("sample-row rotameter Scan of https://eq.envss.com.au/ENVSS-ROT-23555271 fills the bare serial (SKC (375-0550) 23555271), audited, no asset card"), rr.rota === "SKC (375-0550) 23555271" && rr.inp === rr.rota && !rr.modal && rr.page === "train" && rr.audit.some(d => /scanned \(matched SKC \(375-0550\) 23555271/.test(d)), rr);
+    await page.evaluate(() => { window.__bd.value = ""; });
+    /* AFM event rotameter with a typed eq URL */
+    await page.evaluate(() => openTrain("TA2")); await sleep(300);
+    await page.click("#btnRotaScan"); await sleep(400);
+    await typeLookup(page, "eq.envss.com.au/ENVSS-ROT-4435/");
+    await sleep(300);
+    const ae = await page.evaluate(() => ({ rota: eventById("EA").rotameter, modal: !!document.getElementById("scanModal") }));
+    check(L("AFM sample-row rotameter typed eq.envss.com.au/ENVSS-ROT-4435/ sets event rotameter 4435"), ae.rota === "4435" && !ae.modal, ae);
+    /* DU row scan with an eq code keeps the bare value */
+    await page.evaluate(() => { const t = db.trains.find(x => x.id === "TA2"); const inp = document.createElement("input"); document.body.appendChild(inp); window.__duIn = inp; envssScan.openRow(t, inp); }); await sleep(300);
+    await typeLookup(page, "https://eq.envss.com.au/ENVSS-CYC-DU970009");
+    const du = await page.evaluate(() => ({ du: db.trains.find(x => x.id === "TA2").duSerial, box: window.__duIn.value, modal: !!document.getElementById("scanModal") }));
+    check(L("sample-row DU scanner given an eq URL fills the bare serial, no asset card"), du.du === "DU970009" && du.box === "DU970009" && !du.modal, du);
+    /* home Rotameter asset -> Find -> rotameter view */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(200);
+    await typeLookup(page, "ENVSS-ROT-4435");
+    await page.click("#scnEqFind"); await sleep(300);
+    const hr = await page.evaluate(() => (document.getElementById("scnRotaFound") || {}).innerText || "");
+    check(L("home ENVSS-ROT-4435 -> 'Find in field samples' -> rotameter 4435 lookup"), /Rotameter 4435/.test(hr), hr);
+    check(L("no page errors"), page.errs.length === 0, page.errs);
+    await ctx.close();
+  }
+  /* #scan=<eq URL> launch */
+  for (const hash of ["#scan=https%3A%2F%2Feq.envss.com.au%2FENVSS-PMP-84274", "#scan=ENVSS-PMP-84274"]) {
+    const ctx = await browser.createBrowserContext(); const page = await ctx.newPage(); page.errs = []; page.on("pageerror", e => page.errs.push(String(e)));
+    await page.setViewport(VPS[vp].viewport); await page.setUserAgent(VPS[vp].ua); await page.setRequestInterception(true);
+    await page.evaluateOnNewDocument(INIT); mockSupabase(page, store(), {});
+    await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(() => localStorage.clear()); await page.evaluate(SESSION);
+    await page.goto(url + "/field.html" + hash, { waitUntil: "networkidle0" }); await sleep(2500);
+    const s = await page.evaluate(() => ({ card: (document.getElementById("scnAsset") || {}).dataset ? document.getElementById("scnAsset").dataset.asset : "", href: (document.getElementById("scnEqOpen") || { getAttribute: () => "" }).getAttribute("href"), hash: location.hash }));
+    check(L("landing on field.html" + hash + " -> equipment card ENVSS-PMP-84274 -> https://eq.envss.com.au/ENVSS-PMP-84274, hash cleared"), s.card === "ENVSS-PMP-84274" && s.href === "https://eq.envss.com.au/ENVSS-PMP-84274" && s.hash === "", s);
+    check(L("no page errors on " + hash), page.errs.length === 0, page.errs);
+    await ctx.close();
+  }
+}
 await browser.close(); server.close();
 const bad = results.filter(r => !r.ok).length;
 console.log(bad ? "FAILED " + bad + " of " + results.length : "ALL PASS " + results.length);

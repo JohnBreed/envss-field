@@ -1,25 +1,57 @@
-work/v48-23-9/storage-warning.test.mjs exit=0 pass=14 fail=0
-work/v48-23-7/dmirs.test.mjs exit=0 pass=32 fail=0
+v48.24.0 regression run, Chromebook Chrome viewport (headless google-chrome, Supabase mocked, no Podio writes), 12 Dec 2026 16:32 AWST
+work/v48-23-9/storage-warning.test.mjs exit=0 pass=7 fail=0
+work/v48-23-7/dmirs.test.mjs exit=0 pass=16 fail=0
 work/v48-23-6/linked-stop-dailylog.test.mjs exit=1 pass=9 fail=4
-work/v48-23-8/unpool.test.mjs exit=0 pass=58 fail=0
-work/v48-23-9/hide-create.test.mjs exit=0 pass=30 fail=0
+work/v48-23-8/unpool.test.mjs exit=0 pass=29 fail=0
+work/v48-23-9/hide-create.test.mjs exit=0 pass=15 fail=0
 work/v48-21/fixes.test.mjs exit=0 pass=38 fail=0
 work/v48-20/linked.test.mjs exit=0 pass=58 fail=0
-work/v48-19/jobtypes.test.mjs exit=0 pass=61 fail=0
+work/v48-19/jobtypes.test.mjs exit=0 pass=31 fail=0
 work/v48-23/slm.test.mjs exit=0 pass=116 fail=0
-work/v48-19/noise.test.mjs exit=0 pass=145 fail=0
-work/v48-19/multi.test.mjs exit=0 pass=105 fail=0
+work/v48-19/noise.test.mjs exit=0 pass=73 fail=0
+work/v48-19/multi.test.mjs exit=0 pass=53 fail=0
 work/projlist/test.mjs exit=0 pass=36 fail=0
-work/v48-6/test.mjs exit=0 pass=83 fail=0
-work/v48-23-13/autofill.test.mjs exit=0 pass=27 fail=0
+work/v48-6/test.mjs exit=0 pass=42 fail=0
+work/v48-23-13/autofill.test.mjs exit=0 pass=13 fail=0
 work/v48-23-4/equip-refresh.test.mjs exit=0 pass=43 fail=0
 work/v49/afm-pull.test.mjs exit=1 pass=102 fail=4
-work/v48-23-10/lab-status.test.mjs exit=0 pass=51 fail=0
-work/v48-23-10-1/rollup.test.mjs exit=0 pass=79 fail=0
-work/v48-19c/test.mjs exit=0 pass=72 fail=0
+work/v48-23-10/lab-status.test.mjs exit=0 pass=25 fail=0
+work/v48-23-10-1/rollup.test.mjs exit=0 pass=39 fail=0
+work/v48-19c/test.mjs exit=0 pass=36 fail=0
 work/v48-20/features.test.mjs exit=0 pass=26 fail=0
-work/v48-24-afm/afm-cards.test.mjs exit=0 pass=91 fail=0
-work/v48-23-13/mark-complete.test.mjs exit=0 pass=27 fail=0
-work/v48-7/test.mjs exit=1 pass=191 fail=2
-work/v48-19/test.mjs exit=0 pass=178 fail=0
+work/v48-24-afm/afm-cards.test.mjs exit=0 pass=45 fail=0
+work/v48-23-13/mark-complete.test.mjs exit=0 pass=13 fail=0
+work/v48-7/test.mjs exit=1 pass=96 fail=1
+work/v48-19/test.mjs exit=0 pass=91 fail=0
+work/scan-to-open/scan.test.mjs exit=0 pass=92 fail=0
 DONE
+
+Baseline live main add1214 (v48.23.13), same runner:
+work/v48-23-9/storage-warning.test.mjs exit=0 pass=7 fail=0
+work/v48-23-7/dmirs.test.mjs exit=0 pass=16 fail=0
+work/v48-23-6/linked-stop-dailylog.test.mjs exit=1 pass=9 fail=4
+work/v48-23-8/unpool.test.mjs exit=0 pass=29 fail=0
+work/v48-23-9/hide-create.test.mjs exit=0 pass=15 fail=0
+work/v48-21/fixes.test.mjs exit=0 pass=38 fail=0
+work/v48-20/linked.test.mjs exit=0 pass=58 fail=0
+work/v48-19/jobtypes.test.mjs exit=0 pass=31 fail=0
+work/v48-23/slm.test.mjs exit=0 pass=116 fail=0
+work/v48-19/noise.test.mjs exit=0 pass=73 fail=0
+work/v48-19/multi.test.mjs exit=0 pass=53 fail=0
+work/projlist/test.mjs exit=0 pass=36 fail=0
+work/v48-6/test.mjs exit=0 pass=42 fail=0
+work/v48-23-13/autofill.test.mjs exit=0 pass=13 fail=0
+work/v48-23-4/equip-refresh.test.mjs exit=0 pass=43 fail=0
+work/v49/afm-pull.test.mjs exit=1 pass=102 fail=4
+work/v48-23-10/lab-status.test.mjs exit=0 pass=25 fail=0
+work/v48-23-10-1/rollup.test.mjs exit=0 pass=39 fail=0
+work/v48-19c/test.mjs exit=0 pass=36 fail=0
+work/v48-20/features.test.mjs exit=0 pass=26 fail=0
+work/v48-24-afm/afm-cards.test.mjs exit=0 pass=45 fail=0
+work/v48-23-13/mark-complete.test.mjs exit=0 pass=13 fail=0
+work/v48-7/test.mjs exit=1 pass=96 fail=1
+work/v48-19/test.mjs exit=0 pass=91 fail=0
+work/scan-to-open/scan.test.mjs MISSING
+DONE
+
+The 9 failures are identical on live main: linked-stop-dailylog (pixel7-only cases, test ignores the chromebook arg), afm-pull and v48-7 (stale v48.6 / v48.23 version pins, 'existing records unchanged' check). No new failures.

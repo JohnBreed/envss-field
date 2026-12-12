@@ -37,45 +37,6 @@ PASS  chromebook: 6 row live scan of a DU already on another sample asks first; 
 PASS  chromebook: 6 row live scan DU970002 fills the row as scanned (data_matrix source) and stops the camera
 PASS  chromebook: 7 sample equipment photo input unchanged (#equipPhoto, image/*, capture=environment)
 PASS  chromebook: no page errors
-PASS  chromebook1920: 1 home screen has a visible Scan button
-PASS  chromebook1920: 1 Scan opens the modal with live view, Scan from photo (capture=environment) and typed Lookup
-PASS  chromebook1920: 2 getUserMedia asked for the rear camera (facingMode ideal environment)
-PASS  chromebook1920: 2 detector formats = supported ∩ wanted (aztec dropped, unsupported never passed)
-PASS  chromebook1920: 2 live loop running with a stream on the video
-PASS  chromebook1920: 2 frames are fed continuously to BarcodeDetector.detect
-PASS  chromebook1920: 2 Close stops every camera track
-PASS  chromebook1920: 2+5 live lock DU962561 -> jumps to its sample (Pump 1 on 0019406-AFM-001), tracks stopped
-PASS  chromebook1920: 2+3 live lock 84274 -> single open match jumps to the running sample, tracks stopped
-PASS  chromebook1920: 2 page hidden stops the camera
-PASS  chromebook1920: 2 Scan from photo reads the barcode and jumps
-PASS  chromebook1920: no page errors
-PASS  chromebook1920: 1 field.html#scan opens the scanner on launch (camera on) and clears the hash
-PASS  chromebook1920: 1 changing the hash to #scan opens the scanner
-PASS  chromebook1920: Podio AFM mirror cache loaded (mocked v_field_afm_events / samples)
-PASS  chromebook1920: 6 no camera / no BarcodeDetector: modal says so and typing still works
-PASS  chromebook1920: 3+6 typed pump 84274 (local, 1 open match) -> direct jump to event sample
-PASS  chromebook1920: 3 typed pump 92530 found only in the Podio AFM mirror -> starts the Podio AFM event and opens Pump 1
-PASS  chromebook1920: 3 second scan of 92530 opens the now-local sample (Podio copy not double counted, no duplicate event)
-PASS  chromebook1920: 4 pump 100880 on 3 open events -> chooser, newest first
-PASS  chromebook1920: 4 one-tap Open on the chooser opens that sample
-PASS  chromebook1920: 4 RUNNING sorts before PLANNED
-PASS  chromebook1920: 5 typed 5-digit cowl 13917 -> jumps to its open sample
-PASS  chromebook1920: 5 cowl DU555555 on a completed job -> single-use warning naming job, event and date; old job not opened
-PASS  chromebook1920: 5 cowl 12345 on a completed job -> single-use warning naming job, event and date; old job not opened
-PASS  chromebook1920: 5 unassigned DU962999 -> 'isn't assigned to an active sample yet. Assign it to a sample first' + open event shortcuts (no completed event)
-PASS  chromebook1920: 5 assign shortcut lists samples on that event still without a DU (Pump 2, field blank; not the running Pump 1)
-PASS  chromebook1920: 5 Put DU here saves DU962999 on Pump 2 (typed, audited) and opens it
-PASS  chromebook1920: 5 the newly assigned DU now scans straight to its sample
-PASS  chromebook1920: 5/3 unassigned pump 55555 (Pump mode) -> assign prompt with open events
-PASS  chromebook1920: 6 sample row keeps typeable cowl, DU and pump boxes
-PASS  chromebook1920: 6 typed cowl and pump on the sample row are saved
-PASS  chromebook1920: 6 sample-row DU Scan opens the scanner modal (prefilled, typed fallback), not a bare file picker
-PASS  chromebook1920: 6 typed DU in the row scanner fills the sample row
-PASS  chromebook1920: no page errors
-PASS  chromebook1920: 6 row live scan of a DU already on another sample asks first; declining keeps the row unchanged
-PASS  chromebook1920: 6 row live scan DU970002 fills the row as scanned (data_matrix source) and stops the camera
-PASS  chromebook1920: 7 sample equipment photo input unchanged (#equipPhoto, image/*, capture=environment)
-PASS  chromebook1920: no page errors
 PASS  chromebook: R1 hygiene airborne sample row has a Scan button beside the rotameter picker
 PASS  chromebook: R1 rotameter Scan opens the live viewfinder modal (rotameter mode)
 PASS  chromebook: R1 live scan 23555271 selects 'SKC (375-0550) 23555271' on the sample (picker + input), audited, camera stopped
@@ -101,29 +62,32 @@ PASS  chromebook: R3 bare rotameter serial 3338 (Pump or cowl mode) auto-recogni
 PASS  chromebook: R no page errors
 PASS  chromebook: R3 landing on field.html#scan=84274 opens the scanner and looks up 84274 -> sample
 PASS  chromebook: R3 landing on field.html#scan=ENVSS%3AROTA%3A3338 opens the scanner and looks up rotameter 3338
-PASS  chromebook1920: R1 hygiene airborne sample row has a Scan button beside the rotameter picker
-PASS  chromebook1920: R1 rotameter Scan opens the live viewfinder modal (rotameter mode)
-PASS  chromebook1920: R1 live scan 23555271 selects 'SKC (375-0550) 23555271' on the sample (picker + input), audited, camera stopped
-PASS  chromebook1920: R1 calibration note and 'Use this Rotameter for all airborne samples' still shown/enabled after scan
-PASS  chromebook1920: R1 scanned overdue rotameter HF30LPM-01 keeps the existing calibration-due warning
-PASS  chromebook1920: R1 unknown rotameter code is kept as typed free text, with a clear note, audited
-PASS  chromebook1920: R1 manual rotameter pick still works after scanning
-PASS  chromebook1920: R1 passive badge sample has no rotameter Scan button
-PASS  chromebook1920: R1 AFM field blank (0) has no rotameter Scan button
-PASS  chromebook1920: R2 AFM sample row shows a Scan button beside the event rotameter line
-PASS  chromebook1920: R2 AFM live scan ENVSS:ROTA:4435 sets the event rotameter (copied to its pump samples, not the blank), audited, back on the sample
-PASS  chromebook1920: R2 AFM event rotameter picker also has a Scan button
-PASS  chromebook1920: R3 home Scan modal has a Rotameter chip
-PASS  chromebook1920: R3 home: rotameter 4435 (Rotameter chip) shows the rotameter, its cal status, and open AFM event EA using it
-PASS  chromebook1920: R3 home: offers open AFM / airborne events to assign the rotameter (hygiene EH listed)
-PASS  chromebook1920: R3 assign lists 'Set on event' and the airborne samples (not passive / noise)
-PASS  chromebook1920: R3 'Put on this sample' sets rotameter 4435 on TH2, audited, opens it
-PASS  chromebook1920: R3 prefixed ENVSS:ROTA:HF30LPM-01 recognised as rotameter with its calibration-due warning
-PASS  chromebook1920: R3 QR URL https://field.envss.com.au/field.html#scan=84274 -> pump 84274 -> opens its sample
-PASS  chromebook1920: R3 prefixed ENVSS:PUMP:84274 -> opens its sample
-PASS  chromebook1920: R3 prefixed ENVSS:COWL:13917 -> opens its sample
-PASS  chromebook1920: R3 bare rotameter serial 3338 (Pump or cowl mode) auto-recognised as rotameter
-PASS  chromebook1920: R no page errors
-PASS  chromebook1920: R3 landing on field.html#scan=84274 opens the scanner and looks up 84274 -> sample
-PASS  chromebook1920: R3 landing on field.html#scan=ENVSS%3AROTA%3A3338 opens the scanner and looks up rotameter 3338
-ALL PASS 128
+PASS  chromebook: A parseCode: 40 eq.envss.com.au URL / bare ENVSS-<PREFIX>-<ID> forms (all 3-letter prefixes, NSED, ENV-M, ENVM, generic) -> assetCode, prefix, serial, eqUrl
+PASS  chromebook: A parseCode: https://eq.envss.com.au/ENVSS-PMP-84274 -> assetCode ENVSS-PMP-84274, prefix PMP, serial 84274, isAssetCode true
+PASS  chromebook: A parseCode: 12 legacy forms unchanged (#scan=, ?scan=, #scan:, ENVSS:PUMP/ROTA/COWL/DU, ENVSS-PUMP-, bare serial / cowl / DU)
+PASS  chromebook: A category labels (Sampling Pump, Dust Monitor, Environmental Noise Monitor, Rotameter, Environmental Monitor, Vehicle, generic)
+PASS  chromebook: A typed https://eq.envss.com.au/ENVSS-PMP-84274 on home Scan -> equipment card ENVSS-PMP-84274 · Sampling Pump · serial 84274
+PASS  chromebook: A routes to https://eq.envss.com.au/ENVSS-PMP-84274 (primary same-tab link, test hook, state.asset.url), no window.open / popup
+PASS  chromebook: A asset scan does not jump into a field sample on its own; 'Find in field samples' offered
+PASS  chromebook: A 'Find in field samples' on ENVSS-PMP-84274 -> pump 84274 -> opens its running sample (TA1)
+PASS  chromebook: A live camera QR https://eq.envss.com.au/ENVSS-PMP-84274 -> same equipment card + route, camera stopped
+PASS  chromebook: A Scan from photo of https://eq.envss.com.au/ENVSS-DST-00123 -> Dust Monitor card -> https://eq.envss.com.au/ENVSS-DST-00123
+PASS  chromebook: A typed bare ENVSS-PMP-84274 -> Sampling Pump card -> https://eq.envss.com.au/ENVSS-PMP-84274
+PASS  chromebook: A typed bare ENVSS-DST-00123 -> Dust Monitor card -> https://eq.envss.com.au/ENVSS-DST-00123
+PASS  chromebook: A typed bare ENVSS-NSE-00685 -> Environmental Noise Monitor card -> https://eq.envss.com.au/ENVSS-NSE-00685
+PASS  chromebook: A typed bare ENVSS-NSED-1234 -> Environmental Noise Monitor card -> https://eq.envss.com.au/ENVSS-NSED-1234
+PASS  chromebook: A typed bare ENVSS-ROT-23555271 -> Rotameter card -> https://eq.envss.com.au/ENVSS-ROT-23555271
+PASS  chromebook: A typed bare ENVSS-ENV-M-001 -> Environmental Monitor card -> https://eq.envss.com.au/ENVSS-ENV-M-001
+PASS  chromebook: A typed bare ENVSS-VEH-1ABC234 -> Vehicle card -> https://eq.envss.com.au/ENVSS-VEH-1ABC234
+PASS  chromebook: A no window.open used by any asset route
+PASS  chromebook: A legacy ENVSS-PUMP-84274 still opens pump 84274's sample (not an asset card)
+PASS  chromebook: A sample-row rotameter Scan of https://eq.envss.com.au/ENVSS-ROT-23555271 fills the bare serial (SKC (375-0550) 23555271), audited, no asset card
+PASS  chromebook: A AFM sample-row rotameter typed eq.envss.com.au/ENVSS-ROT-4435/ sets event rotameter 4435
+PASS  chromebook: A sample-row DU scanner given an eq URL fills the bare serial, no asset card
+PASS  chromebook: A home ENVSS-ROT-4435 -> 'Find in field samples' -> rotameter 4435 lookup
+PASS  chromebook: A no page errors
+PASS  chromebook: A landing on field.html#scan=https%3A%2F%2Feq.envss.com.au%2FENVSS-PMP-84274 -> equipment card ENVSS-PMP-84274 -> https://eq.envss.com.au/ENVSS-PMP-84274, hash cleared
+PASS  chromebook: A no page errors on #scan=https%3A%2F%2Feq.envss.com.au%2FENVSS-PMP-84274
+PASS  chromebook: A landing on field.html#scan=ENVSS-PMP-84274 -> equipment card ENVSS-PMP-84274 -> https://eq.envss.com.au/ENVSS-PMP-84274, hash cleared
+PASS  chromebook: A no page errors on #scan=ENVSS-PMP-84274
+ALL PASS 92

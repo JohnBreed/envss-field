@@ -66,7 +66,7 @@ function shot(page, name) {
 for (const vp of vps) {
   const L = s => vp + ": " + s;
   const { page, ctx, mlog } = await boot(vp);
-  check(L("running v48.23.13"), await page.evaluate(() => /^48\.23\.13$/.test(APP_VERSION)));
+  check(L("running v48.24.0"), await page.evaluate(() => /^48\.24\.0$/.test(APP_VERSION)));
   check(L("flags default off"), await page.evaluate(() => ALLOW_MANUAL_PROJECTS === false && ALLOW_MANUAL_EVENTS === false && envssManualProjectsAllowed() === false && envssManualEventsAllowed() === false));
 
   /* --- project list --- */
