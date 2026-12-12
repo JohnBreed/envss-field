@@ -2750,12 +2750,7 @@ function bind() {
       const chk = flowCheck(t);
       if (!chk.ok) audit(t, "Flow outside tolerance", `${chk.pct.toFixed(1)}% vs ±${chk.tol}%`);
       save();
-      captureLocation().then(loc => {
-        if (!loc) { audit(t, "Stop location", "no fix"); save(); return; }
-        t.endLoc = loc;
-        audit(t, "Stop location", loc.lat.toFixed(5) + ", " + loc.lng.toFixed(5));
-        save();
-      });
+      captureLocInto([t], "endLoc", "Stop location");   /* v48.24-gps: first fix saved at once, refined for up to 9 s */
     };
     const startBtn = document.getElementById("btnStart");
     if (startBtn) startBtn.onclick = () => {
@@ -2768,12 +2763,7 @@ function bind() {
       t.status = "running";
       audit(t, "START pressed", prev ? `previous start ${fmtTime(prev)}` : "");
       save();
-      captureLocation().then(loc => {
-        if (!loc) { audit(t, "Start location", "no fix"); save(); return; }
-        t.startLoc = loc;
-        audit(t, "Start location", loc.lat.toFixed(5) + ", " + loc.lng.toFixed(5));
-        save();
-      });
+      captureLocInto([t], "startLoc", "Start location");   /* v48.24-gps: first fix saved at once, refined for up to 9 s */
     };
     bindAutosave(t);
     const rejBtn = document.getElementById("btnReject");
@@ -2853,16 +2843,95 @@ function bindAutosave(t) {
     el.addEventListener("blur", persist);
   });
 }
-function captureLocation() {
+/* v48.24-gps (12 Dec 2026 AWST, John): tighter GPS on START / STOP.
+   watchPosition window (enableHighAccuracy, maximumAge 0) for up to 9 s, keeping the fix with the lowest acc (metres) and
+   stopping early at acc <= 8 m. onBetter(loc) is called with the first fix straight away (so a phone lock / app close cannot
+   lose it) and again each time a tighter fix arrives; the returned Promise still resolves with the best fix (or null), so
+   older callers that only use .then(loc => ...) keep working. If no fix at all has come by 9 s it waits up to 12 s (the old
+   time limit) before giving up. A short pre-warm (gpsWarmStart) runs while an AFM sample screen is open so a warm fix is ready
+   when START / STOP is pressed; it stops on navigate-away, after 15 s, or at acc <= 8 m. No geofencing / site distance check. */
+const GPS_WINDOW_MS = 9000, GPS_NOFIX_MS = 12000, GPS_GOOD_M = 8, GPS_PREWARM_MS = 15000, GPS_WARM_FRESH_MS = 20000;
+const gpsWarm = { id: null, timer: null, best: null, trainId: null, startedAt: 0, stopReason: "" };
+function gpsLocOf(pos) { return { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, at: nowIso() }; }
+function gpsAccOf(loc) { const a = loc && loc.acc != null && loc.acc !== "" ? Number(loc.acc) : NaN; return Number.isFinite(a) ? a : Infinity; }
+function gpsBetter(cur, loc) { if (!loc) return false; if (!cur) return true; return gpsAccOf(loc) < gpsAccOf(cur); }
+function gpsWarmStop(reason) {
+  if (gpsWarm.id != null) { try { navigator.geolocation.clearWatch(gpsWarm.id); } catch (e) {} }
+  if (gpsWarm.timer) clearTimeout(gpsWarm.timer);
+  if (gpsWarm.id != null || gpsWarm.timer) gpsWarm.stopReason = reason || "stopped";
+  gpsWarm.id = null; gpsWarm.timer = null;
+}
+function gpsWarmFix() {
+  const b = gpsWarm.best;
+  if (!b || Date.now() - b._t > GPS_WARM_FRESH_MS) return null;
+  return { lat: b.lat, lng: b.lng, acc: b.acc, at: nowIso() };
+}
+async function gpsWarmStart(trainId) {
+  if (!navigator.geolocation || gpsWarm.id != null) return false;
+  try { if (navigator.permissions && navigator.permissions.query) { const p = await navigator.permissions.query({ name: "geolocation" }); if (p && p.state !== "granted") return false; } } catch (e) {}
+  if (gpsWarm.id != null) return false;
+  gpsWarm.trainId = trainId; gpsWarm.best = null; gpsWarm.startedAt = Date.now(); gpsWarm.stopReason = "";
+  try {
+    gpsWarm.id = navigator.geolocation.watchPosition(pos => {
+      const loc = gpsLocOf(pos); loc._t = Date.now();
+      if (gpsBetter(gpsWarm.best, loc)) gpsWarm.best = loc;
+      if (gpsAccOf(loc) <= GPS_GOOD_M) gpsWarmStop("good fix");
+    }, err => { if (err && err.code === 1) gpsWarmStop("denied"); }, { enableHighAccuracy: true, maximumAge: 0, timeout: GPS_PREWARM_MS });
+  } catch (e) { gpsWarm.id = null; return false; }
+  if (gpsWarm.id != null) gpsWarm.timer = setTimeout(() => gpsWarmStop("time limit"), GPS_PREWARM_MS);
+  return true;
+}
+window.gpsWarm = gpsWarm; window.gpsWarmStart = gpsWarmStart; window.gpsWarmStop = gpsWarmStop;
+function captureLocation(onBetter) {
   return new Promise(resolve => {
-    if (!navigator.geolocation) return resolve(null);
-    navigator.geolocation.getCurrentPosition(
-      pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, at: nowIso() }),
-      () => resolve(null),
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
-    );
+    const geo = navigator.geolocation;
+    if (!geo) return resolve(null);
+    let best = null, done = false, id = null, t1 = null, t2 = null;
+    const finish = () => {
+      if (done) return; done = true;
+      if (id != null) { try { geo.clearWatch(id); } catch (e) {} }
+      clearTimeout(t1); clearTimeout(t2);
+      resolve(best);
+    };
+    const offer = loc => {
+      if (done || !gpsBetter(best, loc)) return;
+      best = loc;
+      if (typeof onBetter === "function") { try { onBetter(loc); } catch (e) { console.warn("gps onBetter", e); } }
+      if (gpsAccOf(loc) <= GPS_GOOD_M) finish();
+    };
+    const warm = gpsWarmFix();
+    gpsWarmStop("capture");
+    if (warm) offer(warm);
+    if (done) return;
+    try {
+      id = geo.watchPosition(pos => offer(gpsLocOf(pos)), err => { if (err && err.code === 1) finish(); },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: GPS_NOFIX_MS });
+    } catch (e) { return finish(); }
+    if (done) { if (id != null) { try { geo.clearWatch(id); } catch (e) {} } return; }
+    t1 = setTimeout(() => { if (best) finish(); }, GPS_WINDOW_MS);
+    t2 = setTimeout(finish, GPS_NOFIX_MS);
   });
 }
+/* START / STOP / Start all: save the first fix at once, refine silently (no re-render) inside the 9 s window, one audit line
+   for the refinement. Looks the sample up by id each time so a sync merge that swapped the object does not lose the fix. */
+function captureLocInto(list, key, label, log) {
+  const ids = (list || []).map(x => x && x.id);
+  const cur = () => ids.map((id, i) => (db.trains || []).find(y => y.id === id) || list[i]).filter(Boolean);
+  const say = log || ((x, a, d) => audit(x, a, d));
+  let first = null;
+  return captureLocation(loc => {
+    const now = cur();
+    now.forEach(x => { x[key] = loc; });
+    if (!first) { first = loc; now.forEach(x => say(x, label, loc.lat.toFixed(5) + ", " + loc.lng.toFixed(5))); save(); }
+    else saveQuiet();
+  }).then(best => {
+    const now = cur();
+    if (!best) { now.forEach(x => say(x, label, "no fix")); save(); return null; }
+    if (first && best !== first) { now.forEach(x => say(x, label + " refined", best.lat.toFixed(5) + ", " + best.lng.toFixed(5) + " ±" + Math.round(gpsAccOf(best)) + " m (was ±" + Math.round(gpsAccOf(first)) + " m)")); saveQuiet(); }
+    return best;
+  });
+}
+window.captureLocInto = captureLocInto;
 
 function collectTrain(t) {
   const g = id => document.getElementById(id);
@@ -4042,8 +4111,12 @@ function gpsLines(t) {
   function poor(loc) { return loc && loc.acc != null && Number(loc.acc) > 50; }
   function line(label, loc) {
     if (!loc || loc.lat == null || loc.lng == null) return `<p class="help">${label}: no GPS fix yet</p>`;
-    const acc = loc.acc != null ? " ±" + Math.round(Number(loc.acc)) + " m" : "";
-    const warn = poor(loc) ? ` <span style="color:var(--danger);font-weight:700">Accuracy worse than 50 m — check you are at the pump.</span>` : "";
+    const accN = loc.acc != null && loc.acc !== "" ? Number(loc.acc) : NaN;
+    const acc = Number.isFinite(accN) ? " ±" + Math.round(accN) + " m" : "";
+    /* v48.24-gps: colour-coded accuracy badge (<= 10 m good, 10-50 m fair, > 50 m warning); the > 50 m warning text is unchanged */
+    const band = !Number.isFinite(accN) ? "" : accN <= 10 ? "good" : accN <= 50 ? "fair" : "poor";
+    const badge = band ? ` <span class="gps-acc gps-acc-${band}" data-gps-band="${band}">${band === "good" ? "Good" : band === "fair" ? "Fair" : "Poor"} ±${Math.round(accN)} m</span>` : "";
+    const warn = badge + (poor(loc) ? ` <span style="color:var(--danger);font-weight:700">Accuracy worse than 50 m — check you are at the pump.</span>` : "");
     return `<p class="help">${label} ${Number(loc.lat).toFixed(5)}, ${Number(loc.lng).toFixed(5)}${acc}${warn}</p>`;
   }
   const started = !!t.startAt, stopped = !!t.endAt;
@@ -10620,10 +10693,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     const at = nowIso();
     ready.forEach(x => { x.startAt = at; x.status = "running"; note(x, "START pressed", "start all on this person (from " + displayNo(t) + ")"); });
     save();
-    captureLocation().then(loc => {
-      ready.forEach(x => { if (loc) { x.startLoc = loc; note(x, "Start location", loc.lat.toFixed(5) + ", " + loc.lng.toFixed(5)); } else note(x, "Start location", "no fix"); });
-      save();
-    });
+    captureLocInto(ready, "startLoc", "Start location", note);   /* v48.24-gps */
     return ready.length;
   }
   window.v46StartAll = startAll;
@@ -15775,6 +15845,319 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     window.render = render;
   }
   window.paintMarkComplete = paintMarkComplete;
+})();
+</script>
+<script>
+/* ===== v48.24-gps-map (12 Dec 2026 AWST, John): Sample GPS map + AFM GPS pre-warm =====
+   Map button on Project events and on each event: pins for every sample that has a usable startLoc / endLoc (finite lat / lng),
+   best-accuracy fix (lower acc of start vs stop; start while running), accuracy circle, popup with Open sample. Green pulsing =
+   running, slate = stopped / completed, amber = not started. "Active only" = running + not started (same idea as Site Overview).
+   ACA and AFM are handled the same way: nothing is assumed to have coordinates (AFM samples have none until field capture runs);
+   samples without a usable fix are listed under "No GPS yet (N)" with Open. Leaflet 1.9.4 (no API key) with Satellite (Esri World
+   Imagery) / Street (OpenStreetMap) layers; if Leaflet cannot load (offline / blocked) a plain coordinate plot is drawn instead.
+   Read-only: the map never changes a sample. ENVSS_CONFIG.gpsMap === false hides the buttons. */
+(function () {
+  const LEAFLET_JS = ["https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
+  const LEAFLET_CSS = ["https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"];
+  const LOAD_MS = 7000;
+  const cfgOff = () => { try { return window.ENVSS_CONFIG && window.ENVSS_CONFIG.gpsMap === false; } catch (e) { return false; } };
+  const st = { scope: null, activeOnly: false, layer: "sat", map: null, mode: "", leafletP: null, tileErrors: 0 };
+  window.gpsMapState = st;
+
+  const css = document.createElement("style");
+  css.textContent = [
+    ".gps-acc{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:10px;font-size:12px;font-weight:700}",
+    ".gps-acc-good{background:#D7F5E6;color:#0B5B37}.gps-acc-fair{background:#FFF0D6;color:#7A4A00}.gps-acc-poor{background:#FDE0DE;color:#9B1C14}",
+    ".gm-ov{position:fixed;inset:0;z-index:9000;background:#fff;display:flex;flex-direction:column}",
+    ".gm-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #DDE2EC;background:#F6F8FB}",
+    ".gm-title{font-weight:700;color:var(--navy,#14284B);flex:1 1 220px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".gm-head .chip{cursor:pointer}.gm-head .chip.on{background:var(--navy,#14284B);color:#fff}",
+    ".gm-legend{display:flex;flex-wrap:wrap;gap:14px;padding:4px 12px;font-size:13px;color:#3A4258;border-bottom:1px solid #EEF1F6}",
+    ".gm-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}",
+    ".gm-body{flex:1 1 auto;display:flex;min-height:0}",
+    ".gm-map{flex:1 1 auto;position:relative;min-height:240px;background:#E8ECF2}",
+    ".gm-side{flex:0 0 300px;overflow:auto;border-left:1px solid #DDE2EC;padding:8px 10px;font-size:14px}",
+    "@media (max-width:760px){.gm-body{flex-direction:column}.gm-side{flex:0 0 auto;max-height:38vh;border-left:0;border-top:1px solid #DDE2EC}}",
+    ".gm-side summary{font-weight:700;cursor:pointer;color:var(--navy,#14284B)}",
+    ".gm-row{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #F0F2F6}.gm-row .grow{flex:1;min-width:0}",
+    ".gm-tag{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:8px;background:#E4E8F0;color:#3A4258;margin-right:4px}",
+    ".gm-tag.afm{background:#E9E0FA;color:#4B2A8A}.gm-tag.aca{background:#DDEBFA;color:#173F73}",
+    ".gm-pin{display:block;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);box-sizing:border-box;cursor:pointer;padding:0}",
+    ".gm-pin.gm-run{background:#22B573;animation:gmPulse 1.6s ease-out infinite}",
+    ".gm-pin.gm-done{background:#5B6B86}.gm-pin.gm-wait{background:#F28A2E}",
+    "@keyframes gmPulse{0%{box-shadow:0 0 0 0 rgba(34,181,115,.7)}70%{box-shadow:0 0 0 14px rgba(34,181,115,0)}100%{box-shadow:0 0 0 0 rgba(34,181,115,0)}}",
+    ".gm-div-icon{background:none;border:0}",
+    ".gm-pop{font-size:13px;line-height:1.35;min-width:190px}.gm-pop b{color:var(--navy,#14284B)}.gm-pop .btn{margin-top:6px;width:100%}",
+    ".gm-plain{position:absolute;inset:0;overflow:hidden;background-color:#F3F5F9;background-image:linear-gradient(#E1E6EE 1px,transparent 1px),linear-gradient(90deg,#E1E6EE 1px,transparent 1px);background-size:40px 40px}",
+    ".gm-plain .gm-pin{position:absolute;transform:translate(-50%,-50%)}",
+    ".gm-plain .gm-acc{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}",
+    ".gm-plain-pop{position:absolute;z-index:5;background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.3);padding:8px 10px;transform:translate(-50%,calc(-100% - 16px))}",
+    ".gm-note{position:absolute;left:8px;bottom:8px;z-index:800;background:rgba(255,255,255,.92);padding:3px 8px;border-radius:6px;font-size:12px;color:#3A4258}",
+    ".gm-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#3A4258}",
+    ".gm-btn{margin-left:6px}"
+  ].join("\n");
+  document.head.appendChild(css);
+
+  const E = s => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
+  const tryB = (f, d) => { try { return f(); } catch (e) { return d; } };
+  function num(v) { return typeof v === "number" ? v : (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN); }
+  /* a usable fix: finite numeric lat / lng in range, not the 0,0 null island */
+  function fixOf(loc) {
+    if (!loc || typeof loc !== "object") return null;
+    const lat = num(loc.lat), lng = num(loc.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+    const acc = num(loc.acc);
+    return { lat, lng, acc: Number.isFinite(acc) && acc >= 0 ? acc : null, at: loc.at || "" };
+  }
+  function bestFix(t) {
+    const s = fixOf(t.startLoc), e = fixOf(t.endLoc);
+    if (s && e) {
+      if (catOf(t) === "run") return Object.assign(s, { which: "start" });
+      const as = s.acc == null ? Infinity : s.acc, ae = e.acc == null ? Infinity : e.acc;
+      return ae < as ? Object.assign(e, { which: "stop" }) : Object.assign(s, { which: "start" });
+    }
+    if (s) return Object.assign(s, { which: "start" });
+    if (e) return Object.assign(e, { which: "stop" });
+    return null;
+  }
+  function voided(t) { return t.status === "rejected" || t.status === "fault" || t.status === "not_used"; }
+  function catOf(t) {
+    if (t.status === "running" || (t.startAt && !t.endAt && !voided(t))) return "run";
+    if (!t.startAt && !t.endAt && !voided(t) && t.status !== "uploaded") return "wait";
+    return "done";
+  }
+  function statusText(t, cat) {
+    if (cat === "run") return "Running" + (t.startAt ? " since " + tryB(() => fmtTime(t.startAt), "") : "");
+    if (cat === "wait") return "Not started";
+    if (t.status === "rejected") return "Rejected";
+    if (t.status === "fault") return "Fault";
+    if (t.status === "not_used") return "Not used";
+    return "Stopped" + (t.endAt ? " " + tryB(() => fmtTime(t.endAt), "") : "");
+  }
+  function isDeleted(t) { return (db.deletions || []).some(d => d && d.trainId === t.id); }
+  function tagOf(t) {
+    if (tryB(() => isFibreTrain(t), false)) return "AFM";
+    if (tryB(() => isNoise(t), false)) return "Noise";
+    return "ACA";
+  }
+  function eventsInScope(sc) {
+    if (!sc) return [];
+    if (sc.kind === "event") { const ev = eventById(sc.id); return ev ? [ev] : []; }
+    return (db.events || []).filter(e => e.projectId === sc.id);
+  }
+  function rows(sc) {
+    const evs = eventsInScope(sc); const byId = new Map(evs.map(e => [e.id, e]));
+    return (db.trains || []).filter(t => t && byId.has(t.eventId) && !tryB(() => isBlank(t), false) && !isDeleted(t)).map(t => {
+      const ev = byId.get(t.eventId), cat = catOf(t);
+      return { id: t.id, eventId: ev.id, evCode: ev.code || "", no: tryB(() => displayNo(t), "Sample " + (t.sampleNo || "")),
+        pump: t.pumpSerial || t.dosimeterSerial || "", cowl: tryB(() => isFibreTrain(t), false) ? (t.cowlNo || t.mediaId || "") : (t.headId || ""),
+        cowlLabel: tryB(() => isFibreTrain(t), false) ? "Cowl" : "Head", place: t.location || t.locationDesc || "",
+        cat, status: statusText(t, cat), tag: tagOf(t), fix: bestFix(t) };
+    }).sort((a, b) => (a.evCode + a.no).localeCompare(b.evCode + b.no, undefined, { numeric: true }));
+  }
+  window.gpsMapRows = rows; window.gpsMapBestFix = bestFix;
+  function scopeLabel(sc) {
+    if (!sc) return "";
+    if (sc.kind === "event") { const ev = eventById(sc.id); return ev ? ev.code : ""; }
+    const p = tryB(() => project(sc.id), null); return p ? (p.number || "") + (p.site ? " · " + p.site : "") : "";
+  }
+  function popHtml(r) {
+    const acc = r.fix && r.fix.acc != null ? "±" + Math.round(r.fix.acc) + " m" : "accuracy not recorded";
+    const band = r.fix && r.fix.acc != null ? (r.fix.acc <= 10 ? "good" : r.fix.acc <= 50 ? "fair" : "poor") : "";
+    return `<div class="gm-pop" data-gm-pop="${E(r.id)}"><div><span class="gm-tag ${r.tag === "AFM" ? "afm" : r.tag === "ACA" ? "aca" : ""}">${E(r.tag)}</span><span class="badge">${E(r.evCode)}</span></div>
+      <div><b>${E(r.no)}</b> · ${E(r.status)}</div>
+      ${r.pump ? `<div>Pump ${E(r.pump)}</div>` : ""}${r.cowl ? `<div>${r.cowlLabel} ${E(r.cowl)}</div>` : ""}${r.place ? `<div>${E(r.place)}</div>` : ""}
+      <div>GPS ${r.fix ? r.fix.which : ""} fix <span class="gps-acc ${band ? "gps-acc-" + band : ""}" data-gm-acc>${acc}</span></div>
+      <button type="button" class="btn mid" data-gm-open="${E(r.id)}">Open sample</button></div>`;
+  }
+  function counts(list) { const c = { run: 0, wait: 0, done: 0 }; list.forEach(r => c[r.cat]++); return c; }
+
+  function close() {
+    const ov = document.getElementById("gpsMapOverlay");
+    if (st.map) { try { st.map.remove(); } catch (e) {} st.map = null; }
+    if (ov) ov.remove();
+    document.removeEventListener("keydown", onKey, true);
+  }
+  function onKey(e) { if (e.key === "Escape") close(); }
+  function openRow(id) {
+    const t = (db.trains || []).find(x => x.id === id); close();
+    if (t) openTrain(t.id);
+  }
+  window.closeGpsMap = close;
+
+  function loadOne(tag, url) {
+    return new Promise((res, rej) => {
+      const el = document.createElement(tag);
+      if (tag === "link") { el.rel = "stylesheet"; el.href = url; } else { el.src = url; el.async = true; }
+      el.crossOrigin = "anonymous"; el.onload = () => res(true); el.onerror = () => { el.remove(); rej(new Error("load " + url)); };
+      document.head.appendChild(el);
+    });
+  }
+  function loadLeaflet() {
+    if (window.L && window.L.map) return Promise.resolve(true);
+    if (tryB(() => window.ENVSS_CONFIG && window.ENVSS_CONFIG.gpsMapLeaflet === false, false)) return Promise.resolve(false);
+    if (st.leafletP) return st.leafletP;
+    const timeout = new Promise(res => setTimeout(() => res(false), LOAD_MS));
+    const go = (async () => {
+      for (let i = 0; i < LEAFLET_JS.length; i++) {
+        try { loadOne("link", LEAFLET_CSS[i]).catch(() => {}); await loadOne("script", LEAFLET_JS[i]); if (window.L && window.L.map) return true; } catch (e) {}
+      }
+      return false;
+    })();
+    st.leafletP = Promise.race([go, timeout]).then(ok => { if (!ok) st.leafletP = null; return !!(ok && window.L && window.L.map); });
+    return st.leafletP;
+  }
+
+  function drawPlain(box, mapped, note) {
+    st.mode = "plain";
+    box.innerHTML = `<div class="gm-plain" id="gmPlain"></div><div class="gm-note">${E(note || "Plain coordinate view (map tiles not available). North is up.")}</div>`;
+    const pl = box.querySelector("#gmPlain");
+    const W = pl.clientWidth || 600, H = pl.clientHeight || 400, pad = 40;
+    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+    mapped.forEach(r => { minLat = Math.min(minLat, r.fix.lat); maxLat = Math.max(maxLat, r.fix.lat); minLng = Math.min(minLng, r.fix.lng); maxLng = Math.max(maxLng, r.fix.lng); });
+    const midLat = (minLat + maxLat) / 2, kx = Math.cos(midLat * Math.PI / 180);
+    const mPerDeg = 111320;
+    let spanX = Math.max((maxLng - minLng) * kx * mPerDeg, 60), spanY = Math.max((maxLat - minLat) * mPerDeg, 60);
+    const scale = Math.min((W - 2 * pad) / spanX, (H - 2 * pad) / spanY); /* px per metre */
+    const cx = (minLng + maxLng) / 2, cy = midLat;
+    mapped.forEach(r => {
+      const x = W / 2 + (r.fix.lng - cx) * kx * mPerDeg * scale, y = H / 2 - (r.fix.lat - cy) * mPerDeg * scale;
+      if (r.fix.acc != null) {
+        const d = Math.max(4, Math.min(2 * r.fix.acc * scale, 2 * Math.max(W, H)));
+        const c = document.createElement("div"); c.className = "gm-acc";
+        c.style.cssText = `left:${x}px;top:${y}px;width:${d}px;height:${d}px;background:${r.cat === "run" ? "rgba(34,181,115,.12)" : "rgba(91,107,134,.10)"};border:1px solid ${r.cat === "run" ? "rgba(34,181,115,.5)" : "rgba(91,107,134,.4)"}`;
+        pl.appendChild(c);
+      }
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "gm-pin " + (r.cat === "run" ? "gm-run" : r.cat === "wait" ? "gm-wait" : "gm-done");
+      b.dataset.gmId = r.id; b.dataset.gmCat = r.cat; b.title = r.no + " · " + r.status; b.setAttribute("aria-label", r.no + " " + r.status);
+      b.style.left = x + "px"; b.style.top = y + "px";
+      b.onclick = ev => { ev.stopPropagation(); pl.querySelectorAll(".gm-plain-pop").forEach(n => n.remove());
+        const p = document.createElement("div"); p.className = "gm-plain-pop"; p.style.left = x + "px"; p.style.top = y + "px"; p.innerHTML = popHtml(r); pl.appendChild(p); };
+      pl.appendChild(b);
+    });
+    const metres = Math.round(100 / scale);
+    const sc = document.createElement("div"); sc.className = "gm-note"; sc.style.cssText = "left:auto;right:8px"; sc.textContent = "100 px ≈ " + metres + " m";
+    box.appendChild(sc);
+    pl.addEventListener("click", e => { if (!e.target.closest(".gm-plain-pop") && !e.target.closest(".gm-pin")) pl.querySelectorAll(".gm-plain-pop").forEach(n => n.remove()); });
+  }
+
+  function drawLeaflet(box, mapped) {
+    st.mode = "leaflet"; st.tileErrors = 0;
+    box.innerHTML = '<div id="gmLeaflet" style="position:absolute;inset:0"></div>';
+    const L = window.L;
+    const m = L.map(box.querySelector("#gmLeaflet"), { zoomControl: true, attributionControl: true, maxZoom: 20 });
+    st.map = m;
+    const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 18, maxZoom: 20, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" });
+    const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxNativeZoom: 19, maxZoom: 20, attribution: "© OpenStreetMap contributors" });
+    [sat, street].forEach(l => l.on("tileerror", () => { st.tileErrors++; if (st.tileErrors === 4) { const n = document.createElement("div"); n.className = "gm-note"; n.id = "gmTileNote"; n.textContent = "Map tiles are not loading (offline?). Pins are still in the right places; try Plain view."; box.appendChild(n); } }));
+    (st.layer === "street" ? street : sat).addTo(m);
+    st.layers = { sat, street };
+    const pts = [];
+    mapped.forEach(r => {
+      const ll = [r.fix.lat, r.fix.lng]; pts.push(ll);
+      const col = r.cat === "run" ? "#22B573" : r.cat === "wait" ? "#F28A2E" : "#5B6B86";
+      if (r.fix.acc != null) L.circle(ll, { radius: r.fix.acc, color: col, weight: 1, opacity: .55, fillColor: col, fillOpacity: .10, interactive: false }).addTo(m);
+      const icon = L.divIcon({ className: "gm-div-icon", iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -10],
+        html: `<span class="gm-pin ${r.cat === "run" ? "gm-run" : r.cat === "wait" ? "gm-wait" : "gm-done"}" data-gm-id="${E(r.id)}" data-gm-cat="${r.cat}" title="${E(r.no + " · " + r.status)}"></span>` });
+      L.marker(ll, { icon, keyboard: true, title: r.no, riseOnHover: true, zIndexOffset: r.cat === "run" ? 1000 : 0 }).bindPopup(popHtml(r), { maxWidth: 280 }).addTo(m);
+    });
+    if (pts.length === 1) m.setView(pts[0], 18); else m.fitBounds(pts, { padding: [40, 40], maxZoom: 18 });
+    setTimeout(() => { try { m.invalidateSize(); } catch (e) {} }, 60);
+  }
+
+  async function paint() {
+    const ov = document.getElementById("gpsMapOverlay"); if (!ov) return;
+    const all = rows(st.scope);
+    const list = st.activeOnly ? all.filter(r => r.cat !== "done") : all;
+    const mapped = list.filter(r => r.fix), unmapped = list.filter(r => !r.fix);
+    const c = counts(all);
+    ov.querySelector("#gmLegend").innerHTML = `<span><i style="background:#22B573"></i>Running ${c.run}</span><span><i style="background:#F28A2E"></i>Not started ${c.wait}</span><span><i style="background:#5B6B86"></i>Stopped / complete ${c.done}</span><span id="gmShown">${mapped.length} on map · ${unmapped.length} no GPS yet</span>`;
+    ov.querySelector("#gmSide").innerHTML = `<details id="gmNoGps" ${unmapped.length ? "open" : ""}><summary>No GPS yet (${unmapped.length})</summary>
+      <p class="help" style="margin:4px 0">No usable start / stop fix on these yet. AFM samples get one once START / STOP is pressed in the app.</p>
+      ${unmapped.map(r => `<div class="gm-row" data-gm-nogps="${E(r.id)}"><div class="grow"><span class="gm-tag ${r.tag === "AFM" ? "afm" : r.tag === "ACA" ? "aca" : ""}">${E(r.tag)}</span><b>${E(r.no)}</b> · ${E(r.status)}<div class="muted" style="font-size:12px">${E(r.evCode)}${r.pump ? " · pump " + E(r.pump) : ""}${r.place ? " · " + E(r.place) : ""}</div></div><button type="button" class="btn ghost" data-gm-open="${E(r.id)}">Open</button></div>`).join("")}</details>`;
+    ov.querySelectorAll("[data-gm-active]").forEach(b => { b.classList.toggle("on", (b.dataset.gmActive === "1") === st.activeOnly); b.setAttribute("aria-pressed", String((b.dataset.gmActive === "1") === st.activeOnly)); });
+    ov.querySelectorAll("[data-gm-layer]").forEach(b => { b.classList.toggle("on", b.dataset.gmLayer === st.layer); b.setAttribute("aria-pressed", String(b.dataset.gmLayer === st.layer)); });
+    const box = ov.querySelector("#gmMap");
+    if (st.map) { try { st.map.remove(); } catch (e) {} st.map = null; }
+    if (!mapped.length) { st.mode = "empty"; box.innerHTML = `<div class="gm-empty"><div><b>No samples with GPS${st.activeOnly ? " among active samples" : ""} yet.</b><br>Fixes are saved when START and STOP are pressed on a phone.</div></div>`; return; }
+    if (st.layer === "plain") { drawPlain(box, mapped); return; }
+    box.innerHTML = '<div class="gm-empty">Loading map…</div>';
+    const ok = await loadLeaflet();
+    if (!document.getElementById("gpsMapOverlay")) return;
+    if (ok) { try { drawLeaflet(box, mapped); return; } catch (e) { console.warn("gps map leaflet", e); } }
+    drawPlain(box, mapped, "Plain coordinate view: the map library could not load (offline?). North is up.");
+  }
+  window.gpsMapPaint = paint;
+
+  function openGpsMap(kind, id) {
+    close();
+    st.scope = { kind, id };
+    const ov = document.createElement("div"); ov.id = "gpsMapOverlay"; ov.className = "gm-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Sample map");
+    ov.innerHTML = `<div class="gm-head"><div class="gm-title">Sample map · ${E(scopeLabel(st.scope))}</div>
+      <button type="button" class="chip" data-gm-active="0">All</button><button type="button" class="chip" data-gm-active="1" id="gmActiveOnly">Active only</button>
+      <span style="width:6px"></span>
+      <button type="button" class="chip" data-gm-layer="sat">Satellite</button><button type="button" class="chip" data-gm-layer="street">Street</button><button type="button" class="chip" data-gm-layer="plain">Plain</button>
+      <button type="button" class="btn ghost" id="gmClose">Close ✕</button></div>
+      <div class="gm-legend" id="gmLegend"></div><div class="gm-body"><div class="gm-map" id="gmMap"></div><div class="gm-side" id="gmSide"></div></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener("click", e => {
+      const o = e.target.closest("[data-gm-open]"); if (o) { e.preventDefault(); openRow(o.dataset.gmOpen); return; }
+      const a = e.target.closest("[data-gm-active]"); if (a) { st.activeOnly = a.dataset.gmActive === "1"; paint(); return; }
+      const l = e.target.closest("[data-gm-layer]"); if (l) {
+        const was = st.layer; st.layer = l.dataset.gmLayer;
+        if (st.map && st.layers && was !== "plain" && st.layer !== "plain") { const L = st.layers; try { st.map.removeLayer(was === "street" ? L.street : L.sat); (st.layer === "street" ? L.street : L.sat).addTo(st.map); } catch (e2) {} ov.querySelectorAll("[data-gm-layer]").forEach(b => b.classList.toggle("on", b.dataset.gmLayer === st.layer)); }
+        else paint();
+        return;
+      }
+      if (e.target.closest("#gmClose")) close();
+    });
+    document.addEventListener("keydown", onKey, true);
+    return paint();
+  }
+  window.openGpsMap = openGpsMap;
+
+  function inject() {
+    if (cfgOff() || typeof view !== "object") return;
+    if (view.page === "project" && view.projectId && !document.getElementById("btnGpsMap")) {
+      const h = document.querySelector("#app .wrap > .row .grow"); const row = h && h.parentElement;
+      if (row) { const b = document.createElement("button"); b.type = "button"; b.id = "btnGpsMap"; b.className = "btn mid gm-btn"; b.textContent = "Map"; b.title = "Map of sample GPS positions on this project"; b.dataset.gmScope = "project"; row.appendChild(b); }
+    }
+    if (view.page === "event" && view.eventId && !document.getElementById("btnGpsMap")) {
+      const anchor = document.getElementById("btnMarkComplete") || document.querySelector("#app .menu-wrap");
+      if (anchor && anchor.parentElement) { const b = document.createElement("button"); b.type = "button"; b.id = "btnGpsMap"; b.className = "btn mid gm-btn"; b.textContent = "Map"; b.title = "Map of sample GPS positions on this event"; b.dataset.gmScope = "event"; anchor.parentElement.insertBefore(b, anchor.nextSibling); }
+    }
+  }
+  /* AFM pre-warm: a short watchPosition while an AFM sample (not blank, not stopped / void) is open; stops on navigate-away */
+  function warmHook() {
+    if (typeof gpsWarmStart !== "function") return;
+    const t = view.page === "train" ? (db.trains || []).find(x => x.id === view.trainId) : null;
+    const want = !!t && tryB(() => isFibreTrain(t), false) && !tryB(() => isBlank(t), false) && !tryB(() => isStoppedTrain(t), false) && !voided(t);
+    if (!want) { if (gpsWarm.trainId) { gpsWarmStop("left screen"); gpsWarm.trainId = null; gpsWarm.best = null; } return; }
+    if (gpsWarm.trainId === t.id) return;
+    gpsWarmStop("switched"); gpsWarm.best = null; gpsWarm.trainId = t.id; gpsWarmStart(t.id);
+  }
+  window.gpsWarmHook = warmHook;
+  /* delegated, so a re-render between pointerdown and click cannot swallow the tap */
+  document.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest("#btnGpsMap"); if (!b) return;
+    e.preventDefault();
+    if (b.dataset.gmScope === "project" && view.projectId) openGpsMap("project", view.projectId);
+    else if (view.eventId) openGpsMap("event", view.eventId);
+  });
+  const _render = typeof render === "function" ? render : null;
+  if (_render) {
+    render = function () {
+      const r = _render.apply(this, arguments);
+      try { inject(); } catch (e) { console.warn("gps map button", e); }
+      try { warmHook(); } catch (e) { console.warn("gps pre-warm", e); }
+      return r;
+    };
+    window.render = render;
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && typeof gpsWarmStop === "function") gpsWarmStop("hidden"); });
+  try { inject(); warmHook(); } catch (e) {}
 })();
 </script>
 <script src="lab-status.js?v=48.23.13"></script>   <!-- v48.23.10 (6 Dec 2026 AWST): lab-stage chips beside the field badge, read-only from envss_lab_status / envss_lab_events; loaded last; see lab-status.js -->
