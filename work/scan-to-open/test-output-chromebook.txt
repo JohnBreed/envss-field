@@ -1,0 +1,79 @@
+PASS  chromebook: 1 home screen has a visible Scan button
+PASS  chromebook: 1 Scan opens the modal with live view, Scan from photo (capture=environment) and typed Lookup
+PASS  chromebook: 2 getUserMedia asked for the rear camera (facingMode ideal environment)
+PASS  chromebook: 2 detector formats = supported ∩ wanted (aztec dropped, unsupported never passed)
+PASS  chromebook: 2 live loop running with a stream on the video
+PASS  chromebook: 2 frames are fed continuously to BarcodeDetector.detect
+PASS  chromebook: 2 Close stops every camera track
+PASS  chromebook: 2+5 live lock DU962561 -> jumps to its sample (Pump 1 on 0019406-AFM-001), tracks stopped
+PASS  chromebook: 2+3 live lock 84274 -> single open match jumps to the running sample, tracks stopped
+PASS  chromebook: 2 page hidden stops the camera
+PASS  chromebook: 2 Scan from photo reads the barcode and jumps
+PASS  chromebook: no page errors
+PASS  chromebook: 1 field.html#scan opens the scanner on launch (camera on) and clears the hash
+PASS  chromebook: 1 changing the hash to #scan opens the scanner
+PASS  chromebook: Podio AFM mirror cache loaded (mocked v_field_afm_events / samples)
+PASS  chromebook: 6 no camera / no BarcodeDetector: modal says so and typing still works
+PASS  chromebook: 3+6 typed pump 84274 (local, 1 open match) -> direct jump to event sample
+PASS  chromebook: 3 typed pump 92530 found only in the Podio AFM mirror -> starts the Podio AFM event and opens Pump 1
+PASS  chromebook: 3 second scan of 92530 opens the now-local sample (Podio copy not double counted, no duplicate event)
+PASS  chromebook: 4 pump 100880 on 3 open events -> chooser, newest first
+PASS  chromebook: 4 one-tap Open on the chooser opens that sample
+PASS  chromebook: 4 RUNNING sorts before PLANNED
+PASS  chromebook: 5 typed 5-digit cowl 13917 -> jumps to its open sample
+PASS  chromebook: 5 cowl DU555555 on a completed job -> single-use warning naming job, event and date; old job not opened
+PASS  chromebook: 5 cowl 12345 on a completed job -> single-use warning naming job, event and date; old job not opened
+PASS  chromebook: 5 unassigned DU962999 -> 'isn't assigned to an active sample yet. Assign it to a sample first' + open event shortcuts (no completed event)
+PASS  chromebook: 5 assign shortcut lists samples on that event still without a DU (Pump 2, field blank; not the running Pump 1)
+PASS  chromebook: 5 Put DU here saves DU962999 on Pump 2 (typed, audited) and opens it
+PASS  chromebook: 5 the newly assigned DU now scans straight to its sample
+PASS  chromebook: 5/3 unassigned pump 55555 (Pump mode) -> assign prompt with open events
+PASS  chromebook: 6 sample row keeps typeable cowl, DU and pump boxes
+PASS  chromebook: 6 typed cowl and pump on the sample row are saved
+PASS  chromebook: 6 sample-row DU Scan opens the scanner modal (prefilled, typed fallback), not a bare file picker
+PASS  chromebook: 6 typed DU in the row scanner fills the sample row
+PASS  chromebook: no page errors
+PASS  chromebook: 6 row live scan of a DU already on another sample asks first; declining keeps the row unchanged
+PASS  chromebook: 6 row live scan DU970002 fills the row as scanned (data_matrix source) and stops the camera
+PASS  chromebook: 7 sample equipment photo input unchanged (#equipPhoto, image/*, capture=environment)
+PASS  chromebook: no page errors
+PASS  chromebook1920: 1 home screen has a visible Scan button
+PASS  chromebook1920: 1 Scan opens the modal with live view, Scan from photo (capture=environment) and typed Lookup
+PASS  chromebook1920: 2 getUserMedia asked for the rear camera (facingMode ideal environment)
+PASS  chromebook1920: 2 detector formats = supported ∩ wanted (aztec dropped, unsupported never passed)
+PASS  chromebook1920: 2 live loop running with a stream on the video
+PASS  chromebook1920: 2 frames are fed continuously to BarcodeDetector.detect
+PASS  chromebook1920: 2 Close stops every camera track
+PASS  chromebook1920: 2+5 live lock DU962561 -> jumps to its sample (Pump 1 on 0019406-AFM-001), tracks stopped
+PASS  chromebook1920: 2+3 live lock 84274 -> single open match jumps to the running sample, tracks stopped
+PASS  chromebook1920: 2 page hidden stops the camera
+PASS  chromebook1920: 2 Scan from photo reads the barcode and jumps
+PASS  chromebook1920: no page errors
+PASS  chromebook1920: 1 field.html#scan opens the scanner on launch (camera on) and clears the hash
+PASS  chromebook1920: 1 changing the hash to #scan opens the scanner
+PASS  chromebook1920: Podio AFM mirror cache loaded (mocked v_field_afm_events / samples)
+PASS  chromebook1920: 6 no camera / no BarcodeDetector: modal says so and typing still works
+PASS  chromebook1920: 3+6 typed pump 84274 (local, 1 open match) -> direct jump to event sample
+PASS  chromebook1920: 3 typed pump 92530 found only in the Podio AFM mirror -> starts the Podio AFM event and opens Pump 1
+PASS  chromebook1920: 3 second scan of 92530 opens the now-local sample (Podio copy not double counted, no duplicate event)
+PASS  chromebook1920: 4 pump 100880 on 3 open events -> chooser, newest first
+PASS  chromebook1920: 4 one-tap Open on the chooser opens that sample
+PASS  chromebook1920: 4 RUNNING sorts before PLANNED
+PASS  chromebook1920: 5 typed 5-digit cowl 13917 -> jumps to its open sample
+PASS  chromebook1920: 5 cowl DU555555 on a completed job -> single-use warning naming job, event and date; old job not opened
+PASS  chromebook1920: 5 cowl 12345 on a completed job -> single-use warning naming job, event and date; old job not opened
+PASS  chromebook1920: 5 unassigned DU962999 -> 'isn't assigned to an active sample yet. Assign it to a sample first' + open event shortcuts (no completed event)
+PASS  chromebook1920: 5 assign shortcut lists samples on that event still without a DU (Pump 2, field blank; not the running Pump 1)
+PASS  chromebook1920: 5 Put DU here saves DU962999 on Pump 2 (typed, audited) and opens it
+PASS  chromebook1920: 5 the newly assigned DU now scans straight to its sample
+PASS  chromebook1920: 5/3 unassigned pump 55555 (Pump mode) -> assign prompt with open events
+PASS  chromebook1920: 6 sample row keeps typeable cowl, DU and pump boxes
+PASS  chromebook1920: 6 typed cowl and pump on the sample row are saved
+PASS  chromebook1920: 6 sample-row DU Scan opens the scanner modal (prefilled, typed fallback), not a bare file picker
+PASS  chromebook1920: 6 typed DU in the row scanner fills the sample row
+PASS  chromebook1920: no page errors
+PASS  chromebook1920: 6 row live scan of a DU already on another sample asks first; declining keeps the row unchanged
+PASS  chromebook1920: 6 row live scan DU970002 fills the row as scanned (data_matrix source) and stops the camera
+PASS  chromebook1920: 7 sample equipment photo input unchanged (#equipPhoto, image/*, capture=environment)
+PASS  chromebook1920: no page errors
+ALL PASS 78

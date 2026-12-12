@@ -7,7 +7,32 @@
   "background_color": "#2D3A6A",
   "theme_color": "#2D3A6A",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "vOSog.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "vOSog.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scan pump or cowl",
+      "short_name": "Scan",
+      "description": "Scan or type a pump serial or cowl number to open its event",
+      "url": "./field.html#scan",
+      "icons": [
+        {
+          "src": "vOSog.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

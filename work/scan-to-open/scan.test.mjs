@@ -1,0 +1,278 @@
+/* Scan to open (feat/scan-to-open, 12 Dec 2026): home Scan button, #scan launch, live BarcodeDetector viewfinder (mocked
+   detector + synthetic canvas MediaStream), pump / cowl / DU reverse lookup (local + Podio AFM mirror), chooser, single-use
+   warning, unassigned prompt + assign, typed entry with no camera, sample-row DU scan, photo inputs unchanged.
+   Usage: ROOT=<worktree> node work/scan-to-open/scan.test.mjs [chromebook|chromebook1920]   (Supabase mocked; no production calls) */
+import fs from "fs"; import path from "path"; import os from "os";
+import { serve, launch, VIEWPORTS, mockSupabase, sleep, SESSION } from "../v48-7/harness.mjs";
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const FX = JSON.parse(fs.readFileSync(path.join(HERE, "../v48-23-10/fixture.json"), "utf8"));
+const SHOTS = process.env.SHOTS || path.join(HERE, "shots");
+fs.mkdirSync(SHOTS, { recursive: true });
+const VPS = Object.assign({}, VIEWPORTS, { chromebook1920: { viewport: { width: 1920, height: 869, deviceScaleFactor: 1, isMobile: false, hasTouch: true }, ua: VIEWPORTS.chromebook.ua } });
+const results = [];
+function check(name, ok, detail) { results.push({ name, ok: !!ok }); console.log((ok ? "PASS" : "FAIL") + "  " + name + (detail != null && !ok ? " — " + String(typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 900) : "")); }
+const NOW = new Date().toISOString();
+const PNG = path.join(os.tmpdir(), "scan-test-1x1.png");
+fs.writeFileSync(PNG, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
+const P1 = FX.projects[0], P2 = FX.projects[1];
+/* Podio AFM mirror rows (raw view shape) for job 0019064 */
+const AFM_EVENTS = [{ item_id: 9001, title: "12122026-0019064-AFM", last_edit_on: NOW, synced_at: NOW, fields: { "reference-3": "AFM-0019064-007", project: [{ title: P2.name, item_id: Number(P2.podioItemId) }], "samples-date": "2026-12-12 07:00:00", "send-final-report-to-client": "Report not sent", "generate-final-report": "Final Report not Generated", company: "McCorkell" } }];
+const AFM_SAMPLES = [
+  { item_id: 9101, event_item_id: 9001, title: "s1", last_edit_on: NOW, synced_at: NOW, fields: { "job-site": [{ item_id: 9001, title: "x" }], "sample-number": 1, equipment: [{ title: "92530" }], cowl: "13999" } },
+  { item_id: 9102, event_item_id: 9001, title: "s2", last_edit_on: NOW, synced_at: NOW, fields: { "job-site": [{ item_id: 9001, title: "x" }], "sample-number": 2, equipment: [{ title: "100880" }], cowl: "" } }
+];
+function store() {
+  const proj = new Map([P1, P2].map(p => [p.id, { id: p.id, payload: Object.assign({ controller: "Field Tech", site: "Site" }, p), updated_at: NOW }]));
+  return { envss_projects: proj, envss_events: new Map(), envss_trains: new Map(), envss_deletions: new Map(), envss_hires: new Map(), envss_fit_reports: new Map(),
+    v_field_hyg_events: new Map(), v_field_podio_events: new Map(), v_field_podio_sync: new Map(),
+    v_field_afm_events: new Map(AFM_EVENTS.map(r => [String(r.item_id), r])), v_field_afm_samples: new Map(AFM_SAMPLES.map(r => [String(r.item_id), r])) };
+}
+const INIT = function () {
+  window.__bd = { value: "", formats: null, calls: 0 };
+  window.BarcodeDetector = class { static async getSupportedFormats() { return ["qr_code", "code_128", "data_matrix", "aztec"]; } constructor(o) { window.__bd.formats = o && o.formats; } async detect(src) { window.__bd.calls++; return window.__bd.value ? [{ rawValue: window.__bd.value, format: "code_128" }] : []; } };
+  window.__streams = [];
+  if (!window.__noCam) {
+    const md = navigator.mediaDevices || {};
+    md.getUserMedia = async function (c) {
+      window.__gum = c;
+      const cv = document.createElement("canvas"); cv.width = 320; cv.height = 240; const ctx = cv.getContext("2d");
+      setInterval(() => { ctx.fillStyle = "#" + ((Math.random() * 0xffffff) | 0).toString(16).padStart(6, "0"); ctx.fillRect(0, 0, 320, 240); }, 40);
+      const s = cv.captureStream(15); window.__streams.push(s); return s;
+    };
+    try { Object.defineProperty(navigator, "mediaDevices", { value: md, configurable: true }); } catch (e) {}
+  }
+};
+const { server, base: url } = await serve();
+const browser = await launch(["--host-resolver-rules=MAP *.supabase.co 127.0.0.1:9", "--autoplay-policy=no-user-gesture-required"]);
+const vps = process.argv[2] ? [process.argv[2]] : ["chromebook", "chromebook1920"];
+async function open(vp, opts) {
+  opts = opts || {};
+  const ctx = await browser.createBrowserContext(); const page = await ctx.newPage();
+  page.errs = []; page.on("pageerror", e => page.errs.push(String(e)));
+  page.dialogs = []; page.on("dialog", async dl => { page.dialogs.push(dl.message()); if (opts.accept) await dl.accept(); else await dl.dismiss().catch(() => {}); });
+  await page.setViewport(VPS[vp].viewport); await page.setUserAgent(VPS[vp].ua); await page.setRequestInterception(true);
+  if (opts.noCam) await page.evaluateOnNewDocument("window.__noCam = true; try { Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true }); } catch (e) {}");
+  if (!opts.noDetector) await page.evaluateOnNewDocument(INIT);
+  else await page.evaluateOnNewDocument("try { delete window.BarcodeDetector; window.BarcodeDetector = undefined; } catch (e) {}");
+  page.log = mockSupabase(page, store(), {});
+  await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => localStorage.clear()); await page.evaluate(SESSION);
+  await page.goto(url + "/field.html" + (opts.hash || ""), { waitUntil: "networkidle0" }); await sleep(1800);
+  await page.evaluate(p => { try { window.pullActivity = async function () {}; } catch (e) {} }, null);
+  await page.evaluate(seed, { P1: P1.id, P2: P2.id });
+  await sleep(150);
+  return { page, ctx };
+}
+/* seed local events: EA (P1, open, Pump1 running 84274 / 13917 / DU962561, Pump2 prepped empty), EB (P1, open, Pump1 prepped 100880),
+   EC (P2, open, Pump1 prepped 100880), ED (P2, completed, Pump1 DU555555 / 12345 / 77777 complete) */
+function seed(x) {
+  const mk = (id, pid, code, date, extra) => Object.assign({ id, projectId: pid, type: "fibre", stage: "planned", date, code, multiDay: false, notes: "", uploadReady: false, operators: [], protocol: "background", taskDesc: "", tat: "next_0700", rotameter: "R1", podioLinked: false, podioUnplanned: false }, extra || {});
+  const EA = mk("EA", x.P1, "0019406-AFM-001", "2026-12-12"), EB = mk("EB", x.P1, "0019406-AFM-002", "2026-12-11"), EC = mk("EC", x.P2, "0019064-AFM-001", "2026-12-10"), ED = mk("ED", x.P2, "0019064-AFM-000", "2026-11-20", { uploadReady: true });
+  [EA, EB, EC, ED].forEach(e => { if (!db.events.some(y => y.id === e.id)) db.events.push(e); });
+  const tr = (ev, no, kind, id, f) => { const t = fibreTrainRecord(ev, no, kind); t.id = id; Object.assign(t, f || {}); if (!db.trains.some(y => y.id === id)) db.trains.push(t); return t; };
+  tr(EA, 0, "blank", "TA0", { cowlNo: "11111", mediaId: "11111" });
+  tr(EA, 1, "fibre_static", "TA1", { pumpSerial: "84274", cowlNo: "13917", mediaId: "13917", duSerial: "DU962561", duSerialSource: "data_matrix", location: "1 - North", startAt: new Date(Date.now() - 3600e3).toISOString(), status: "running", shiftDate: "2026-12-12" });
+  tr(EA, 2, "fibre_static", "TA2", { shiftDate: "2026-12-12" });
+  tr(EB, 1, "fibre_static", "TB1", { pumpSerial: "100880", shiftDate: "2026-12-11" });
+  tr(EC, 1, "fibre_static", "TC1", { pumpSerial: "100880", shiftDate: "2026-12-10" });
+  tr(ED, 1, "fibre_static", "TD1", { pumpSerial: "77777", cowlNo: "12345", mediaId: "12345", duSerial: "DU555555", startAt: "2026-11-20T00:00:00.000Z", endAt: "2026-11-20T06:00:00.000Z", endFlow: "2.0", status: "ended", equipAsked: "no", commentAsked: "no", rejectAsked: "no", shiftDate: "2026-11-20" });
+  persist();
+  try { localStorage.setItem("envss-podio-afm-v49-scan-test", "1"); } catch (e) {}
+}
+async function loadAfm(page) {
+  await page.evaluate(async () => { await envssAfmPodio.pull(); });
+  await sleep(200);
+  return page.evaluate(() => { const c = envssAfmPodio.cache(); return { ev: c.events.length, sm: c.samples.length }; });
+}
+const where = page => page.evaluate(() => ({ page: view.page, trainId: view.trainId || "", eventId: view.eventId || "", modal: !!document.getElementById("scanModal") }));
+const tracks = page => page.evaluate(() => (window.__streams || []).map(s => s.getTracks().map(t => t.readyState)).flat());
+async function typeLookup(page, v) {
+  await page.evaluate(() => { const i = document.getElementById("scnManual"); i.value = ""; });
+  await page.type("#scnManual", v); await page.click("#scnLookup"); await sleep(250);
+}
+
+for (const vp of vps) {
+  const L = s => vp + ": " + s;
+  /* 1. home button + #scan */
+  {
+    const { page, ctx } = await open(vp);
+    await page.evaluate(() => { view.page = "dash"; render(); }); await sleep(200);
+    const btn = await page.evaluate(() => { const b = document.getElementById("btnScanHome"); if (!b) return null; const r = b.getBoundingClientRect(); return { text: b.textContent, vis: r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight }; });
+    check(L("1 home screen has a visible Scan button"), btn && btn.text === "Scan" && btn.vis, btn);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-1-home-scan-button.png") });
+    await page.click("#btnScanHome"); await sleep(500);
+    const m = await page.evaluate(() => ({ modal: !!document.getElementById("scanModal"), manual: !!document.getElementById("scnManual"), photo: (document.getElementById("scnPhoto") || {}).getAttribute && document.getElementById("scnPhoto").getAttribute("capture"), lookup: !!document.getElementById("scnLookup") }));
+    check(L("1 Scan opens the modal with live view, Scan from photo (capture=environment) and typed Lookup"), m.modal && m.manual && m.photo === "environment" && m.lookup, m);
+    await sleep(400);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-1-scan-modal-live.png") });
+    /* 2. live viewfinder */
+    const live = await page.evaluate(() => ({ st: envssScan.state(), gum: window.__gum, formats: window.__bd.formats, playing: (() => { const v = document.getElementById("scnVideo"); return !!(v && v.srcObject); })() }));
+    check(L("2 getUserMedia asked for the rear camera (facingMode ideal environment)"), live.gum && live.gum.video && live.gum.video.facingMode && live.gum.video.facingMode.ideal === "environment", live.gum);
+    check(L("2 detector formats = supported ∩ wanted (aztec dropped, unsupported never passed)"), JSON.stringify(live.formats) === JSON.stringify(["code_128", "data_matrix", "qr_code"]), live.formats);
+    check(L("2 live loop running with a stream on the video"), live.st.active && live.st.hasStream && live.playing, live);
+    await sleep(500);
+    const calls = await page.evaluate(() => window.__bd.calls);
+    check(L("2 frames are fed continuously to BarcodeDetector.detect"), calls >= 3, calls);
+    await page.click("#scnClose"); await sleep(200);
+    const t1 = await tracks(page);
+    check(L("2 Close stops every camera track"), t1.length >= 1 && t1.every(s => s === "ended") && !(await where(page)).modal, t1);
+    /* lock DU962561 -> assigned -> jumps */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open(); }); await sleep(400);
+    await page.evaluate(() => { window.__bd.value = "DU962561"; }); await sleep(600);
+    let w = await where(page); let tr = await tracks(page);
+    check(L("2+5 live lock DU962561 -> jumps to its sample (Pump 1 on 0019406-AFM-001), tracks stopped"), w.page === "train" && w.trainId === "TA1" && !w.modal && tr.every(s => s === "ended"), { w, tr });
+    await page.evaluate(() => { window.__bd.value = ""; view.page = "dash"; render(); envssScan.open(); }); await sleep(400);
+    await page.evaluate(() => { window.__bd.value = "84274"; }); await sleep(600);
+    w = await where(page); tr = await tracks(page);
+    check(L("2+3 live lock 84274 -> single open match jumps to the running sample, tracks stopped"), w.page === "train" && w.trainId === "TA1" && !w.modal && tr.every(s => s === "ended"), { w, tr });
+    /* page hide stops camera */
+    await page.evaluate(() => { window.__bd.value = ""; envssScan.open(); }); await sleep(400);
+    await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); }); await sleep(150);
+    tr = await tracks(page);
+    check(L("2 page hidden stops the camera"), tr.every(s => s === "ended") && !(await page.evaluate(() => envssScan.state().active)), tr);
+    await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); envssScan.close(); });
+    /* photo fallback */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); window.__bd.value = "DU962561"; }); await sleep(200);
+    const fh = await page.$("#scnPhoto"); await fh.uploadFile(PNG); await sleep(600);
+    w = await where(page);
+    check(L("2 Scan from photo reads the barcode and jumps"), w.page === "train" && w.trainId === "TA1" && !w.modal, w);
+    await page.evaluate(() => { window.__bd.value = ""; });
+    check(L("no page errors"), page.errs.length === 0, page.errs);
+    await ctx.close();
+  }
+  /* #scan launch */
+  {
+    const ctx = await browser.createBrowserContext(); const page = await ctx.newPage(); page.errs = []; page.on("pageerror", e => page.errs.push(String(e)));
+    await page.setViewport(VPS[vp].viewport); await page.setUserAgent(VPS[vp].ua); await page.setRequestInterception(true);
+    await page.evaluateOnNewDocument(INIT); mockSupabase(page, store(), {});
+    await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(() => localStorage.clear()); await page.evaluate(SESSION);
+    await page.goto(url + "/field.html#scan", { waitUntil: "networkidle0" }); await sleep(2500);
+    const s = await page.evaluate(() => ({ modal: !!document.getElementById("scanModal"), hash: location.hash, st: window.envssScan && envssScan.state() }));
+    check(L("1 field.html#scan opens the scanner on launch (camera on) and clears the hash"), s.modal && s.hash === "" && s.st.active, s);
+    await page.evaluate(() => envssScan.close());
+    await page.evaluate(() => { location.hash = "scan"; }); await sleep(400);
+    check(L("1 changing the hash to #scan opens the scanner"), await page.evaluate(() => !!document.getElementById("scanModal")));
+    await ctx.close();
+  }
+  /* 3/4/5/6: lookups with typing and no camera at all */
+  {
+    const { page, ctx } = await open(vp, { noCam: true, noDetector: true });
+    const afm = await loadAfm(page);
+    check(L("Podio AFM mirror cache loaded (mocked v_field_afm_events / samples)"), afm.ev === 1 && afm.sm === 2, afm);
+    await page.evaluate(() => { view.page = "dash"; render(); }); await sleep(150);
+    await page.click("#btnScanHome"); await sleep(300);
+    const msg = await page.$eval("#scnStatus", e => e.textContent);
+    check(L("6 no camera / no BarcodeDetector: modal says so and typing still works"), /isn't available|No camera/.test(msg), msg);
+    await typeLookup(page, "84274");
+    let w = await where(page);
+    check(L("3+6 typed pump 84274 (local, 1 open match) -> direct jump to event sample"), w.page === "train" && w.trainId === "TA1", w);
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(150);
+    await typeLookup(page, "92530");
+    w = await where(page);
+    const pt = await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); const ev = t && eventById(t.eventId); return t ? { pump: t.pumpSerial, podio: t.podioAfmItemId, ev: ev && ev.podioAfmItemId, code: ev && ev.code, proj: ev && ev.projectId } : null; });
+    check(L("3 typed pump 92530 found only in the Podio AFM mirror -> starts the Podio AFM event and opens Pump 1"), w.page === "train" && pt && pt.pump === "92530" && pt.podio === "9101" && pt.ev === "9001" && pt.proj === P2.id, { w, pt });
+    await page.screenshot({ path: path.join(SHOTS, vp + "-3-podio-mirror-jump.png") });
+    /* 92530 again: now local, still 1 match (podio copy is deduped) */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(150);
+    await typeLookup(page, "92530");
+    w = await where(page);
+    check(L("3 second scan of 92530 opens the now-local sample (Podio copy not double counted, no duplicate event)"), w.page === "train" && (await page.evaluate(() => db.events.filter(e => e.podioAfmItemId === "9001").length)) === 1, w);
+    /* 4: 100880 -> EB, EC local + Podio sample 9102 (now local too since event 9001 started) -> chooser */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(150);
+    await typeLookup(page, "100880");
+    const ch = await page.evaluate(() => ({ chooser: !!document.getElementById("scnChooser"), rows: [...document.querySelectorAll("#scnResult .scn-hit")].map(r => r.innerText.replace(/\s+/g, " ")) , st: envssScan.state().matches.map(m => m.event + "|" + m.state + "|" + m.date) }));
+    const dates = ch.st.map(s => s.split("|")[2]);
+    check(L("4 pump 100880 on 3 open events -> chooser, newest first"), ch.chooser && ch.rows.length === 3 && dates.join() === dates.slice().sort().reverse().join(), ch);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-4-pump-chooser.png") });
+    const want = await page.evaluate(() => { const m = envssScan.state().matches[1]; return m.trainId || ""; });
+    await page.click("#scnResult [data-scn-go='1']"); await sleep(250);
+    w = await where(page);
+    check(L("4 one-tap Open on the chooser opens that sample"), w.page === "train" && !!want && w.trainId === want && !w.modal, { w, want });
+    /* RUNNING outranks PLANNED */
+    const rk = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TC1"); t.startAt = new Date().toISOString(); t.status = "running"; persist(); return envssScan.lookup("100880").map(m => m.state + ":" + (m.trainId || m.podioSampleItemId)); });
+    check(L("4 RUNNING sorts before PLANNED"), /^RUNNING:TC1/.test(rk[0]) && rk.slice(1).every(s => /^PLANNED/.test(s)), rk);
+    /* 5: cowl 13917 */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(150);
+    await typeLookup(page, "13917");
+    w = await where(page);
+    check(L("5 typed 5-digit cowl 13917 -> jumps to its open sample"), w.page === "train" && w.trainId === "TA1", w);
+    /* closed-job cowl reuse */
+    for (const code of ["DU555555", "12345"]) {
+      await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(150);
+      await typeLookup(page, code);
+      const r = await page.evaluate(() => ({ warn: (document.getElementById("scnReuse") || {}).innerText || "", w: { page: view.page, modal: !!document.getElementById("scanModal") }, evs: document.querySelectorAll("[data-scn-ev]").length }));
+      check(L("5 cowl " + code + " on a completed job -> single-use warning naming job, event and date; old job not opened"), /Single-use cowl/.test(r.warn) && /0019064/.test(r.warn) && /0019064-AFM-000/.test(r.warn) && /2026-11-20/.test(r.warn) && r.w.modal && r.w.page === "dash" && r.evs > 0, r);
+      if (code === "DU555555") await page.screenshot({ path: path.join(SHOTS, vp + "-5-cowl-reuse-warning.png") });
+    }
+    /* unassigned DU */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(150);
+    await typeLookup(page, "du 962 999");
+    const un = await page.evaluate(() => ({ note: (document.getElementById("scnUnassigned") || {}).innerText || "", evs: [...document.querySelectorAll("[data-scn-ev]")].map(b => b.closest(".scn-hit").innerText.replace(/\s+/g, " ")) }));
+    check(L("5 unassigned DU962999 -> 'isn't assigned to an active sample yet. Assign it to a sample first' + open event shortcuts (no completed event)"), /Cowl DU962999 isn't assigned to an active sample yet\. Assign it to a sample first/.test(un.note) && un.evs.length >= 2 && !un.evs.some(s => /AFM-000/.test(s)), un);
+    await page.screenshot({ path: path.join(SHOTS, vp + "-5-unassigned-prompt.png") });
+    const idx = await page.evaluate(() => [...document.querySelectorAll("[data-scn-ev]")].findIndex(b => /0019406-AFM-001/.test(b.closest(".scn-hit").innerText)));
+    await page.click("[data-scn-ev='" + idx + "']"); await sleep(200);
+    const tg = await page.evaluate(() => [...document.querySelectorAll("[data-scn-as]")].map(b => b.dataset.scnAs + ":" + b.dataset.kind));
+    check(L("5 assign shortcut lists samples on that event still without a DU (Pump 2, field blank; not the running Pump 1)"), tg.includes("TA2:du") && !tg.includes("TA1:du"), tg);
+    await page.click("[data-scn-as='TA2']"); await sleep(250);
+    const as = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TA2"); return { du: t.duSerial, src: t.duSerialSource, audit: (t.audit || []).some(a => /DU DU962999 typed in Scan/.test(a.detail || "")), page: view.page, tid: view.trainId }; });
+    check(L("5 Put DU here saves DU962999 on Pump 2 (typed, audited) and opens it"), as.du === "DU962999" && as.src === "manual" && as.audit && as.page === "train" && as.tid === "TA2", as);
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(150);
+    await typeLookup(page, "DU962999");
+    w = await where(page);
+    check(L("5 the newly assigned DU now scans straight to its sample"), w.page === "train" && w.trainId === "TA2", w);
+    /* unassigned pump + Podio start-and-assign path present */
+    await page.evaluate(() => { view.page = "dash"; render(); envssScan.open({ camera: false }); }); await sleep(150);
+    await page.click("[data-scn-kind='pump']"); await typeLookup(page, "55555");
+    const up = await page.evaluate(() => ({ note: (document.getElementById("scnUnassigned") || {}).innerText || "", n: document.querySelectorAll("[data-scn-ev]").length }));
+    check(L("5/3 unassigned pump 55555 (Pump mode) -> assign prompt with open events"), /Pump 55555 isn't on an open sample yet/.test(up.note) && up.n >= 2, up);
+    await page.evaluate(() => envssScan.close());
+    /* 6: manual typing on the sample row (no camera) */
+    await page.evaluate(() => openTrain("TA2")); await sleep(250);
+    const rowIn = await page.evaluate(() => ({ cowl: !!document.getElementById("cowlNo"), du: !!document.getElementById("duSerial"), pump: !!document.getElementById("pump") }));
+    check(L("6 sample row keeps typeable cowl, DU and pump boxes"), rowIn.cowl && rowIn.du && rowIn.pump, rowIn);
+    await page.evaluate(() => { document.getElementById("cowlNo").value = ""; document.getElementById("pump").value = ""; });
+    await page.type("#cowlNo", "13920"); await page.type("#pump", "84275");
+    await page.evaluate(() => leaveSample("TA2", "EA")); await sleep(250);
+    const rv = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TA2"); return { cowl: t.cowlNo, pump: t.pumpSerial, du: t.duSerial }; });
+    check(L("6 typed cowl and pump on the sample row are saved"), rv.cowl === "13920" && rv.pump === "84275" && rv.du === "DU962999", rv);
+    await page.evaluate(() => openTrain("TA2")); await sleep(200);
+    await page.click("#btnDuScan"); await sleep(250);
+    const rm = await page.evaluate(() => ({ modal: !!document.getElementById("scanModal"), title: (document.querySelector("#scanModal h3") || {}).textContent, val: (document.getElementById("scnManual") || {}).value, filePickers: [...document.querySelectorAll("body > input[type=file]")].length }));
+    check(L("6 sample-row DU Scan opens the scanner modal (prefilled, typed fallback), not a bare file picker"), rm.modal && /DU serial/.test(rm.title) && rm.val === "DU962999" && rm.filePickers === 0, rm);
+    await page.evaluate(() => { document.getElementById("scnManual").value = ""; }); await page.type("#scnManual", "DU970001"); await page.click("#scnLookup"); await sleep(200);
+    const rs = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TA2"); return { du: t.duSerial, src: t.duSerialSource, box: document.getElementById("duSerial").value, modal: !!document.getElementById("scanModal") }; });
+    check(L("6 typed DU in the row scanner fills the sample row"), rs.du === "DU970001" && rs.src === "manual" && rs.box === "DU970001" && !rs.modal, rs);
+    check(L("no page errors"), page.errs.length === 0, page.errs);
+    await ctx.close();
+  }
+  /* row scanner live + reuse confirm; 7: photo inputs */
+  {
+    const { page, ctx } = await open(vp);
+    await page.evaluate(() => openTrain("TA2")); await sleep(250);
+    await page.click("#btnDuScan"); await sleep(400);
+    await page.evaluate(() => { window.__bd.value = "DU962561"; }); await sleep(600);
+    const r = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TA2"); return { du: t.duSerial, modal: !!document.getElementById("scanModal") }; });
+    check(L("6 row live scan of a DU already on another sample asks first; declining keeps the row unchanged"), page.dialogs.some(d => /DU962561 is already on/.test(d)) && !r.du && r.modal, { r, d: page.dialogs });
+    await page.evaluate(() => { window.__bd.value = "DU970002"; envssScan.startCam(); }); await sleep(600);
+    const r2 = await page.evaluate(() => { const t = db.trains.find(x => x.id === "TA2"); return { du: t.duSerial, src: t.duSerialSource, modal: !!document.getElementById("scanModal") }; });
+    const tr = await tracks(page);
+    check(L("6 row live scan DU970002 fills the row as scanned (data_matrix source) and stops the camera"), r2.du === "DU970002" && r2.src === "data_matrix" && !r2.modal && tr.every(s => s === "ended"), { r2, tr });
+    /* 7: hygiene airborne sample still has #photo and #equipPhoto file inputs */
+    const ph = await page.evaluate(() => {
+      const ev = { id: "EH", projectId: db.projects[0].id, type: "hygiene", stage: "planned", date: "2026-12-12", code: "0019406-HYG-001", uploadReady: false, operators: [] };
+      db.events.push(ev);
+      const t = Object.assign(fibreTrainRecord(ev, 1, "airborne_personal"), { id: "TH1", contaminantId: "RES", mode: "personal", headId: "", mediaId: "" });
+      db.trains.push(t); persist(); openTrain("TH1");
+      const q = id => { const e = document.getElementById(id); return e ? e.type + "|" + e.accept + "|" + e.getAttribute("capture") : ""; };
+      return { photo: q("photo"), equip: q("equipPhoto") };
+    });
+    check(L("7 sample equipment photo input unchanged (#equipPhoto, image/*, capture=environment)"), /^file\|image\/\*\|environment$/.test(ph.equip), ph);
+    check(L("no page errors"), page.errs.length === 0, page.errs);
+    await ctx.close();
+  }
+}
+await browser.close(); server.close();
+const bad = results.filter(r => !r.ok).length;
+console.log(bad ? "FAILED " + bad + " of " + results.length : "ALL PASS " + results.length);
+process.exit(bad ? 1 : 0);

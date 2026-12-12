@@ -29,7 +29,7 @@
 <html lang="en">
 <head>
 <script>/* v4819 deep link stash: #event=…&sample=… survives the Google sign-in round trip (the hash is lost there) */
-try { (function () { var q = new URLSearchParams(location.hash.replace(/^#/, "")); var e = q.get("event"), t = q.get("sample"); if (e || t) sessionStorage.setItem("envss-deeplink-v4819", JSON.stringify({ event: e || "", sample: t || "", at: Date.now() })); })(); } catch (e) {}</script>
+try { (function () { var q = new URLSearchParams(location.hash.replace(/^#/, "")); var e = q.get("event"), t = q.get("sample"); if (e || t) sessionStorage.setItem("envss-deeplink-v4819", JSON.stringify({ event: e || "", sample: t || "", at: Date.now() })); if (/^#scan\b/.test(location.hash)) sessionStorage.setItem("envss-scan-launch", "1"); })(); } catch (e) {}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2D3A6A">
@@ -4131,6 +4131,7 @@ window.cowlValid = cowlValid;
 window.cowlDisplay = cowlDisplay;
 window.cowlDuplicates = cowlDuplicates;
 function scanDuSerial(t, input) {
+  if (window.envssScan && typeof envssScan.openRow === "function") return envssScan.openRow(t, input);   /* scan-to-open: live viewfinder + photo + typed fallback */
   const pick = document.createElement("input");
   pick.type = "file"; pick.accept = "image/*"; pick.capture = "environment";
   pick.onchange = async () => {
@@ -15775,6 +15776,474 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     window.render = render;
   }
   window.paintMarkComplete = paintMarkComplete;
+})();
+</script>
+<script>
+/* ===== Scan to open (feat/scan-to-open, John 12 Dec 2026, unreleased): home-screen Scan button and #scan launch,
+   live rear-camera BarcodeDetector viewfinder (photo + typed fallback), pump serial / cowl / DU reverse lookup over
+   field-app events and samples AND the cached Podio AFM mirror (v_field_afm_events / v_field_afm_samples, read only).
+   Open (RUNNING > PLANNED) matches jump straight to the sample; 2+ show a chooser; a cowl on a completed sample shows a
+   single-use warning; an unassigned code lists open events to assign it to a sample. The sample-row DU "Scan" uses the
+   same viewfinder. Nothing is sent to Podio. Photos (#photo, #equipPhoto, daily log) are not touched. ===== */
+(function () {
+  const WANT = ["code_128", "code_39", "data_matrix", "qr_code", "ean_13", "ean_8", "itf", "codabar"];
+  const LAUNCH_KEY = "envss-scan-launch";
+  const S = { el: null, stream: null, raf: 0, active: false, busy: false, det: null, mode: "home", kind: "auto",
+    row: null, matches: [], last: null, value: "", via: "" };
+  const E = s => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s));
+
+  /* ---------- detector ---------- */
+  async function detector() {
+    if (S.det) return S.det;
+    if (typeof BarcodeDetector !== "function") return null;
+    let formats = WANT.slice();
+    try {
+      if (typeof BarcodeDetector.getSupportedFormats === "function") {
+        const sup = await BarcodeDetector.getSupportedFormats();
+        formats = WANT.filter(f => (sup || []).indexOf(f) >= 0);
+      }
+    } catch (e) { console.warn("scan formats", e); }
+    if (!formats.length) return null;
+    try { S.det = new BarcodeDetector({ formats }); S.det._formats = formats; } catch (e) { console.warn("scan detector", e); S.det = null; }
+    return S.det;
+  }
+  function pickCode(codes) {
+    const vals = (codes || []).map(c => String((c && c.rawValue) || "").trim()).filter(Boolean);
+    return vals.find(v => /^DU\d{4,}$/i.test(v)) || vals.find(v => /^\d{4,}$/.test(v)) || vals[0] || "";
+  }
+
+  /* ---------- camera ---------- */
+  function stopCam() {
+    S.active = false;
+    if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
+    if (S.stream) { try { S.stream.getTracks().forEach(t => t.stop()); } catch (e) {} S.stream = null; }
+    const v = S.el && S.el.querySelector("#scnVideo");
+    if (v) { try { v.pause(); } catch (e) {} v.srcObject = null; }
+    const wrap = S.el && S.el.querySelector(".scn-view"); if (wrap) wrap.classList.remove("on");
+    const b = S.el && S.el.querySelector("#scnCam"); if (b) b.textContent = "Start camera";
+  }
+  function status(msg, bad) {
+    const p = S.el && S.el.querySelector("#scnStatus");
+    if (p) { p.textContent = msg || ""; p.style.color = bad ? "var(--danger,#9B2C2C)" : ""; p.style.fontWeight = bad ? "700" : ""; }
+  }
+  async function startCam() {
+    if (!S.el) return;
+    stopCam();
+    const det = await detector();
+    if (!det) { status("Live scanning isn't available in this browser. Type the number below, or use Scan from photo.", true); return; }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") { status("No camera on this device. Type the number below.", true); return; }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    } catch (e) {
+      status((e && e.name === "NotAllowedError" ? "Camera permission was not given." : "Could not open the camera.") + " Type the number below, or use Scan from photo.", true);
+      return;
+    }
+    if (!S.el) { stream.getTracks().forEach(t => t.stop()); return; }
+    S.stream = stream;
+    const v = S.el.querySelector("#scnVideo");
+    v.setAttribute("playsinline", ""); v.muted = true; v.srcObject = stream;
+    try { await v.play(); } catch (e) {}
+    S.el.querySelector(".scn-view").classList.add("on");
+    S.el.querySelector("#scnCam").textContent = "Stop camera";
+    status("Point the camera at the barcode on the cowl label, or the pump serial sticker.");
+    S.active = true;
+    let lastAt = 0;
+    const tick = async ts => {
+      if (!S.active) return;
+      if (!S.busy && ts - lastAt >= 120 && v.readyState >= 2) {
+        S.busy = true; lastAt = ts;
+        let val = "";
+        try { val = pickCode(await det.detect(v)); } catch (e) {}
+        S.busy = false;
+        if (val && S.active) { stopCam(); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} got(val, "barcode"); return; }
+      }
+      if (S.active) S.raf = requestAnimationFrame(tick);
+    };
+    S.raf = requestAnimationFrame(tick);
+  }
+  async function fromPhoto(file) {
+    if (!file) return;
+    stopCam();
+    const det = await detector();
+    if (!det) { status("This browser can't read barcodes from a photo. Type the number below.", true); return; }
+    let val = "";
+    try { const bmp = await createImageBitmap(file); val = pickCode(await det.detect(bmp)); } catch (e) { console.warn("scan photo", e); }
+    if (!val) { status("No barcode found in that photo. Try again closer, or type the number below.", true); return; }
+    got(val, "barcode");
+  }
+
+  /* ---------- codes ---------- */
+  function norm(v) { return String(v == null ? "" : v).toUpperCase().replace(/\s+/g, "").replace(/^(ENVSS|ESS)(?=\d)/, "").trim(); }
+  function digits5(v) { const d = String(v || "").replace(/\D/g, ""); return /^\d{5}$/.test(d) ? d : ""; }
+  function isDu(v) { return /^DU\d{3,}$/.test(norm(v)); }
+  function knownPump(v) {
+    const n = norm(v); if (!n) return false;
+    try {
+      const c = db.catalogs || {};
+      const list = [].concat(c.fleetPumps || [], c.pumps || [], typeof pumpSnapshot === "function" ? (pumpSnapshot() || []) : []);
+      return list.some(p => p && norm(p.serial) === n);
+    } catch (e) { return false; }
+  }
+
+  /* ---------- reverse lookup ---------- */
+  function goneSet() { return new Set((db.deletions || []).map(d => d && d.trainId).filter(Boolean)); }
+  function flagged(t) { return t.status === "rejected" || t.status === "fault" || t.status === "void" || t.status === "not_used" || (typeof sampleFlag === "function" && !!sampleFlag(t)); }
+  function localState(t, ev) {
+    /* rank: 3 RUNNING, 2 PLANNED (prepped), 1 STOPPED (fields still to complete, event open), 0 DONE */
+    if (!ev || ev.uploadReady || flagged(t)) return { rank: 0, label: "DONE" };
+    const st = typeof sampleStage === "function" ? sampleStage(t) : "";
+    if (t.startAt && !t.endAt && t.status !== "ended") return { rank: 3, label: "RUNNING" };
+    if (st === "ev_running") return { rank: 3, label: "RUNNING" };
+    if (st === "ev_prepped" || (!t.startAt && !t.endAt && st !== "ev_complete")) return { rank: 2, label: "PLANNED" };
+    if (st === "ev_needs") return { rank: 1, label: "STOPPED" };
+    return { rank: 0, label: "DONE" };
+  }
+  function projOf(ev) { return (ev && typeof project === "function" && project(ev.projectId)) || null; }
+  function jobOfP(p) { const m = String((p && p.number) || "").trim().match(/^(\d{7})/); return m ? m[1] : String((p && p.number) || ""); }
+  function afmCache() { try { return window.envssAfmPodio ? envssAfmPodio.cache() : { events: [], samples: [] }; } catch (e) { return { events: [], samples: [] }; } }
+  function lookup(raw, kind) {
+    const code = norm(raw), d5 = digits5(code);
+    kind = kind || "auto";
+    const du = isDu(code);
+    const wantPump = !du && (kind === "auto" || kind === "pump");
+    const wantCowl = kind === "auto" || kind === "cowl" || du;
+    const out = [];
+    const gone = goneSet();
+    (db.trains || []).forEach(t => {
+      if (!t || gone.has(t.id)) return;
+      const ev = typeof eventById === "function" ? eventById(t.eventId) : null;
+      if (!ev) return;
+      let via = "";
+      if (wantCowl && du && norm(t.duSerial) === code) via = "du";
+      else if (wantCowl && !du && d5 && typeof cowlDigits === "function" && cowlDigits(t.cowlNo || t.mediaId) === d5 && (typeof isFibreTrain !== "function" || isFibreTrain(t))) via = "cowl";
+      else if (wantCowl && !du && code && norm(t.duSerial) === code) via = "du";
+      else if (wantPump && code && norm(t.pumpSerial) === code && !(typeof isBlank === "function" && isBlank(t))) via = "pump";
+      if (!via) return;
+      const p = projOf(ev), s = localState(t, ev);
+      out.push({ src: "local", via, trainId: t.id, eventId: ev.id, job: jobOfP(p), projectNo: (p && p.number) || "", event: ev.code || "", sample: typeof displayNo === "function" ? displayNo(t) : String(t.sampleNo || ""),
+        date: t.shiftDate || ev.date || String(t.startAt || "").slice(0, 10), rank: s.rank, state: s.label, eventOpen: !ev.uploadReady });
+    });
+    const c = afmCache();
+    const linkedT = new Set((db.trains || []).filter(t => t && t.podioAfmItemId && !gone.has(t.id)).map(t => String(t.podioAfmItemId)));
+    (c.samples || []).forEach(s => {
+      if (!s || linkedT.has(String(s.itemId))) return;
+      let via = "";
+      if (wantCowl && d5 && s.cowl === d5) via = "cowl";
+      else if (wantPump && code && norm(s.pumpSerial) === code) via = "pump";
+      if (!via) return;
+      const row = (c.events || []).find(e => e.itemId === s.eventItemId);
+      if (!row) return;
+      const local = (db.events || []).find(e => String(e.podioAfmItemId || "") === row.itemId);
+      out.push({ src: "podio", via, podioEventItemId: row.itemId, podioSampleItemId: s.itemId, eventId: local ? local.id : "", job: row.jobNumber || "", projectNo: row.projectTitle || row.jobNumber || "",
+        event: row.reference || row.title || "", sample: s.blank ? "0 (field blank)" : "Pump " + (s.sampleNo == null ? "?" : s.sampleNo), date: row.date || "",
+        rank: row.open && !(local && local.uploadReady) ? 2 : 0, state: row.open ? "PLANNED (Podio)" : "DONE (Podio)", eventOpen: !!row.open });
+    });
+    out.sort((a, b) => (b.rank - a.rank) || String(b.date || "").localeCompare(String(a.date || "")) || String(a.event).localeCompare(String(b.event)));
+    return out;
+  }
+
+  /* ---------- open targets ---------- */
+  function openEventsFor(kind) {
+    const gone = goneSet();
+    const list = [];
+    (db.events || []).forEach(ev => {
+      if (!ev || ev.uploadReady || ev.deleted) return;
+      if (typeof isFitEvent === "function" && isFitEvent(ev)) return;
+      const fibre = typeof isFibreEvent === "function" && isFibreEvent(ev);
+      const ts = (db.trains || []).filter(t => t && t.eventId === ev.id && !gone.has(t.id));
+      if (kind !== "pump" && !fibre) return;
+      if (kind === "pump" && !fibre && !ts.some(t => !(typeof isNoise === "function" && isNoise(t)))) return;
+      const p = projOf(ev);
+      list.push({ src: "local", eventId: ev.id, job: jobOfP(p), event: ev.code || "", date: ev.date || "", fibre, n: ts.length });
+    });
+    const c = afmCache();
+    (c.events || []).forEach(r => {
+      if (!r || !r.open) return;
+      if ((db.events || []).some(e => String(e.podioAfmItemId || "") === r.itemId)) return;
+      list.push({ src: "podio", podioEventItemId: r.itemId, job: r.jobNumber || "", event: r.reference || r.title || "", date: r.date || "", fibre: true, n: (c.samples || []).filter(s => s.eventItemId === r.itemId).length });
+    });
+    list.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(a.event).localeCompare(String(b.event)));
+    return list.slice(0, 15);
+  }
+  function projectForRow(row) {
+    if (window.envssAfmPodio && envssAfmPodio.ensureProjects) { try { envssAfmPodio.ensureProjects(); } catch (e) {} }
+    const ps = (db.projects || []).filter(p => jobOfP(p) === row.jobNumber);
+    const fits = ps.filter(p => { try { return typeof envssRowsForProject !== "function" || envssRowsForProject(p, [row], r => ({ itemId: r.projectItemId })).length > 0; } catch (e) { return true; } });
+    const pool = fits.length ? fits : ps;
+    return pool.find(p => String(p.id || "").indexOf("podio-afm-job-") !== 0) || pool[0] || null;
+  }
+  function startPodioEvent(itemId) {
+    const c = afmCache();
+    const row = (c.events || []).find(e => e.itemId === String(itemId));
+    if (!row) return { err: "That AFM event is no longer in the Podio copy on this device." };
+    let ev = (db.events || []).find(e => String(e.podioAfmItemId || "") === row.itemId);
+    if (ev) return { ev };
+    const p = projectForRow(row);
+    if (!p) return { err: "Job " + row.jobNumber + " isn't on this device yet. Tap Refresh from Podio, then scan again." };
+    view.projectId = p.id; view.page = "project";
+    try { envssAfmPodio.start(row.itemId); } catch (e) { console.warn("scan start afm", e); }
+    ev = (db.events || []).find(e => String(e.podioAfmItemId || "") === row.itemId);
+    return ev ? { ev, started: true } : { err: "Could not open that AFM event from Podio." };
+  }
+  function go(m) {
+    if (!m) return;
+    if (m.src === "local") { close(); openTrain(m.trainId); return; }
+    const r = startPodioEvent(m.podioEventItemId);
+    if (r.err) { status(r.err, true); return; }
+    const t = (db.trains || []).find(x => x.eventId === r.ev.id && String(x.podioAfmItemId || "") === String(m.podioSampleItemId));
+    close();
+    if (t) openTrain(t.id); else openEvent(r.ev.id);
+  }
+
+  /* ---------- assign a code to a sample ---------- */
+  function assignTargets(ev, kind, code) {
+    const gone = goneSet();
+    const d5 = digits5(code);
+    return (db.trains || []).filter(t => t && t.eventId === ev.id && !gone.has(t.id) && !t.endAt && !flagged(t)).filter(t => {
+      const fibre = typeof isFibreTrain === "function" ? isFibreTrain(t) : false;
+      const blank = typeof isBlank === "function" && isBlank(t);
+      if (kind === "du") return fibre && !String(t.duSerial || "").trim();
+      if (kind === "cowl") return fibre && !!d5 && !(typeof cowlDigits === "function" && cowlDigits(t.cowlNo || t.mediaId));
+      if (kind === "pump") return !blank && !(typeof isNoise === "function" && isNoise(t)) && !t.startAt && !String(t.pumpSerial || "").trim();
+      return false;
+    }).sort((a, b) => (typeof sampleNoOf === "function" ? sampleNoOf(a) - sampleNoOf(b) : 0));
+  }
+  function assign(trainId, kind, code, via) {
+    const t = (db.trains || []).find(x => x.id === trainId); if (!t) return false;
+    const label = typeof displayNo === "function" ? displayNo(t) : "sample";
+    const how = via === "barcode" ? "scanned" : "typed";
+    if (kind === "du") { t.duSerial = norm(code); t.duSerialSource = via === "barcode" ? "data_matrix" : "manual"; audit(t, "Changed Cassette DU serial", "DU " + t.duSerial + " " + how + " in Scan"); }
+    else if (kind === "cowl") {
+      const d5 = digits5(code);
+      if (!d5) return false;
+      const dup = (db.trains || []).some(x => x.id !== t.id && x.eventId === t.eventId && cowlDigits(x.cowlNo || x.mediaId) === d5);
+      if (dup) { alert("Cowl " + d5 + " is already on another sample in this event. Each sample, including the field blank, needs its own cowl."); return false; }
+      t.cowlNo = d5; t.mediaId = d5; audit(t, "Changed Cowl", "Cowl " + d5 + " " + how + " in Scan");
+    } else if (kind === "pump") { t.pumpSerial = norm(code); audit(t, "Changed Pump serial", "Pump " + t.pumpSerial + " " + how + " in Scan"); }
+    else return false;
+    try { if (typeof snap === "function") snap(t); } catch (e) {}
+    saveQuiet();
+    close();
+    openTrain(t.id);
+    try { if (typeof toast === "function") toast(label + ": " + (kind === "pump" ? "pump " : kind === "du" ? "DU " : "cowl ") + norm(code) + " saved"); } catch (e) {}
+    return true;
+  }
+
+  /* ---------- results UI ---------- */
+  function kindOf(code, hits) {
+    if (isDu(code)) return "du";
+    if (S.kind === "pump") return "pump";
+    if (S.kind === "cowl") return "cowl";
+    if (hits.some(h => h.via === "pump") && !hits.some(h => h.via !== "pump")) return "pump";
+    if (hits.some(h => h.via === "cowl" || h.via === "du")) return hits.some(h => h.via === "pump") ? "mixed" : "cowl";
+    if (knownPump(code)) return "pump";
+    if (digits5(code)) return "unknown5";
+    return "pump";
+  }
+  function rowHtml(m, i) {
+    return '<div class="scn-hit" data-state="' + E(m.state) + '"><div class="grow"><div style="font-weight:700">' + E(m.job || m.projectNo) + " · " + E(m.event) + "</div>"
+      + '<div class="muted">' + E([m.sample, m.date, m.state, m.via === "pump" ? "pump" : m.via === "du" ? "DU" : "cowl", m.src === "podio" ? "from Podio" : ""].filter(Boolean).join(" · ")) + "</div></div>"
+      + '<button type="button" class="btn green" data-scn-go="' + i + '">Open</button></div>';
+  }
+  function evRowHtml(e, i, kind, code) {
+    return '<div class="scn-hit"><div class="grow"><div style="font-weight:700">' + E(e.job) + " · " + E(e.event) + "</div>"
+      + '<div class="muted">' + E([e.date, e.n + " sample" + (e.n === 1 ? "" : "s"), e.src === "podio" ? "Podio AFM, not started yet" : ""].filter(Boolean).join(" · ")) + "</div></div>"
+      + '<button type="button" class="btn mid" data-scn-ev="' + i + '">' + (e.src === "podio" ? "Start & assign" : "Assign here") + "</button></div>";
+  }
+  function show(html) { const r = S.el && S.el.querySelector("#scnResult"); if (r) r.innerHTML = html; wireResult(); }
+  function wireResult() {
+    if (!S.el) return;
+    S.el.querySelectorAll("[data-scn-go]").forEach(b => { b.onclick = () => go(S.matches[+b.dataset.scnGo]); });
+    S.el.querySelectorAll("[data-scn-ev]").forEach(b => { b.onclick = () => pickEvent(S.events[+b.dataset.scnEv]); });
+    S.el.querySelectorAll("[data-scn-as]").forEach(b => { b.onclick = () => assign(b.dataset.scnAs, b.dataset.kind, S.value, S.via); });
+    S.el.querySelectorAll("[data-scn-openev]").forEach(b => { b.onclick = () => { close(); openEvent(b.dataset.scnOpenev); }; });
+    const again = S.el.querySelector("#scnAgain"); if (again) again.onclick = () => { show(""); startCam(); };
+    const back = S.el.querySelector("#scnBack"); if (back) back.onclick = () => resolve(S.value, S.via);
+  }
+  function pickEvent(e) {
+    if (!e) return;
+    let ev = e.src === "local" ? eventById(e.eventId) : null;
+    if (e.src === "podio") { const r = startPodioEvent(e.podioEventItemId); if (r.err) { status(r.err, true); return; } ev = r.ev; if (!S.el) open({ keep: true }); }
+    if (!ev) return;
+    const k = S.lastKind;
+    const kinds = k === "unknown5" ? ["cowl", "pump"] : k === "mixed" ? ["cowl", "pump"] : [k];
+    let h = '<p class="help" style="font-weight:700">' + E(ev.code) + ": pick the sample for " + E(S.value) + "</p>";
+    let n = 0;
+    kinds.forEach(kind => {
+      assignTargets(ev, kind, S.value).forEach(t => {
+        n++;
+        h += '<div class="scn-hit"><div class="grow">' + E(displayNo(t)) + '<span class="muted"> · ' + E(kind === "pump" ? "no pump yet" : kind === "du" ? "no DU serial yet" : "no cowl yet") + "</span></div>"
+          + '<button type="button" class="btn green" data-scn-as="' + E(t.id) + '" data-kind="' + kind + '">Put ' + (kind === "pump" ? "pump" : kind === "du" ? "DU" : "cowl") + " here</button></div>";
+      });
+    });
+    if (!n) h += '<p class="help">No sample on this event is waiting for ' + (kinds[0] === "pump" ? "a pump" : "a cowl") + ". Open the event to add or edit a sample.</p>";
+    h += '<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn ghost" data-scn-openev="' + E(ev.id) + '">Open event</button><button type="button" class="btn ghost" id="scnBack">Back</button></div>';
+    show(h);
+  }
+  function resolve(raw, via) {
+    const code = norm(raw);
+    S.value = code; S.via = via || "typed";
+    const inp = S.el && S.el.querySelector("#scnManual"); if (inp && via === "barcode") inp.value = code;
+    if (!code) { status("Type or scan a pump serial or cowl number.", true); return; }
+    const hits = lookup(code, isDu(code) ? "cowl" : S.kind);
+    const kind = kindOf(code, hits); S.lastKind = kind;
+    S.matches = hits;
+    const word = kind === "pump" ? "Pump " : kind === "du" ? "Cowl " : kind === "cowl" ? "Cowl " : "";
+    status((via === "barcode" ? "Read " : "Looking up ") + word + code);
+    const open = hits.filter(h => h.rank >= 2);
+    const stopped = hits.filter(h => h.rank === 1);
+    const done = hits.filter(h => h.rank === 0);
+    const again = '<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn ghost" id="scnAgain">Scan again</button></div>';
+    const cowlish = kind === "du" || kind === "cowl";
+    if (S.mode === "row") return;
+    if (open.length === 1 && !(cowlish && stopped.length)) { go(open[0]); return; }
+    if (cowlish && open.length + stopped.length === 1) { go(open[0] || stopped[0]); return; }
+    if (open.length >= 2 || (open.length && stopped.length)) {
+      show('<p class="help" style="font-weight:700" id="scnChooser">' + E(word + code) + " is on " + (open.length + stopped.length) + " open samples. Pick one:</p>"
+        + hits.map((m, i) => m.rank >= 1 ? rowHtml(m, i) : "").join("") + again);
+      return;
+    }
+    if (stopped.length) {
+      if (stopped.length === 1) { go(stopped[0]); return; }
+      show('<p class="help" style="font-weight:700" id="scnChooser">' + E(word + code) + " is on " + stopped.length + " stopped samples still to complete. Pick one:</p>" + hits.map((m, i) => m.rank === 1 ? rowHtml(m, i) : "").join("") + again);
+      return;
+    }
+    S.events = openEventsFor(cowlish ? "cowl" : kind === "pump" ? "pump" : "any");
+    const evList = S.events.length ? S.events.map((e, i) => evRowHtml(e, i, kind, code)).join("") : '<p class="help">No open events on this device. Tap Refresh from Podio on the home screen.</p>';
+    if (done.length && cowlish) {
+      const d = done[0];
+      show('<div class="scn-warn" id="scnReuse"><strong>Single-use cowl: ' + E(code) + " was already used</strong><p>On job " + E(d.job || d.projectNo) + " · " + E(d.event) + " · " + E(d.sample) + (d.date ? " · " + E(d.date) : "") + " (" + E(d.state) + ").</p>"
+        + "<p>Each cowl is used once. Check the label and use a new cowl. The old job was not opened.</p></div>"
+        + '<details><summary class="help">Open the old sample anyway (to check it)</summary>' + rowHtml(d, 0) + "</details>"
+        + '<p class="help" style="font-weight:700;margin-top:10px">Or assign it to a sample on an open event:</p>' + evList + again);
+      return;
+    }
+    const lead = kind === "du"
+      ? "Cowl " + code + " isn't assigned to an active sample yet. Assign it to a sample first:"
+      : kind === "cowl" ? "Cowl " + code + " isn't assigned to an active sample yet. Assign it to a sample first:"
+      : kind === "pump" ? "Pump " + code + " isn't on an open sample yet" + (done.length ? " (last used on " + (done[0].job || "") + " " + done[0].event + (done[0].date ? ", " + done[0].date : "") + ")" : "") + ". Assign it to a sample first:"
+      : code + " isn't on an open sample as a pump or a cowl yet. Assign it to a sample first:";
+    show('<div class="scn-note" id="scnUnassigned"><strong>' + E(lead) + "</strong></div>" + evList + again);
+  }
+  function got(val, via) {
+    if (S.mode === "row") { rowUse(val, via); return; }
+    resolve(val, via);
+  }
+
+  /* ---------- sample-row DU scan ---------- */
+  function rowUse(val, via) {
+    const r = S.row; if (!r) return;
+    const code = norm(val);
+    if (!code) { status("Type or scan the DU serial.", true); return; }
+    const other = lookup(code, "cowl").filter(m => m.src === "local" && m.trainId !== r.t.id && m.via === "du");
+    if (other.length && !confirm("DU " + code + " is already on " + other[0].job + " · " + other[0].event + " · " + other[0].sample + ". Each cowl is used once. Use it here anyway?")) { status("Not saved. Scan or type another DU serial.", true); return; }
+    r.input.value = code;
+    r.t.duSerial = code;
+    r.t.duSerialSource = via === "barcode" ? "data_matrix" : "manual";
+    try { r.input.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+    saveQuiet();
+    close();
+  }
+
+  /* ---------- modal ---------- */
+  function css() {
+    if (document.getElementById("scnCss")) return;
+    const s = document.createElement("style"); s.id = "scnCss";
+    s.textContent = ".scn-back{position:fixed;inset:0;background:rgba(20,26,50,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}"
+      + ".scn-box{background:var(--surf,#fff);color:var(--text,#222);border:1px solid var(--edge,#d7dbe6);border-radius:14px;max-width:560px;width:100%;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}"
+      + ".scn-box h3{margin:0;color:var(--text,#2D3A6A)}.scn-view{display:none;position:relative;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}"
+      + ".scn-view.on{display:block}.scn-view video{width:100%;max-height:46vh;display:block;object-fit:cover}"
+      + ".scn-aim{position:absolute;left:10%;right:10%;top:35%;bottom:35%;border:3px solid #F28C28;border-radius:8px;pointer-events:none}"
+      + ".scn-hit{display:flex;gap:8px;align-items:center;background:var(--surf2,transparent);border:1px solid var(--edge,#d7dbe6);border-radius:10px;padding:8px 10px;margin-top:6px}"
+      + ".scn-hit .grow{flex:1;min-width:0}.scn-warn{border:2px solid var(--stop,#9B2C2C);background:#3a1620;border-radius:10px;padding:8px 10px;margin-top:8px;color:#FFD6D2}"
+      + ".scn-note{border:2px solid var(--hot,#F28C28);background:var(--orange-30,#FFF8EF);color:var(--text,#222);border-radius:10px;padding:8px 10px;margin-top:8px}"
+      + ".scn-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.scn-row input{flex:1;min-width:160px;font-size:18px}"
+      + ".scn-file{position:relative;overflow:hidden}.scn-file input{position:absolute;inset:0;opacity:0;cursor:pointer}"
+      + "#btnScanHome{margin-left:auto}";
+    document.head.appendChild(s);
+  }
+  function open(opts) {
+    opts = opts || {};
+    css();
+    if (S.el && !opts.keep) close();
+    if (S.el) return S.el;
+    S.mode = opts.row ? "row" : "home";
+    S.row = opts.row || null;
+    S.matches = []; S.events = []; S.value = ""; S.via = "";
+    const row = S.mode === "row";
+    const el = document.createElement("div");
+    el.className = "scn-back"; el.id = "scanModal"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Scan");
+    el.innerHTML = '<div class="scn-box"><div class="scn-row"><h3 class="brand-type grow">' + (row ? "Scan cassette DU serial" : "Scan pump or cowl") + '</h3><button type="button" class="btn ghost" id="scnClose">Close</button></div>'
+      + (row ? "" : '<div class="scn-row" style="margin-top:8px" role="group" aria-label="What are you scanning"><button type="button" class="chip on" data-scn-kind="auto">Pump or cowl</button><button type="button" class="chip" data-scn-kind="pump">Pump</button><button type="button" class="chip" data-scn-kind="cowl">Cowl</button></div>')
+      + '<div class="scn-view"><video id="scnVideo" playsinline muted autoplay></video><div class="scn-aim"></div></div>'
+      + '<p class="help" id="scnStatus"></p>'
+      + '<div class="scn-row"><button type="button" class="btn mid" id="scnCam">Start camera</button><span class="btn ghost scn-file">Scan from photo<input type="file" id="scnPhoto" accept="image/*" capture="environment" aria-label="Scan from photo"></span></div>'
+      + '<label for="scnManual" style="margin-top:10px;display:block">' + (row ? "Or type the DU serial" : "Or type the number (pump serial, 5-digit cowl or DU)") + "</label>"
+      + '<div class="scn-row"><input id="scnManual" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + (row ? "e.g. DU962561" : "e.g. 84274, 13917 or DU962561") + '"' + (row && opts.row.input ? ' value="' + E(opts.row.input.value || "") + '"' : "") + '><button type="button" class="btn orange" id="scnLookup">' + (row ? "Use" : "Lookup") + "</button></div>"
+      + '<div id="scnResult"></div></div>';
+    document.body.appendChild(el);
+    S.el = el;
+    el.addEventListener("click", e => { if (e.target === el) close(); });
+    el.querySelector("#scnClose").onclick = close;
+    el.querySelector("#scnCam").onclick = () => { if (S.active) { stopCam(); status("Camera off. Type the number below, or start the camera again."); } else startCam(); };
+    el.querySelector("#scnPhoto").onchange = ev => { const f = ev.target.files && ev.target.files[0]; fromPhoto(f); ev.target.value = ""; };
+    const inp = el.querySelector("#scnManual");
+    const doLookup = () => got(inp.value, "typed");
+    el.querySelector("#scnLookup").onclick = doLookup;
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doLookup(); } });
+    el.querySelectorAll("[data-scn-kind]").forEach(b => { b.onclick = () => { S.kind = b.dataset.scnKind; el.querySelectorAll("[data-scn-kind]").forEach(x => x.classList.toggle("on", x === b)); if (S.value) resolve(S.value, S.via); }; });
+    document.addEventListener("keydown", escKey, true);
+    S.kind = "auto";
+    if (opts.camera !== false) startCam(); else status("Type the number below, or start the camera.");
+    return el;
+  }
+  function escKey(e) { if (e.key === "Escape" && S.el) { e.preventDefault(); close(); } }
+  function close() {
+    stopCam();
+    document.removeEventListener("keydown", escKey, true);
+    if (S.el) { S.el.remove(); S.el = null; }
+    S.row = null;
+  }
+  function openRow(t, input) { open({ row: { t, input } }); }
+
+  /* ---------- home button, #scan launch, page hide ---------- */
+  function paintHome() {
+    if (!(view && view.page === "dash")) return;
+    if (document.getElementById("btnScanHome")) return;
+    const h = [...document.querySelectorAll("#app h2")].find(x => /Projects/i.test(x.textContent || ""));
+    const host = (h && (h.closest(".row") || h.parentElement)) || document.querySelector("#app .wrap");
+    if (!host) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn orange"; b.id = "btnScanHome"; b.textContent = "Scan";
+    b.title = "Scan a pump serial or cowl barcode (or type it) to open its event";
+    b.onclick = () => open();
+    if (h && host !== h) h.insertAdjacentElement("afterend", b); else host.insertAdjacentElement("afterbegin", b);
+  }
+  if (typeof render === "function") {
+    const _r = render;
+    render = function () { const r = _r.apply(this, arguments); try { paintHome(); } catch (e) { console.warn("scan home", e); } return r; };
+    window.render = render;
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopCam(); });
+  window.addEventListener("pagehide", stopCam);
+  function wantLaunch() { try { return sessionStorage.getItem(LAUNCH_KEY) === "1"; } catch (e) { return false; } }
+  function tryLaunch() {
+    if (!wantLaunch()) return false;
+    if (typeof needsSignIn === "function") { try { if (needsSignIn()) return false; } catch (e) {} }
+    if (typeof db === "undefined" || !db) return false;
+    try { sessionStorage.removeItem(LAUNCH_KEY); } catch (e) {}
+    try { if (/^#scan\b/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+    open();
+    return true;
+  }
+  window.addEventListener("hashchange", () => { if (/^#scan\b/.test(location.hash)) { try { sessionStorage.setItem(LAUNCH_KEY, "1"); } catch (e) {} tryLaunch(); } });
+  try { if (/^#scan\b/.test(location.hash)) sessionStorage.setItem(LAUNCH_KEY, "1"); } catch (e) {}
+  let tries = 0;
+  const lt = setInterval(() => { tries++; if (!wantLaunch() || tryLaunch() || tries > 600) clearInterval(lt); }, 500);
+  try { paintHome(); } catch (e) {}
+
+  window.envssScan = { open, close, openRow, lookup, resolve, go, assign, openEventsFor, stopCam, startCam, state: () => ({ active: S.active, hasStream: !!S.stream, mode: S.mode, value: S.value, kind: S.kind, matches: S.matches.slice() }) };
 })();
 </script>
 <script src="lab-status.js?v=48.23.13"></script>   <!-- v48.23.10 (6 Dec 2026 AWST): lab-stage chips beside the field badge, read-only from envss_lab_status / envss_lab_events; loaded last; see lab-status.js -->
