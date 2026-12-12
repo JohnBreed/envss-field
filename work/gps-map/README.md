@@ -13,3 +13,10 @@ Branch `feat/gps-map-view` off origin/main add1214 (v48.23.13). field.html only.
 ## Tests (Chromebook Chrome 1366x768 + 1920x869, Supabase mocked, geolocation faked)
 `ROOT=<worktree> node work/gps-map/gps-map.test.mjs` → ALL PASS 78 (test-output.txt). Shots in shots/.
 Deployment prerequisite: Android Chrome location permission must be **Precise** (approximate caps accuracy at ~1–3 km).
+
+## AFM only (John, 12 Dec 2026 AWST: "We dont need Mapping for ACA samples, only AFM samples")
+- Event screen: Map button only on AFM events (fibre type / -AFM- code, or an event holding a fibre sample). Hidden on ACA, noise and other non-AFM events; removed when navigating from an AFM screen to a non-AFM one.
+- Project events screen: Map button only if the project has at least one AFM event / sample; the map is titled "AFM sample map".
+- rows() returns AFM (fibre) samples only, so ACA / noise samples are never plotted and never listed under "No GPS yet", even with startLoc / endLoc.
+- Unchanged: Leaflet Satellite / Street / Plain offline view, pin colours, Active only, accuracy circles, popups + Open sample, AFM No GPS yet list, and the tighter captureLocation / AFM pre-warm GPS upgrade.
+- Tests: ROOT=<worktree> node work/gps-map/gps-map.test.mjs -> ALL PASS 102 (51 per Chromebook viewport: 1366x768, 1920x869).

@@ -15855,7 +15855,9 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
    ACA and AFM are handled the same way: nothing is assumed to have coordinates (AFM samples have none until field capture runs);
    samples without a usable fix are listed under "No GPS yet (N)" with Open. Leaflet 1.9.4 (no API key) with Satellite (Esri World
    Imagery) / Street (OpenStreetMap) layers; if Leaflet cannot load (offline / blocked) a plain coordinate plot is drawn instead.
-   Read-only: the map never changes a sample. ENVSS_CONFIG.gpsMap === false hides the buttons. */
+   Read-only: the map never changes a sample. ENVSS_CONFIG.gpsMap === false hides the buttons.
+   AFM only (John, 12 Dec 2026 AWST: "We dont need Mapping for ACA samples, only AFM samples"): the Map button shows only on AFM
+   events and on projects with at least one AFM event / sample; only AFM (fibre) samples are plotted or listed under No GPS yet. */
 (function () {
   const LEAFLET_JS = ["https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
   const LEAFLET_CSS = ["https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"];
@@ -15939,6 +15941,17 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     return "Stopped" + (t.endAt ? " " + tryB(() => fmtTime(t.endAt), "") : "");
   }
   function isDeleted(t) { return (db.deletions || []).some(d => d && d.trainId === t.id); }
+  /* AFM only: fibre (AFM) samples, as the app itself decides (trainKind fibre* or an AFM event) */
+  function isAfm(t) { return tryB(() => isFibreTrain(t), false) || String((t && t.trainKind) || "").startsWith("fibre"); }
+  function eventIsAfm(ev) {
+    if (!ev) return false;
+    if (tryB(() => isFibreEvent(ev), false)) return true;
+    return (db.trains || []).some(t => t && t.eventId === ev.id && isAfm(t) && !isDeleted(t));
+  }
+  function projectHasAfm(pid) {
+    return (db.events || []).some(e => e && e.projectId === pid && eventIsAfm(e));
+  }
+  window.gpsMapEventIsAfm = eventIsAfm; window.gpsMapProjectHasAfm = projectHasAfm;
   function tagOf(t) {
     if (tryB(() => isFibreTrain(t), false)) return "AFM";
     if (tryB(() => isNoise(t), false)) return "Noise";
@@ -15951,7 +15964,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   }
   function rows(sc) {
     const evs = eventsInScope(sc); const byId = new Map(evs.map(e => [e.id, e]));
-    return (db.trains || []).filter(t => t && byId.has(t.eventId) && !tryB(() => isBlank(t), false) && !isDeleted(t)).map(t => {
+    return (db.trains || []).filter(t => t && byId.has(t.eventId) && isAfm(t) && !tryB(() => isBlank(t), false) && !isDeleted(t)).map(t => {
       const ev = byId.get(t.eventId), cat = catOf(t);
       return { id: t.id, eventId: ev.id, evCode: ev.code || "", no: tryB(() => displayNo(t), "Sample " + (t.sampleNo || "")),
         pump: t.pumpSerial || t.dosimeterSerial || "", cowl: tryB(() => isFibreTrain(t), false) ? (t.cowlNo || t.mediaId || "") : (t.headId || ""),
@@ -16084,7 +16097,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     ov.querySelectorAll("[data-gm-layer]").forEach(b => { b.classList.toggle("on", b.dataset.gmLayer === st.layer); b.setAttribute("aria-pressed", String(b.dataset.gmLayer === st.layer)); });
     const box = ov.querySelector("#gmMap");
     if (st.map) { try { st.map.remove(); } catch (e) {} st.map = null; }
-    if (!mapped.length) { st.mode = "empty"; box.innerHTML = `<div class="gm-empty"><div><b>No samples with GPS${st.activeOnly ? " among active samples" : ""} yet.</b><br>Fixes are saved when START and STOP are pressed on a phone.</div></div>`; return; }
+    if (!mapped.length) { st.mode = "empty"; box.innerHTML = `<div class="gm-empty"><div><b>No AFM samples with GPS${st.activeOnly ? " among active samples" : ""} yet.</b><br>Fixes are saved when START and STOP are pressed on a phone.</div></div>`; return; }
     if (st.layer === "plain") { drawPlain(box, mapped); return; }
     box.innerHTML = '<div class="gm-empty">Loading map…</div>';
     const ok = await loadLeaflet();
@@ -16097,8 +16110,8 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   function openGpsMap(kind, id) {
     close();
     st.scope = { kind, id };
-    const ov = document.createElement("div"); ov.id = "gpsMapOverlay"; ov.className = "gm-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Sample map");
-    ov.innerHTML = `<div class="gm-head"><div class="gm-title">Sample map · ${E(scopeLabel(st.scope))}</div>
+    const ov = document.createElement("div"); ov.id = "gpsMapOverlay"; ov.className = "gm-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "AFM sample map");
+    ov.innerHTML = `<div class="gm-head"><div class="gm-title">AFM sample map · ${E(scopeLabel(st.scope))}</div>
       <button type="button" class="chip" data-gm-active="0">All</button><button type="button" class="chip" data-gm-active="1" id="gmActiveOnly">Active only</button>
       <span style="width:6px"></span>
       <button type="button" class="chip" data-gm-layer="sat">Satellite</button><button type="button" class="chip" data-gm-layer="street">Street</button><button type="button" class="chip" data-gm-layer="plain">Plain</button>
@@ -16122,14 +16135,20 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   window.openGpsMap = openGpsMap;
 
   function inject() {
-    if (cfgOff() || typeof view !== "object") return;
-    if (view.page === "project" && view.projectId && !document.getElementById("btnGpsMap")) {
+    if (typeof view !== "object") return;
+    const old = document.getElementById("btnGpsMap");
+    if (cfgOff()) { if (old) old.remove(); return; }
+    let scope = "";
+    if (view.page === "project" && view.projectId && tryB(() => projectHasAfm(view.projectId), false)) scope = "project";
+    if (view.page === "event" && view.eventId && tryB(() => eventIsAfm(eventById(view.eventId)), false)) scope = "event";
+    if (old) { if (old.dataset.gmScope === scope) return; old.remove(); } /* screen changed: drop a button that no longer belongs */
+    if (!scope) return;
+    if (scope === "project") {
       const h = document.querySelector("#app .wrap > .row .grow"); const row = h && h.parentElement;
-      if (row) { const b = document.createElement("button"); b.type = "button"; b.id = "btnGpsMap"; b.className = "btn mid gm-btn"; b.textContent = "Map"; b.title = "Map of sample GPS positions on this project"; b.dataset.gmScope = "project"; row.appendChild(b); }
-    }
-    if (view.page === "event" && view.eventId && !document.getElementById("btnGpsMap")) {
+      if (row) { const b = document.createElement("button"); b.type = "button"; b.id = "btnGpsMap"; b.className = "btn mid gm-btn"; b.textContent = "Map"; b.title = "Map of AFM sample GPS positions on this project"; b.dataset.gmScope = "project"; row.appendChild(b); }
+    } else {
       const anchor = document.getElementById("btnMarkComplete") || document.querySelector("#app .menu-wrap");
-      if (anchor && anchor.parentElement) { const b = document.createElement("button"); b.type = "button"; b.id = "btnGpsMap"; b.className = "btn mid gm-btn"; b.textContent = "Map"; b.title = "Map of sample GPS positions on this event"; b.dataset.gmScope = "event"; anchor.parentElement.insertBefore(b, anchor.nextSibling); }
+      if (anchor && anchor.parentElement) { const b = document.createElement("button"); b.type = "button"; b.id = "btnGpsMap"; b.className = "btn mid gm-btn"; b.textContent = "Map"; b.title = "Map of AFM sample GPS positions on this event"; b.dataset.gmScope = "event"; anchor.parentElement.insertBefore(b, anchor.nextSibling); }
     }
   }
   /* AFM pre-warm: a short watchPosition while an AFM sample (not blank, not stopped / void) is open; stops on navigate-away */
@@ -16146,8 +16165,8 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   document.addEventListener("click", e => {
     const b = e.target && e.target.closest && e.target.closest("#btnGpsMap"); if (!b) return;
     e.preventDefault();
-    if (b.dataset.gmScope === "project" && view.projectId) openGpsMap("project", view.projectId);
-    else if (view.eventId) openGpsMap("event", view.eventId);
+    if (b.dataset.gmScope === "project" && view.projectId) { if (projectHasAfm(view.projectId)) openGpsMap("project", view.projectId); }
+    else if (view.eventId && eventIsAfm(eventById(view.eventId))) openGpsMap("event", view.eventId);
   });
   const _render = typeof render === "function" ? render : null;
   if (_render) {

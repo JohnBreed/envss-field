@@ -1,5 +1,6 @@
 
-/* v48.24-gps-map test helpers: fake geolocation (controllable watchPosition), fixture with ACA + AFM events. Supabase mocked. */
+/* v48.24-gps-map test helpers: fake geolocation (controllable watchPosition), fixture with ACA + AFM + noise events. Supabase mocked.
+   AFM only map (John, 12 Dec 2026): AFM samples now carry GPS fixes (tF1 running, tF4 stopped, tF5 not started) so pins can be checked. */
 import fs from "fs"; import path from "path";
 import { serve, launch, VIEWPORTS as V0, mockSupabase, sleep, SESSION } from "../v48-7/harness.mjs";
 import { S1, BL, EVENT } from "../v48-23-13/fixture.mjs";
@@ -21,11 +22,21 @@ export function fixture() {
   const A2 = Object.assign(clone(base), { id: "tA2", sampleNo: 2, pouch: "2", status: "ended", location: "Workshop", startLoc: { lat: -32.2410, lng: 115.7620, acc: 40, at: "x" }, endLoc: { lat: -32.2411, lng: 115.7621, acc: 9, at: "y" } });
   const A3 = Object.assign(clone(base), { id: "tA3", sampleNo: 3, pouch: "3", status: "prepped", startAt: "", endAt: "", endFlow: "" });
   const A4 = Object.assign(clone(base), { id: "tA4", sampleNo: 4, pouch: "4", status: "ended", startLoc: { lat: null, lng: null, acc: null }, endLoc: null });
-  const F1 = { id: "tF1", eventId: "E2", trainKind: "fibre_static", sampleNo: 1, pouch: "1", status: "running", startAt: "2026-12-12T00:30:00.000Z", cowlNo: "11850", pumpSerial: "84274", location: "Stacker", startFlow: "2.0", audit: [] };
+  const F1 = { id: "tF1", eventId: "E2", trainKind: "fibre_static", sampleNo: 1, pouch: "1", status: "running", startAt: "2026-12-12T00:30:00.000Z", cowlNo: "11850", pumpSerial: "84274", location: "Stacker", startFlow: "2.0", startLoc: { lat: -32.2405, lng: 115.7610, acc: 11, at: "2026-12-12T00:30:00Z" }, audit: [] };
+  const F4 = { id: "tF4", eventId: "E2", trainKind: "fibre_static", sampleNo: 4, pouch: "4", status: "ended", startAt: "2026-12-11T00:30:00.000Z", endAt: "2026-12-11T06:30:00.000Z", cowlNo: "11853", pumpSerial: "84277", location: "Conveyor", startFlow: "2.0", endFlow: "2.0", startLoc: { lat: -32.2412, lng: 115.7625, acc: 40, at: "x" }, endLoc: { lat: -32.2413, lng: 115.7626, acc: 9, at: "y" }, audit: [] };
+  const F5 = { id: "tF5", eventId: "E2", trainKind: "fibre_static", sampleNo: 5, pouch: "5", status: "prepped", cowlNo: "11854", pumpSerial: "84278", location: "Office", startLoc: { lat: -32.2398, lng: 115.7605, acc: 6, at: "z" }, audit: [] };
+  const E3 = { id: "E3", projectId: PID, code: "0019406-NOISE-001", type: "hygiene", podioEventKind: "noise", date: "2026-12-12", stage: "planned", operators: [], audit: [] };
+  const N1 = { id: "tN1", eventId: "E3", trainKind: "noise_personal", mode: "personal", sampleNo: 1, pouch: "1", contaminantId: "NOISE", dosimeterSerial: "D-1", status: "running", startAt: "2026-12-12T00:40:00.000Z", endAt: "", startLoc: { lat: -32.2420, lng: 115.7630, acc: 8, at: "n" }, audit: [] };
   const F2 = { id: "tF2", eventId: "E2", trainKind: "fibre_static", sampleNo: 2, pouch: "2", status: "prepped", cowlNo: "11851", pumpSerial: "84275", location: "Gate", startLoc: { lat: null, lng: null }, audit: [] };
   const F3 = { id: "tF3", eventId: "E2", trainKind: "fibre_static", sampleNo: 3, pouch: "3", status: "ended", startAt: "2026-12-11T00:30:00.000Z", endAt: "2026-12-11T06:30:00.000Z", cowlNo: "11852", pumpSerial: "84276", startFlow: "2.0", endFlow: "2.0", endLoc: { lat: "abc", lng: 115 }, audit: [] };
   const FB = { id: "tFB", eventId: "E2", trainKind: "blank", sampleNo: 0, pouch: "0", status: "field_blank", cowlNo: "11800", audit: [] };
-  return { events: [E1, E2], trains: [A1, A2, A3, A4, clone(BL), F1, F2, F3, FB] };
+  return { events: [E1, E2, E3], trains: [A1, A2, A3, A4, clone(BL), F1, F2, F3, F4, F5, FB, N1] };
+}
+/* same project with the AFM event and its samples removed: Project-level Map button must not appear */
+export function noAfmFixture() {
+  const d = fixture();
+  d.events = d.events.filter(e => e.id !== "E2"); d.trains = d.trains.filter(t => t.eventId !== "E2");
+  return d;
 }
 function store(d) {
   const NOW = new Date().toISOString();

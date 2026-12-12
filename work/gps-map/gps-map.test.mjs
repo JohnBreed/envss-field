@@ -1,6 +1,6 @@
-/* v48.24 GPS map + tighter GPS (John, 12 Dec 2026). Chromebook Chrome only (1366x768, 1920x869). Supabase mocked, geolocation faked.
+/* v48.24 GPS map (AFM samples only, John 12 Dec 2026) + tighter GPS. Chromebook Chrome only (1366x768, 1920x869). Supabase mocked, geolocation faked.
    Usage: ROOT=<worktree> node work/gps-map/gps-map.test.mjs [cb1366|cb1920] */
-import { setup, open, fixture, sleep, PID, VIEWPORTS } from "./common.mjs";
+import { setup, open, fixture, noAfmFixture, sleep, PID, VIEWPORTS } from "./common.mjs";
 const results = [];
 function check(name, ok, detail) { results.push({ name, ok: !!ok }); console.log((ok ? "PASS" : "FAIL") + "  " + name + (!ok && detail != null ? " — " + JSON.stringify(detail).slice(0, 900) : "")); }
 const env = await setup();
@@ -34,68 +34,102 @@ const G = page => page.evaluate(() => ({ watchers: [...__geo.watchers.keys()], c
 
 for (const vp of vps) {
   const L = s => vp + ": " + s;
-  /* ---------- 1-4: map with Leaflet ---------- */
+  /* ---------- 1-4: AFM-only map with Leaflet ---------- */
+  const snap = page => page.evaluate(() => ({ mode: gpsMapState.mode, title: (document.querySelector(".gm-title") || {}).innerText || "",
+    pins: [...document.querySelectorAll("#gmMap .gm-pin")].map(p => p.dataset.gmId + ":" + p.dataset.gmCat).sort(),
+    nogps: [...document.querySelectorAll("[data-gm-nogps]")].map(r => r.dataset.gmNogps).sort(), sum: (document.querySelector("#gmNoGps summary") || {}).innerText || "",
+    tags: [...document.querySelectorAll("#gpsMapOverlay .gm-tag")].map(t => t.innerText.trim()), side: (document.querySelector("#gmSide") || {}).innerText || "",
+    shown: (document.querySelector("#gmShown") || {}).innerText || "" }));
+  const btn = page => page.evaluate(() => { const b = document.getElementById("btnGpsMap"); return b ? { scope: b.dataset.gmScope, title: b.title, page: view.page } : null; });
+  const ACA = ["tA1", "tA2", "tA3", "tA4", "tN1"];
+  const noAca = m => !ACA.some(id => m.pins.some(p => p.startsWith(id + ":")) || m.nogps.includes(id)) && !m.tags.some(t => t !== "AFM");
   {
     const { page, ctx } = await open(env, vp, fixture());
     await page.evaluate(p => openProject(p), PID); await sleep(500);
-    check(L("Map button on Project events"), await page.$("#btnGpsMap"));
+    const pb = await btn(page);
+    check(L("Map button on Project events (project has an AFM event)"), pb && pb.scope === "project" && /AFM/.test(pb.title), pb);
     await clickMap(page);
     await page.waitForFunction(() => window.gpsMapState && gpsMapState.mode && gpsMapState.mode !== "", { timeout: 15000 }).catch(() => {});
     await sleep(1200);
-    const m = await page.evaluate(() => ({ mode: gpsMapState.mode, pins: [...document.querySelectorAll("#gmMap .gm-pin")].map(p => p.dataset.gmId + ":" + p.dataset.gmCat),
-      nogps: [...document.querySelectorAll("[data-gm-nogps]")].map(r => r.dataset.gmNogps), sum: (document.querySelector("#gmNoGps summary") || {}).innerText || "",
-      afmTags: [...document.querySelectorAll("[data-gm-nogps] .gm-tag.afm")].length }));
-    check(L("1. Leaflet map renders (mode leaflet)"), m.mode === "leaflet", m);
-    check(L("1. pins only for ACA samples with valid GPS (tA1 running, tA2 stopped)"), m.pins.sort().join() === "tA1:run,tA2:done", m);
+    let m = await snap(page);
+    check(L("1. Leaflet map renders (mode leaflet), titled AFM sample map"), m.mode === "leaflet" && /^AFM sample map/.test(m.title), m);
+    check(L("1. Project map pins only AFM samples with valid GPS (tF1 running, tF4 stopped, tF5 not started)"), m.pins.join() === "tF1:run,tF4:done,tF5:wait", m);
+    check(L("1. Project map never plots / lists ACA (tA1, tA2 have GPS) or noise (tN1 has GPS) samples"), noAca(m), m);
     check(L("1. no crash with AFM null / missing / non-numeric coords (no page errors)"), page.errs.length === 0, page.errs);
-    check(L("1. No GPS yet lists the 5 unmapped ACA + AFM samples (blanks left out)"), m.nogps.sort().join() === "tA3,tA4,tF1,tF2,tF3" && /No GPS yet \(5\)/.test(m.sum) && m.afmTags === 3, m);
-    const pin = await page.evaluate(() => { const r = document.querySelector('.gm-pin[data-gm-id="tA1"]'), d = document.querySelector('.gm-pin[data-gm-id="tA2"]'); const a = getComputedStyle(r), b = getComputedStyle(d); return { runBg: a.backgroundColor, runAnim: a.animationName, doneBg: b.backgroundColor, doneAnim: b.animationName }; });
-    check(L("2. running pin is green + pulsing, stopped pin is slate and still"), pin.runBg === "rgb(34, 181, 115)" && pin.runAnim === "gmPulse" && pin.doneBg === "rgb(91, 107, 134)" && pin.doneAnim === "none", pin);
+    check(L("1. No GPS yet lists only the 2 unmapped AFM samples (tF2, tF3; blank tFB left out; ACA tA3 / tA4 left out)"), m.nogps.join() === "tF2,tF3" && /No GPS yet \(2\)/.test(m.sum), m);
+    const pin = await page.evaluate(() => { const r = document.querySelector('.gm-pin[data-gm-id="tF1"]'), d = document.querySelector('.gm-pin[data-gm-id="tF4"]'), w = document.querySelector('.gm-pin[data-gm-id="tF5"]'); const a = getComputedStyle(r), b = getComputedStyle(d), c = getComputedStyle(w); return { runBg: a.backgroundColor, runAnim: a.animationName, doneBg: b.backgroundColor, doneAnim: b.animationName, waitBg: c.backgroundColor }; });
+    check(L("2. running pin green + pulsing, stopped pin slate and still, not-started pin amber"), pin.runBg === "rgb(34, 181, 115)" && pin.runAnim === "gmPulse" && pin.doneBg === "rgb(91, 107, 134)" && pin.doneAnim === "none" && pin.waitBg === "rgb(242, 138, 46)", pin);
     const circles = await page.evaluate(() => document.querySelectorAll("#gmMap path.leaflet-interactive, #gmMap path").length);
-    check(L("1. accuracy circles drawn"), circles >= 2, circles);
-    await page.click('.leaflet-marker-icon .gm-pin[data-gm-id="tA2"]'); await sleep(500);
+    check(L("1. accuracy circles drawn"), circles >= 3, circles);
+    await page.click('.leaflet-marker-icon .gm-pin[data-gm-id="tF4"]'); await sleep(500);
     const pop2 = await page.evaluate(() => (document.querySelector(".leaflet-popup .gm-pop") || {}).innerText || "");
-    check(L("1. popup: best-accuracy fix (stop ±9 m beats start ±40 m), pump, ACA tag, status"), /±9 m/.test(pop2) && /stop fix/.test(pop2) && /Pump 77001/.test(pop2) && /ACA/.test(pop2) && /Stopped/.test(pop2), pop2);
+    check(L("1. popup: best-accuracy fix (stop ±9 m beats start ±40 m), pump, AFM tag, status"), /±9 m/.test(pop2) && /stop fix/.test(pop2) && /Pump 84277/.test(pop2) && /AFM/.test(pop2) && /Stopped/.test(pop2), pop2);
     await page.screenshot({ path: SHOTS + vp + "-1-map-all.png" });
     await page.click("#gmActiveOnly"); await sleep(1500);
-    const a = await page.evaluate(() => ({ pins: [...document.querySelectorAll("#gmMap .gm-pin")].map(p => p.dataset.gmId), nogps: [...document.querySelectorAll("[data-gm-nogps]")].map(r => r.dataset.gmNogps) }));
-    check(L("3. Active only hides stopped pins, keeps running pin"), a.pins.join() === "tA1", a);
-    check(L("3. Active only: No GPS list shows only running / not started (tA3, tF1, tF2)"), a.nogps.sort().join() === "tA3,tF1,tF2", a);
+    m = await snap(page);
+    check(L("3. Active only hides stopped pins, keeps running + not started AFM pins"), m.pins.join() === "tF1:run,tF5:wait", m);
+    check(L("3. Active only: No GPS list shows only running / not started AFM (tF2), no ACA"), m.nogps.join() === "tF2" && noAca(m), m);
     await page.click('[data-gm-layer="street"]'); await sleep(400);
     const lay = await page.evaluate(() => ({ osm: [...document.querySelectorAll("#gmMap img.leaflet-tile")].some(i => /openstreetmap/.test(i.src)), on: document.querySelector('[data-gm-layer="street"]').classList.contains("on") }));
     check(L("Satellite / Street toggle switches to OpenStreetMap tiles"), lay.on && lay.osm, lay);
     await page.screenshot({ path: SHOTS + vp + "-2-map-active-street.png" });
-    await page.click('.leaflet-marker-icon .gm-pin[data-gm-id="tA1"]'); await sleep(500);
+    await page.click('.leaflet-marker-icon .gm-pin[data-gm-id="tF1"]'); await sleep(500);
     const pop1 = await page.evaluate(() => (document.querySelector(".leaflet-popup .gm-pop") || {}).innerText || "");
-    check(L("4. running popup shows ±11 m, location, Open sample"), /±11 m/.test(pop1) && /Crusher feed/.test(pop1) && /Open sample/.test(pop1), pop1);
-    await page.click('.leaflet-popup [data-gm-open="tA1"]'); await sleep(600);
+    check(L("4. running popup shows ±11 m, location, Open sample"), /±11 m/.test(pop1) && /Stacker/.test(pop1) && /Open sample/.test(pop1), pop1);
+    await page.click('.leaflet-popup [data-gm-open="tF1"]'); await sleep(600);
     const nav = await page.evaluate(() => ({ page: view.page, id: view.trainId, ov: !!document.getElementById("gpsMapOverlay") }));
-    check(L("4. tapping Open sample opens that sample in the app and closes the map"), nav.page === "train" && nav.id === "tA1" && !nav.ov, nav);
+    check(L("4. tapping Open sample opens that AFM sample in the app and closes the map"), nav.page === "train" && nav.id === "tF1" && !nav.ov, nav);
+    /* AFM event screen */
     await page.evaluate(() => openEvent("E2")); await sleep(500);
+    const eb = await btn(page);
+    check(L("AFM event screen shows the Map button"), eb && eb.scope === "event", eb);
     await clickMap(page); await sleep(500);
     check(L("Active only choice is kept when the map is opened again"), await page.evaluate(() => gpsMapState.activeOnly === true && document.getElementById("gmActiveOnly").classList.contains("on")));
-    await page.click('[data-gm-active="0"]'); await sleep(500);
-    const e2 = await page.evaluate(() => ({ mode: gpsMapState.mode, empty: (document.querySelector(".gm-empty") || {}).innerText || "", sum: (document.querySelector("#gmNoGps summary") || {}).innerText || "" }));
-    check(L("AFM event map (no GPS on any AFM sample yet): empty map + No GPS yet (3), no crash"), e2.mode === "empty" && /No GPS yet \(3\)/.test(e2.sum) && page.errs.length === 0, { e2, errs: page.errs });
-    await page.click('[data-gm-open="tF1"]'); await sleep(500);
-    check(L("4. Open from the No GPS yet list opens the AFM sample"), await page.evaluate(() => view.page === "train" && view.trainId === "tF1"));
+    await page.click('[data-gm-active="0"]'); await sleep(800);
+    m = await snap(page);
+    check(L("AFM event map: its 3 AFM pins + No GPS yet (2), no ACA"), m.pins.join() === "tF1:run,tF4:done,tF5:wait" && m.nogps.join() === "tF2,tF3" && noAca(m), m);
+    await page.click('[data-gm-open="tF2"]'); await sleep(500);
+    check(L("4. Open from the No GPS yet list opens the AFM sample"), await page.evaluate(() => view.page === "train" && view.trainId === "tF2"));
+    /* ACA event screen: no Map button (even though tA1 / tA2 have startLoc / endLoc) */
+    await page.evaluate(() => openEvent("E1")); await sleep(500);
+    check(L("ACA event screen: no Map button"), (await btn(page)) === null && await page.evaluate(() => view.page === "event" && view.eventId === "E1"));
+    await page.evaluate(() => openEvent("E3")); await sleep(500);
+    check(L("Noise (other non-AFM) event screen: no Map button"), (await btn(page)) === null);
+    await page.evaluate(p => openProject(p), PID); await sleep(500);
+    check(L("back on Project events: Map button present again"), (await btn(page)) !== null);
+    await page.evaluate(() => openEvent("E1")); await sleep(500);
+    check(L("Project -> ACA event: Map button removed"), (await btn(page)) === null);
+    const rr = await page.evaluate(p => ({ aca: gpsMapRows({ kind: "event", id: "E1" }).length, noise: gpsMapRows({ kind: "event", id: "E3" }).length, proj: gpsMapRows({ kind: "project", id: p }).map(r => r.id + ":" + r.tag) }), PID);
+    check(L("rows(): ACA event scope empty, noise event scope empty, project scope = AFM samples only"), rr.aca === 0 && rr.noise === 0 && rr.proj.length === 5 && rr.proj.every(x => x.endsWith(":AFM")), rr);
+    check(L("no page errors"), page.errs.length === 0, page.errs);
     await ctx.close();
   }
-  /* ---------- 1/4: offline fallback (Leaflet + tiles blocked) ---------- */
+  /* project without any AFM event: no Project-level Map button */
+  {
+    const { page, ctx } = await open(env, vp, noAfmFixture());
+    await page.evaluate(p => openProject(p), PID); await sleep(500);
+    check(L("Project without AFM events: no Project-level Map button"), (await btn(page)) === null && await page.evaluate(() => view.page === "project"));
+    await page.evaluate(() => openEvent("E1")); await sleep(500);
+    check(L("Project without AFM events: ACA event has no Map button"), (await btn(page)) === null);
+    check(L("Project without AFM events: no page errors"), page.errs.length === 0, page.errs);
+    await ctx.close();
+  }
+  /* ---------- 1/4: offline fallback (Leaflet + tiles blocked), AFM event ---------- */
   {
     const { page, ctx } = await open(env, vp, fixture(), { noLeaflet: true });
-    await page.evaluate(() => openEvent("E1")); await sleep(400);
-    check(L("Map button on the event screen"), await page.$("#btnGpsMap"));
+    await page.evaluate(() => openEvent("E2")); await sleep(400);
+    check(L("Map button on the AFM event screen (offline)"), await page.$("#btnGpsMap"));
     await clickMap(page);
     await page.waitForFunction(() => gpsMapState.mode === "plain" || gpsMapState.mode === "leaflet", { timeout: 15000 }).catch(() => {});
-    const f = await page.evaluate(() => ({ mode: gpsMapState.mode, pins: [...document.querySelectorAll("#gmPlain .gm-pin")].map(p => p.dataset.gmId + ":" + p.dataset.gmCat).sort() }));
-    check(L("offline: plain coordinate view replaces Leaflet, same pins"), f.mode === "plain" && f.pins.join() === "tA1:run,tA2:done", f);
+    const m = await snap(page);
+    check(L("offline: plain coordinate view replaces Leaflet, same AFM pins"), m.mode === "plain" && m.pins.join() === "tF1:run,tF4:done,tF5:wait" && noAca(m), m);
+    check(L("offline: No GPS yet lists the AFM samples without a fix only"), m.nogps.join() === "tF2,tF3", m);
     await page.screenshot({ path: SHOTS + vp + "-3-map-offline-plain.png" });
-    await page.click('#gmPlain .gm-pin[data-gm-id="tA2"]'); await sleep(300);
+    await page.click('#gmPlain .gm-pin[data-gm-id="tF4"]'); await sleep(300);
     const pp = await page.evaluate(() => (document.querySelector(".gm-plain-pop") || {}).innerText || "");
     check(L("offline: pin popup with ±9 m"), /±9 m/.test(pp), pp);
-    await page.click('.gm-plain-pop [data-gm-open="tA2"]'); await sleep(500);
-    check(L("offline: Open sample jumps into the sample"), await page.evaluate(() => view.page === "train" && view.trainId === "tA2" && !document.getElementById("gpsMapOverlay")));
+    await page.click('.gm-plain-pop [data-gm-open="tF4"]'); await sleep(500);
+    check(L("offline: Open sample jumps into the sample"), await page.evaluate(() => view.page === "train" && view.trainId === "tF4" && !document.getElementById("gpsMapOverlay")));
     check(L("offline: no page errors"), page.errs.length === 0, page.errs);
     await ctx.close();
   }
