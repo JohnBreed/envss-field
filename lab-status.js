@@ -12,7 +12,7 @@
    ENVSS_CONFIG.labAwaitingFlagDays (default 2) = days after the CoC was created with nothing at the lab before the "awaiting lab" flag shows. */
 (function () {
   "use strict";
-  var VERSION = "48.24.0";
+  var VERSION = "48.25.0";
   var CACHE_KEY = "envss-lab-status-v1";
   var POLL_MS = 5 * 60 * 1000, MISSING_RETRY_MS = 30 * 60 * 1000;
   var LAB_OK = /envirolab|mpl/i;

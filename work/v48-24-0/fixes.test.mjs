@@ -22,9 +22,9 @@ const TOMORROW = (() => { const p = TODAY.split("-").map(Number); return new Dat
 const html = fs.readFileSync(path.join(root, "field.html"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw-field.js"), "utf8");
 const nz = fs.readFileSync(path.join(root, "noise.js"), "utf8");
-check("APP_VERSION / title / header are 48.24.0", /const APP_VERSION = "48\.24\.0";/.test(html) && /<title>ENVSS Field v48\.24\.0<\/title>/.test(html) && /id="appVersion">v48\.24\.0</.test(html));
-check("sw-field.js is v48.24.0 with cache envss-field-v48-24-0", /const VERSION = "48\.24\.0";/.test(sw) && /const CACHE = "envss-field-v48-24-0";/.test(sw));
-check("noise.js reports 48.24.0", /const NOISE_VERSION = "48\.24\.0";/.test(nz));
+check("APP_VERSION / title / header are 48.25.0", /const APP_VERSION = "48\.25\.0";/.test(html) && /<title>ENVSS Field v48\.25\.0<\/title>/.test(html) && /id="appVersion">v48\.25\.0</.test(html));
+check("sw-field.js is v48.25.0 with cache envss-field-v48-25-0", /const VERSION = "48\.25\.0";/.test(sw) && /const CACHE = "envss-field-v48-25-0";/.test(sw));
+check("noise.js reports 48.25.0", /const NOISE_VERSION = "48\.25\.0";/.test(nz));
 check("fix 1 held: end-flow behaviour untouched (End Flow Prefill still in the app)", /endFlowPrefill|End Flow Prefill|endFlowBasis/.test(html));
 
 const { server, base: url } = await serve();

@@ -21,7 +21,7 @@ check("APP_VERSION / title / header are 48.25.0", /const APP_VERSION = "48\.25\.
 check("every ?v= script param is 48.25.0", !/\?v=48\.(1\d|2[0-4])[.\d]*"/.test(html) && (html.match(/\?v=48\.25\.0"/g) || []).length >= 10);
 check("sw-field.js is v48.25.0 with cache envss-field-v48-25-0", /const VERSION = "48\.25\.0";/.test(sw) && /const CACHE = "envss-field-v48-25-0";/.test(sw));
 check("noise.js and lab-status.js report 48.25.0", /const NOISE_VERSION = "48\.25\.0";/.test(nz) && /var VERSION = "48\.25\.0";/.test(lab));
-check("changelog: v48.25.0 header comment and APP_VERSION note", /<!-- ENVSS Field v48\.25\.0 \(10 Dec 2026 AWST\)/.test(html) && /v48\.25\.0 = v48\.24\.0 \+ chain of custody check-and-send/.test(html));
+check("changelog: v48.25.0 header comment and APP_VERSION note", /<!-- ENVSS Field v48\.25\.0 \(12 Dec 2026 AWST\): v48\.25\.0 = v48\.24\.0 /.test(html) && /chain of custody check-and-send switched on/.test(html) && /v48\.25\.0 = v48\.24\.0 \+ 9 Dec team field fixes/.test(html));
 check("a: CoC sender is fieldapp@, Reply-To and results stay lab@", /fromAddress: "fieldapp@envss\.com\.au"/.test(core) && /replyTo: "lab@envss\.com\.au"/.test(core) && /resultsTo: "lab@envss\.com\.au"/.test(core));
 check("a: the app reads envss_coc_sends through ref, never id", /envss_coc_sends\?select=ref&limit=1/.test(cs) && /envss_coc_sends\?select=ref,kind,status/.test(cs) && !/envss_coc_sends\?select=id/.test(cs));
 check("a: worker sends From fieldapp@ (ENVSS Field App), Reply-To lab@, test kind only to fieldapp@", /var FROM_ADDR = "fieldapp@envss\.com\.au";/.test(gs) && /var FROM_NAME = "ENVSS Field App";/.test(gs) && /test: "fieldapp@envss\.com\.au"/.test(gs) && /var REPLY_TO = "lab@envss\.com\.au";/.test(gs));
