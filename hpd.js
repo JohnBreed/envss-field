@@ -14,7 +14,7 @@
    Holder id "hpd:<eventId>", Drive name <eventCode>_hpd_photo_<n>.jpg in the job's Field-App folder like every other photo. */
 (function (g) {
   "use strict";
-  const HPD_VERSION = "48.19.0";
+  const HPD_VERSION = "48.23.14";
   const C = () => g.envssCore || {};
   const LIB = () => (g.ENVSS_HPD_LIB && g.ENVSS_HPD_LIB.products) || [];
   const OCR_FN = "ocr-fit-report";
@@ -127,9 +127,17 @@
     if (ev.podioEventKind === "vent") return false;
     return (trains || []).some(t => String(t.trainKind || "").indexOf("noise") === 0 || t.contaminantId === "NOISE");
   }
+  /* v48.23.14 lockdown (John, 12 Dec 2026): on noise events the onsite HPD audit is REQUIRED (step 2): at least one HPD
+     photographed / identified, or None onsite with a reason. noise.js blocks Mark event complete until auditDone(ev). */
+  const isNoiseEv = ev => !!ev && (ev.podioEventKind === "noise" || ev.type === "noise");
+  function auditDone(ev) {
+    const h = ev && ev.hpd; if (!h) return false;
+    if (h.status === "none_onsite") return !!String(h.noneReason || "").trim();
+    return (h.items || []).some(it => (it.photos || []).length || it.libId || it.other || String(it.name || "").trim());
+  }
   function summary(ev) {
     const h = ev && ev.hpd; if (!h) return { state: "none", text: "Not recorded" };
-    if (h.status === "none_onsite") return { state: "none_onsite", text: "None onsite" };
+    if (h.status === "none_onsite") return { state: "none_onsite", text: "None onsite" + (String(h.noneReason || "").trim() ? " (" + String(h.noneReason).trim() + ")" : " · reason needed") };
     const n = (h.items || []).length; if (!n) return { state: "none", text: "Not recorded" };
     const open = h.items.filter(i => !i.libId && !(i.name || "").trim()).length;
     return { state: "items", n, open, text: n + " product" + (n === 1 ? "" : "s") + (open ? " · " + open + " to identify" : "") };
@@ -217,9 +225,10 @@
     const h = state(ev), sm = summary(ev);
     const none = h.status === "none_onsite";
     const chipCls = sm.state === "items" ? (sm.open ? "warn" : "ok") : sm.state === "none_onsite" ? "ok" : "";
-    return `<div class="card hpd-card" id="hpdCard"><div class="hpd-top"><h3 class="brand-type" style="margin:0">Hearing protection onsite</h3>${chip(sm.text, chipCls)}</div>
-      <p class="hpd-help">Optional. Photograph the box of each hearing protector the crew has onsite. This never stops the event being completed.</p>
-      ${none ? `<p class="hpd-sum ok">No hearing protection onsite.</p><button type="button" class="btn ghost hpd-btn" data-hpd="undonone">Undo: there is some</button>` : `
+    const req = isNoiseEv(ev), done = auditDone(ev);
+    return `<div class="card hpd-card${req ? " hpd-required" : ""}" id="hpdCard"><div class="hpd-top"><h3 class="brand-type" style="margin:0">Hearing protection onsite</h3>${req ? chip(done ? "Required · done" : "Required", done ? "ok" : "warn") : ""}${chip(sm.text, chipCls)}</div>
+      ${req ? `<p class="hpd-help"><b>Required (step 2).</b> Photograph the box of each hearing protector the crew has onsite, or tap None onsite and give a reason. The event cannot be marked complete without it.</p>` : `<p class="hpd-help">Optional. Photograph the box of each hearing protector the crew has onsite. This never stops the event being completed.</p>`}
+      ${none ? `<p class="hpd-sum ok">No hearing protection onsite${String(h.noneReason || "").trim() ? ": " + esc(h.noneReason) : "."}</p>${String(h.noneReason || "").trim() ? "" : `<p class="hpd-warn" id="hpdNoReason">A reason is needed for None onsite.</p><button type="button" class="btn mid hpd-btn" data-hpd="nonereason">Add the reason</button>`}<button type="button" class="btn ghost hpd-btn" data-hpd="undonone">Undo: there is some</button>` : `
       ${(h.items || []).map((it, i) => itemHtml(it, ev, i)).join("")}
       <div class="hpd-add"><label class="btn hpd-btn hpd-main">📷 Photograph ${h.items.length ? "another HPD box" : "HPD box"}<input type="file" accept="image/*" capture="environment" data-hpd-file="new" hidden></label>
         <label class="btn ghost hpd-btn">🖼 Choose photos<input type="file" accept="image/*" multiple data-hpd-file="new" hidden></label>
@@ -304,8 +313,12 @@
   function onClick(e) {
     const b = e.target.closest && e.target.closest("[data-hpd]"); if (!b || !b.closest("#hpdCard")) return;
     const ev = evNow(); if (!ev) return; const act = b.dataset.hpd, it = b.dataset.item ? itemOf(ev, b.dataset.item) : null, h = state(ev, true);
-    if (act === "none") { h.status = "none_onsite"; h.items = []; log(ev, "HPD: none onsite", ""); touch(ev); repaint(); return; }
-    if (act === "undonone") { h.status = ""; log(ev, "HPD: none onsite undone", ""); touch(ev); repaint(); return; }
+    if (act === "none" || act === "nonereason") {
+      const why = prompt("Why is there no hearing protection onsite? (required)", h.noneReason || ""); if (why == null) return;
+      if (!why.trim()) { alert("A reason is needed for None onsite."); return; }
+      if (act === "none") { h.status = "none_onsite"; h.items = []; }
+      h.noneReason = why.trim(); log(ev, act === "none" ? "HPD: none onsite" : "HPD: none onsite reason", h.noneReason); touch(ev); repaint(); return; }
+    if (act === "undonone") { h.status = ""; h.noneReason = ""; log(ev, "HPD: none onsite undone", ""); touch(ev); repaint(); return; }
     if (act === "typed") { h.status = ""; const n = { id: uid(), photos: [], libId: "", other: false, name: "", boxClass: "", boxSlc80: "", boxSrc: "", appliesTo: [], note: "", addedAt: nowIso(), addedBy: (C().who && C().who()) || "" }; h.items.push(n); log(ev, "HPD added by typing", "product " + h.items.length); touch(ev); repaint(); return; }
     if (!it) return;
     if (act === "use") { const p = byId(b.dataset.lib); if (!p) return; it.libId = p.id; it.other = false; it.name = ""; mem.open[it.id] = false; mem.q[it.id] = "";
@@ -367,5 +380,5 @@
     try { g.render(); } catch (e) {}
   }
   if (document.readyState === "complete") setTimeout(install, 0); else g.addEventListener("load", install);
-  g.ENVSS_HPD = { version: HPD_VERSION, loaded: true, norm, classOfSlc, classNeeded, assess, search, suggest, itemValues, boxMismatch, appliesTo, summary, newState, byId };
+  g.ENVSS_HPD = { version: HPD_VERSION, loaded: true, auditDone, isNoiseEv, norm, classOfSlc, classNeeded, assess, search, suggest, itemValues, boxMismatch, appliesTo, summary, newState, byId };
 })(typeof window !== "undefined" ? window : globalThis);

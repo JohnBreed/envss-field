@@ -20,13 +20,16 @@ const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth", ye
 const html = fs.readFileSync(path.join(root, "field.html"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw-field.js"), "utf8");
 const nzs = fs.readFileSync(path.join(root, "noise.js"), "utf8");
-check("APP_VERSION / title / header are 48.23.13", /const APP_VERSION = "48\.23\.13";/.test(html) && /<title>ENVSS Field v48\.23\.13<\/title>/.test(html) && /id="appVersion">v48.23.13</.test(html));
-check("sw-field.js is v48.23.13 with cache envss-field-v48-23-13", /const VERSION = "48\.23\.13";/.test(sw) && /const CACHE = "envss-field-v48-23-13";/.test(sw));
-check("noise.js reports 48.23.6; no ?v=48.22 left in field.html", /const NOISE_VERSION = "48\.23\.6";/.test(nzs) && !/\?v=48\.22/.test(html));
+check("APP_VERSION / title / header are 48.23.14", /const APP_VERSION = "48\.23\.14";/.test(html) && /<title>ENVSS Field v48\.23\.14<\/title>/.test(html) && /id="appVersion">v48.23.14</.test(html));
+check("sw-field.js is v48.23.14 with cache envss-field-v48-23-14", /const VERSION = "48\.23\.14";/.test(sw) && /const CACHE = "envss-field-v48-23-14";/.test(sw));
+check("noise.js reports 48.23.14; no ?v=48.22 left in field.html", /const NOISE_VERSION = "48\.23\.14";/.test(nzs) && !/\?v=48\.22/.test(html));
 check("spectrum photos are named _spectrum_, meter photos stay _meter_", /field === "noiseSpectrum"\) return "spectrum"/.test(html) && /field === "noiseScreen"\) return "meter"/.test(html));
 
 const { server, base: url } = await serve();
 const browser = await launch(["--host-resolver-rules=MAP *.supabase.co 127.0.0.1:9"]);
+
+/* v48.23.14 lockdown: new hard-required reading fields (equipment, task, state, position, meter photo) */
+async function fillReq(page) { await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); if (!t || !t.noise) return; const n = t.noise; n.equipName = n.equipName || "Extraction fan"; n.equipTask = n.equipTask || "Normal operation"; n.equipState = n.equipState || "Operating"; n.measPosition = n.measPosition || "1 m from source"; if (!n.photo) n.photo = "envss-photo:test-fixture"; save && save(); }); await sleep(150); }
 
 async function dismiss(page, ms = 1500) {
   const end = Date.now() + ms;
@@ -94,7 +97,7 @@ for (const vp of ["pixel7", "chromebook"]) {
   await seed(page); await dismiss(page);
   const L = s => vp + ": " + s;
 
-  check(L("running v48.23.13 (app + noise.js)"), await page.evaluate(() => /^48\.23\.13$/.test(APP_VERSION) && ENVSS_NOISE.version === "48.23.6"));
+  check(L("running v48.23.14 (app + noise.js)"), await page.evaluate(() => /^48\.23\.14$/.test(APP_VERSION) && ENVSS_NOISE.version === "48.23.14"));
   const mg = await page.evaluate(() => { const S = ENVSS_NOISE.slm, T = ["31.5 Hz 50.0 dB", "31.5 Hz 50.0 dB", "31.5 Hz 59.0 dB"];
     return { crop: S.mergeSpectrum(T, { "31.5": ["59.0", "59.0"] }), split: S.mergeSpectrum(T, { "31.5": ["59.0", "99.0"] }), none: S.mergeSpectrum(T), cv: [S.cropValue("59.0"), S.cropValue("590"), S.cropValue("5 9 . 0"), S.cropValue("9")] }; });
   check(L("spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority"), mg.crop.bands["31.5"] === "59.0" && !!mg.crop.unsure["31.5"] && mg.split.bands["31.5"] === "50.0" && mg.none.bands["31.5"] === "50.0" && !!mg.none.unsure["31.5"] && mg.cv.join() === "59.0,59.0,59.0,", JSON.stringify(mg));
@@ -265,6 +268,7 @@ for (const vp of ["pixel7", "chromebook"]) {
   await shot(page, vp, "07-spectrum");
 
   /* 4. Save & next: same SLM + Area, number + 1, camera asked for (on the phone) */
+  await fillReq(page);
   const before = await cur(page);
   await click(page, "[data-slm-next]"); await sleep(500);
   const nx = await cur(page);
@@ -281,12 +285,14 @@ for (const vp of ["pixel7", "chromebook"]) {
   await type(page, "#nzS-date", TODAY); await type(page, "#nzS-startTime", "09:00:00"); await type(page, "#nzS-stopTime", "09:01:30");
   await type(page, "#nzS-LAeq", "84.2"); await type(page, "#nzS-LCpeak", "120.4"); await type(page, "#nzS-LCeq", "90.1"); await type(page, "#nzS-recordId", "261110 001");
   await type(page, "#nzS-source", "Operating angle grinder");
+  await fillReq(page);
   const tk = await cur(page);
   const flags = await page.evaluate(() => [...document.querySelectorAll("#nzS-checks li")].map(l => l.dataset.flag));
   check(L("typed times work out the duration (1:30)"), tk.noise.duration === "1:30", tk.noise.duration);
   check(L("the same SLM record ID twice is flagged as a possible duplicate photo"), flags.includes("dup"), JSON.stringify(flags));
   await shot(page, vp, "09-reading-task");
   await type(page, "#nzS-recordId", "261110 002");
+  await fillReq(page);
   const done = await page.evaluate(id => { const t = db.trains.find(x => x.id === id); return { ds: displayStatus(t), gaps: answerItems(t).filter(i => !i.ok).length }; }, tk.id);
   check(L("a complete reading (no to-follow items) shows as sample complete"), done.gaps === 0, JSON.stringify(done));
 
@@ -323,7 +329,7 @@ for (const vp of ["pixel7", "chromebook"]) {
     for (let i = 0; i < N; i++) {
       const t = S.slmNew(ev, prev);
       t.noise.scope = i % 3 ? "area" : "task"; t.noise.date = todayAwst(); t.noise.startTime = String(7 + Math.floor(i / 60)).padStart(2, "0") + ":" + String(i % 60).padStart(2, "0") + ":00"; t.noise.stopTime = t.noise.startTime.slice(0, 6) + "30";
-      t.noise.values.LAeq = { v: (70 + (i % 20)).toFixed(1), src: "manual" }; t.noise.values.LCpeak = { v: "110.0", src: "manual" }; t.noise.source = "Bay " + (i % 12) + " pumps"; t.noise.recordId = "R" + i;
+      t.noise.values.LAeq = { v: (70 + (i % 20)).toFixed(1), src: "manual" }; t.noise.values.LCpeak = { v: "110.0", src: "manual" }; t.noise.source = "Bay " + (i % 12) + " pumps"; t.noise.recordId = "R" + i; t.noise.values.LCeq = { v: "90.0", src: "manual" }; t.noise.equipName = "Pump " + (i % 12); t.noise.equipTask = "Pumping"; t.noise.equipState = "Operating"; t.noise.measPosition = "1 m"; t.noise.photo = "envss-photo:test-bulk";
       t.status = "ended"; t.noise.savedAt = new Date().toISOString(); prev = t;
     }
     const tBulk = performance.now() - t0;

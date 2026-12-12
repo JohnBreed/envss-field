@@ -1,0 +1,23 @@
+{
+ "what": "On-device B&K 2250 meter-screen reader, 83 real hand-held Broadband-tab photos from one Dec 2026 job (photos and truth values kept off the repo; work/ is public). Vision unreachable, as on the phone on site. Counts are photos with the value read exactly right.",
+ "before_v48_23_13": {
+  "photos": 83,
+  "LAeq": 43,
+  "LCeq": 9,
+  "LCpeak": 7,
+  "recordId": 11,
+  "allThree": 4,
+  "nothing": 34,
+  "wrongValues": 6
+ },
+ "after_v48_23_14": {
+  "photos": 83,
+  "LAeq": 64,
+  "LCeq": 23,
+  "LCpeak": 29,
+  "recordId": 20,
+  "allThree": 19,
+  "nothing": 12,
+  "wrongValues": 14
+ }
+}

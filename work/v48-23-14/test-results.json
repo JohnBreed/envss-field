@@ -1,0 +1,819 @@
+{
+ "when": "2026-12-12T04:43:27.498Z",
+ "passed": 203,
+ "failed": 0,
+ "results": [
+  {
+   "ok": true,
+   "name": "APP_VERSION / title / header 48.23.14; sw cache envss-field-v48-23-14; noise.js 48.23.14"
+  },
+  {
+   "ok": true,
+   "name": "photo names: noiseTask/havibTask -> _task_, havibMeter -> _havib_, vibration files are V## (never N##)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reader: labels lost under LAeq -> LCeq / LCpeak taken by position; record ID read without 'Internal Disk'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reader: implausible LCeq (66 dB under LAeq) and LCpeak below LAeq are dropped, not saved"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reader: record day one or two digits off is put right from the reading date; far-off left alone"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: noise event shows its own Hand-arm vibration card with '+ Vibration measurement' beside '+ Add SLM measurement'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: V01 form: HAV meter (model default SVANTEK SV 103, serial, adapter, cal date / check), tool (name, make / model, power source, location, task, daily trigger time), A(8), pts, meter time, both photo buttons"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: V01 saved on the event as structured data (meter, adapter, tool, power, task, A(8) 5.46, 476 pts) with tool and SV103 photos stored"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: every vibration edit is audited on V01 and on the event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Save & next vibration: V01 done, V02 opens with the meter serial / adapter carried over (tool and result blank)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: saving V02 with no tool / A(8) warns and lists what is missing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: vibration rows are V02 / V01 (own badge), never noise samples: db.trains and the SLM list are unchanged"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: an older SLM reading opens with the new (empty) equipment fields and is not changed by opening it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: SLM reading: Equipment / tool name, Make / model, Task / activity and a separate Equipment / task photo button"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: equipment saved on t.noise; task photo stored as noiseTask (not the meter photo, no reading of it)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: reports / COC location carries the equipment after the source"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: new readings carry the lockdown flag; new fields: equipment serial, operational state + chips, measurement position + chips, Scan nameplate"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Save & next blocked: red list names every missing required field, focus on the first, no confirm to click through"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Done is blocked the same way"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: chips fill operational state / position; the red list shrinks live to what is still missing (meter photo)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: still blocked with only the meter photo missing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: multiple equipment / task photos: list t.noise.taskPhotos (2), gallery with a delete button each, taskPhoto = first"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Scan nameplate: make / model and serial filled (editable), equipment name kept, nameplate photo added to the task photos"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: nameplate parser: Atlas Copco Type / S/N, Milwaukee Cat. No. / SER. NO."
+  },
+  {
+   "ok": true,
+   "name": "chromebook: a task photo can be removed one at a time (audited)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Same equipment / task / area asks: Reuse last photos (2) or Add new photos"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Reuse: new reading has source / equipment / make / serial / task / scope copied, state + position + meter values + meter photo cleared, the 2 photo references reused, + Add photo still there"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: leaving an unfinished reading by ← asks: void with a reason, or stay (Cancel stays)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: event card: an unfinished new reading locks + Add SLM measurement / + Same (notice with Open reading)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: event card + Same with Add new photos: equipment copied, task photo list starts empty"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: older reading (no lockdown flag) keeps the old confirm for blank LCpeak / LCeq and is never hard-blocked"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: noise event shows the 4-step checklist (pre-cal done; HPD, measurements, post-cal to do) above the SLM card"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Hearing protection onsite card says Required (step 2) on noise events"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Mark event complete blocked with a checklist (HPD, unfinished measurements, post-cal) and jump buttons; event not completed; audited"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: None onsite asks for a reason; HPD audit done with it; an older None onsite with no reason is not done"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Step 1 gate: no pre-cal today = + Add SLM locked, notice with Go to the pre-cal check, and slmNew refuses"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Go to the pre-cal check opens the pre-calibration form"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Podio mapping: Vent Survey / Occ Noise apps take their own code (VENT / NSEOC-ACA, never HHMP); NSEOC*, HAVIB -> noise, VENT -> vent, RFT -> fit, AFM -> fibre, HHMP / HYG / DMIRS-SRS / ACA -> hygiene"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: HYG item NSEOC-ACA -> 0019999-NSEOC-ACA-001 Noise event (type stays hygiene); HAVIB -> 0019999-HAVIB-001 'Noise / vibration event'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: starting another noise event while an unused planned one is on the same date is blocked with 'Open existing planned event'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Open existing planned event opens it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Event Audit card on the project: HHMP title on a Vent survey, unused PLANNED duplicate, readings with data still PREPPED"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Edit event: title shown read-only; staff see 'Only the office / an admin can change'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: override with no reason is refused"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: switcher bar on the event screen: Air (2)* / Dose badges (1) / SLM (0) / HAVIB (0) / Vent (0) pills, current one highlighted, + Measure"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: switcher bar is sticky under the app header with no horizontal page overflow"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: bar stays at the top while scrolling"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: one tap on SLM opens the noise event (no Project events screen) with SLM highlighted and its card shown"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: one tap on Vent opens the vent survey"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Dose badges goes to the event that holds the dose badges (the hygiene event here)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: Project events screen has + Measure"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Measure picker: Air / Dose badge / SLM / Vibration / Vent, each naming the event it goes into"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + SLM reading honours Step 1: no pre-cal today = opens the noise event's pre-cal check with the notice, no reading made, no event made"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + SLM reading from the event bar (pre-cal done) opens a new SLM reading on the existing noise event, no duplicate event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: SLM reading shows + Log HAVIB for this tool beside the equipment fields"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: unfinished reading: + Log HAVIB warns it stays a draft (lists what is missing); Cancel stays on the reading with the red list"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Log HAVIB opens V01 on the same noise event with area, tool, make / model, serial and task filled; reading kept (draft) and audited"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: HAVIB form has ← Back to SLM reading; switcher pill counts live: HAVIB (V01)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: ← Back to SLM reading returns to the same reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + SLM reading with an unfinished reading opens that reading (required-field gate kept), no new reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Vibration (HAVIB) from Project events opens a new V02 on the existing noise event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Air sample opens Add sample on the hygiene event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no + Measure on the Add sample screen (event screens and Project events only)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no noise event: + Vibration asks before making one; Cancel makes nothing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no vent event: + Vent reading makes 0019777-VENT-001 (Vent survey, locked title, audited) and opens Add measurement in it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Vent reading again routes into 0019777-VENT-001 (never a duplicate)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: + Dose badge with no noise event goes into the hygiene event as a noise · personal dose badge"
+  },
+  {
+   "ok": true,
+   "name": "chromebook: no page errors or console errors"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: reader: labels lost under LAeq -> LCeq / LCpeak taken by position; record ID read without 'Internal Disk'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: reader: implausible LCeq (66 dB under LAeq) and LCpeak below LAeq are dropped, not saved"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: reader: record day one or two digits off is put right from the reading date; far-off left alone"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: noise event shows its own Hand-arm vibration card with '+ Vibration measurement' beside '+ Add SLM measurement'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: V01 form: HAV meter (model default SVANTEK SV 103, serial, adapter, cal date / check), tool (name, make / model, power source, location, task, daily trigger time), A(8), pts, meter time, both photo buttons"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: V01 saved on the event as structured data (meter, adapter, tool, power, task, A(8) 5.46, 476 pts) with tool and SV103 photos stored"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: every vibration edit is audited on V01 and on the event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Save & next vibration: V01 done, V02 opens with the meter serial / adapter carried over (tool and result blank)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: saving V02 with no tool / A(8) warns and lists what is missing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: vibration rows are V02 / V01 (own badge), never noise samples: db.trains and the SLM list are unchanged"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: an older SLM reading opens with the new (empty) equipment fields and is not changed by opening it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: SLM reading: Equipment / tool name, Make / model, Task / activity and a separate Equipment / task photo button"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: equipment saved on t.noise; task photo stored as noiseTask (not the meter photo, no reading of it)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: reports / COC location carries the equipment after the source"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: new readings carry the lockdown flag; new fields: equipment serial, operational state + chips, measurement position + chips, Scan nameplate"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Save & next blocked: red list names every missing required field, focus on the first, no confirm to click through"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Done is blocked the same way"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: chips fill operational state / position; the red list shrinks live to what is still missing (meter photo)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: still blocked with only the meter photo missing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: multiple equipment / task photos: list t.noise.taskPhotos (2), gallery with a delete button each, taskPhoto = first"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Scan nameplate: make / model and serial filled (editable), equipment name kept, nameplate photo added to the task photos"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: nameplate parser: Atlas Copco Type / S/N, Milwaukee Cat. No. / SER. NO."
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: a task photo can be removed one at a time (audited)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Same equipment / task / area asks: Reuse last photos (2) or Add new photos"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Reuse: new reading has source / equipment / make / serial / task / scope copied, state + position + meter values + meter photo cleared, the 2 photo references reused, + Add photo still there"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: leaving an unfinished reading by ← asks: void with a reason, or stay (Cancel stays)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: event card: an unfinished new reading locks + Add SLM measurement / + Same (notice with Open reading)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: event card + Same with Add new photos: equipment copied, task photo list starts empty"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: older reading (no lockdown flag) keeps the old confirm for blank LCpeak / LCeq and is never hard-blocked"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: noise event shows the 4-step checklist (pre-cal done; HPD, measurements, post-cal to do) above the SLM card"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Hearing protection onsite card says Required (step 2) on noise events"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Mark event complete blocked with a checklist (HPD, unfinished measurements, post-cal) and jump buttons; event not completed; audited"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: None onsite asks for a reason; HPD audit done with it; an older None onsite with no reason is not done"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Step 1 gate: no pre-cal today = + Add SLM locked, notice with Go to the pre-cal check, and slmNew refuses"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Go to the pre-cal check opens the pre-calibration form"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Podio mapping: Vent Survey / Occ Noise apps take their own code (VENT / NSEOC-ACA, never HHMP); NSEOC*, HAVIB -> noise, VENT -> vent, RFT -> fit, AFM -> fibre, HHMP / HYG / DMIRS-SRS / ACA -> hygiene"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: HYG item NSEOC-ACA -> 0019999-NSEOC-ACA-001 Noise event (type stays hygiene); HAVIB -> 0019999-HAVIB-001 'Noise / vibration event'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: starting another noise event while an unused planned one is on the same date is blocked with 'Open existing planned event'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Open existing planned event opens it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Event Audit card on the project: HHMP title on a Vent survey, unused PLANNED duplicate, readings with data still PREPPED"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Edit event: title shown read-only; staff see 'Only the office / an admin can change'"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: override with no reason is refused"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: switcher bar on the event screen: Air (2)* / Dose badges (1) / SLM (0) / HAVIB (0) / Vent (0) pills, current one highlighted, + Measure"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: switcher bar is sticky under the app header with no horizontal page overflow"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: bar stays at the top while scrolling"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: one tap on SLM opens the noise event (no Project events screen) with SLM highlighted and its card shown"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: one tap on Vent opens the vent survey"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Dose badges goes to the event that holds the dose badges (the hygiene event here)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: Project events screen has + Measure"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Measure picker: Air / Dose badge / SLM / Vibration / Vent, each naming the event it goes into"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + SLM reading honours Step 1: no pre-cal today = opens the noise event's pre-cal check with the notice, no reading made, no event made"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + SLM reading from the event bar (pre-cal done) opens a new SLM reading on the existing noise event, no duplicate event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: SLM reading shows + Log HAVIB for this tool beside the equipment fields"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: unfinished reading: + Log HAVIB warns it stays a draft (lists what is missing); Cancel stays on the reading with the red list"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Log HAVIB opens V01 on the same noise event with area, tool, make / model, serial and task filled; reading kept (draft) and audited"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: HAVIB form has ← Back to SLM reading; switcher pill counts live: HAVIB (V01)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: ← Back to SLM reading returns to the same reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + SLM reading with an unfinished reading opens that reading (required-field gate kept), no new reading"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Vibration (HAVIB) from Project events opens a new V02 on the existing noise event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Air sample opens Add sample on the hygiene event"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: no + Measure on the Add sample screen (event screens and Project events only)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: no noise event: + Vibration asks before making one; Cancel makes nothing"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: no vent event: + Vent reading makes 0019777-VENT-001 (Vent survey, locked title, audited) and opens Add measurement in it"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Vent reading again routes into 0019777-VENT-001 (never a duplicate)"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: + Dose badge with no noise event goes into the hygiene event as a noise · personal dose badge"
+  },
+  {
+   "ok": true,
+   "name": "chromebook1920: no page errors or console errors"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reader: labels lost under LAeq -> LCeq / LCpeak taken by position; record ID read without 'Internal Disk'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reader: implausible LCeq (66 dB under LAeq) and LCpeak below LAeq are dropped, not saved"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reader: record day one or two digits off is put right from the reading date; far-off left alone"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: noise event shows its own Hand-arm vibration card with '+ Vibration measurement' beside '+ Add SLM measurement'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: V01 form: HAV meter (model default SVANTEK SV 103, serial, adapter, cal date / check), tool (name, make / model, power source, location, task, daily trigger time), A(8), pts, meter time, both photo buttons"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: V01 saved on the event as structured data (meter, adapter, tool, power, task, A(8) 5.46, 476 pts) with tool and SV103 photos stored"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: every vibration edit is audited on V01 and on the event"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Save & next vibration: V01 done, V02 opens with the meter serial / adapter carried over (tool and result blank)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: saving V02 with no tool / A(8) warns and lists what is missing"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: vibration rows are V02 / V01 (own badge), never noise samples: db.trains and the SLM list are unchanged"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: an older SLM reading opens with the new (empty) equipment fields and is not changed by opening it"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: SLM reading: Equipment / tool name, Make / model, Task / activity and a separate Equipment / task photo button"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: equipment saved on t.noise; task photo stored as noiseTask (not the meter photo, no reading of it)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: reports / COC location carries the equipment after the source"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: new readings carry the lockdown flag; new fields: equipment serial, operational state + chips, measurement position + chips, Scan nameplate"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Save & next blocked: red list names every missing required field, focus on the first, no confirm to click through"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Done is blocked the same way"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: chips fill operational state / position; the red list shrinks live to what is still missing (meter photo)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: still blocked with only the meter photo missing"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: multiple equipment / task photos: list t.noise.taskPhotos (2), gallery with a delete button each, taskPhoto = first"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Scan nameplate: make / model and serial filled (editable), equipment name kept, nameplate photo added to the task photos"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: nameplate parser: Atlas Copco Type / S/N, Milwaukee Cat. No. / SER. NO."
+  },
+  {
+   "ok": true,
+   "name": "pixel7: a task photo can be removed one at a time (audited)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Same equipment / task / area asks: Reuse last photos (2) or Add new photos"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Reuse: new reading has source / equipment / make / serial / task / scope copied, state + position + meter values + meter photo cleared, the 2 photo references reused, + Add photo still there"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: leaving an unfinished reading by ← asks: void with a reason, or stay (Cancel stays)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: event card: an unfinished new reading locks + Add SLM measurement / + Same (notice with Open reading)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: event card + Same with Add new photos: equipment copied, task photo list starts empty"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: older reading (no lockdown flag) keeps the old confirm for blank LCpeak / LCeq and is never hard-blocked"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: noise event shows the 4-step checklist (pre-cal done; HPD, measurements, post-cal to do) above the SLM card"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Hearing protection onsite card says Required (step 2) on noise events"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Mark event complete blocked with a checklist (HPD, unfinished measurements, post-cal) and jump buttons; event not completed; audited"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: None onsite asks for a reason; HPD audit done with it; an older None onsite with no reason is not done"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Step 1 gate: no pre-cal today = + Add SLM locked, notice with Go to the pre-cal check, and slmNew refuses"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Go to the pre-cal check opens the pre-calibration form"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Podio mapping: Vent Survey / Occ Noise apps take their own code (VENT / NSEOC-ACA, never HHMP); NSEOC*, HAVIB -> noise, VENT -> vent, RFT -> fit, AFM -> fibre, HHMP / HYG / DMIRS-SRS / ACA -> hygiene"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: HYG item NSEOC-ACA -> 0019999-NSEOC-ACA-001 Noise event (type stays hygiene); HAVIB -> 0019999-HAVIB-001 'Noise / vibration event'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: starting another noise event while an unused planned one is on the same date is blocked with 'Open existing planned event'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Open existing planned event opens it"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Event Audit card on the project: HHMP title on a Vent survey, unused PLANNED duplicate, readings with data still PREPPED"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Edit event: title shown read-only; staff see 'Only the office / an admin can change'"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: override with no reason is refused"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Office / Admin override with a reason changes the title, logs it on the event audit, and a Podio refresh can no longer rename it"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: switcher bar on the event screen: Air (2)* / Dose badges (1) / SLM (0) / HAVIB (0) / Vent (0) pills, current one highlighted, + Measure"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: switcher bar is sticky under the app header with no horizontal page overflow"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: bar stays at the top while scrolling"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: one tap on SLM opens the noise event (no Project events screen) with SLM highlighted and its card shown"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: one tap on Vent opens the vent survey"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Dose badges goes to the event that holds the dose badges (the hygiene event here)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: Project events screen has + Measure"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Measure picker: Air / Dose badge / SLM / Vibration / Vent, each naming the event it goes into"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + SLM reading honours Step 1: no pre-cal today = opens the noise event's pre-cal check with the notice, no reading made, no event made"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + SLM reading from the event bar (pre-cal done) opens a new SLM reading on the existing noise event, no duplicate event"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: SLM reading shows + Log HAVIB for this tool beside the equipment fields"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: unfinished reading: + Log HAVIB warns it stays a draft (lists what is missing); Cancel stays on the reading with the red list"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Log HAVIB opens V01 on the same noise event with area, tool, make / model, serial and task filled; reading kept (draft) and audited"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: HAVIB form has ← Back to SLM reading; switcher pill counts live: HAVIB (V01)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: ← Back to SLM reading returns to the same reading"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + SLM reading with an unfinished reading opens that reading (required-field gate kept), no new reading"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Vibration (HAVIB) from Project events opens a new V02 on the existing noise event"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Air sample opens Add sample on the hygiene event"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no + Measure on the Add sample screen (event screens and Project events only)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no noise event: + Vibration asks before making one; Cancel makes nothing"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no vent event: + Vent reading makes 0019777-VENT-001 (Vent survey, locked title, audited) and opens Add measurement in it"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Vent reading again routes into 0019777-VENT-001 (never a duplicate)"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: + Dose badge with no noise event goes into the hygiene event as a noise · personal dose badge"
+  },
+  {
+   "ok": true,
+   "name": "pixel7: no page errors or console errors"
+  }
+ ]
+}
