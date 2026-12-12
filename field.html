@@ -15739,88 +15739,6 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
 })();
 </script>
 <script>
-/* v48.23.13 (John, 11 Dec 2026 11:18 AWST): a sample rejected as "Unused / not deployed" (rejectCode "unused"), or marked
-   Not used / void, gets its follow-up answers auto-filled instead of asked:
-     ENVSS equipment damaged? = No · Comments? = Yes, with the reject / void reason · Respirator worn? = No (N/A, not worn)
-     Rotameter = N/A (no pump run); noise: field calibrator = N/A.
-   Only blanks are filled; an answer already entered is never overwritten. Each fill is written to the sample audit
-   ("Auto-filled ..."). Samples rejected for any other reason (pump fault, damaged filter, flow, other) are not touched:
-   they still ask the follow-up questions as before. Runs when such a sample is saved (reject / void) and when it is
-   opened. No schema change: the answers live in the existing sample fields. */
-(function () {
-  const NA = "N/A";
-  const blank = v => v == null || String(v).trim() === "";
-  function unusedKind(t) {
-    if (!t) return "";
-    try { if (typeof isBlank === "function" && isBlank(t)) return t.status === "not_used" ? "void" : ""; } catch (e) {}
-    if (t.status === "not_used") return "void";
-    if ((t.status === "rejected" || t.status === "fault") && t.rejectAsked === "yes" && t.rejectCode === "unused") return "rejected";
-    return "";
-  }
-  function reasonText(t, kind) {
-    if (kind === "void") return String(t.notUsedReason || "Not used / void").trim();
-    const lab = ((typeof rejectList === "function" ? rejectList(t) : []) || []).find(r => r.code === t.rejectCode);
-    const base = (lab && lab.label) || "Unused / not deployed";
-    const extra = String(t.rejectReason || "").trim();
-    return extra && extra !== base ? base + " — " + extra : base;
-  }
-  function autoFillUnused(t, where) {
-    const kind = unusedKind(t);
-    if (!kind) return false;
-    const isB = typeof isBlank === "function" && isBlank(t);
-    const noise = typeof isNoise === "function" && isNoise(t);
-    const filled = [];
-    const log = (field, label, to) => filled.push(label + " → " + to);
-    if (!isB) {
-      if (blank(t.equipAsked)) { t.equipAsked = "no"; t.equipDamaged = false; log("equipAsked", "ENVSS equipment damaged?", "No"); }
-      if (blank(t.commentAsked) && blank(t.comments)) { t.commentAsked = "yes"; t.comments = reasonText(t, kind); log("comments", "Comments?", "Yes: " + t.comments); }
-      else if (blank(t.commentAsked) && !blank(t.comments)) { t.commentAsked = "yes"; log("commentAsked", "Comments?", "Yes (existing comment kept)"); }
-      if (!noise && typeof isAirbornePersonal === "function" && isAirbornePersonal(t) && blank(t.rpdAsked)) {
-        t.rpdAsked = "no"; t.rpd = t.rpd || {}; if (blank(t.rpd.worn)) t.rpd.worn = "no"; log("rpdAsked", "Respirator worn?", "No (N/A, not worn)");
-      }
-      if (noise && typeof isStatic === "function" && !isStatic(t) && blank(t.hpdAsked)) {
-        t.hpdAsked = "no"; t.hpd = t.hpd || {}; if (blank(t.hpd.worn)) t.hpd.worn = "no"; log("hpdAsked", "Hearing protection worn?", "No (N/A, not worn)");
-      }
-      if (t.v44Equip && !(typeof isPassive === "function" && isPassive(t)) && !(typeof isFibreTrain === "function" && isFibreTrain(t))) {
-        if (noise) { if (blank(t.fieldCalibrator)) { t.fieldCalibrator = NA; log("fieldCalibrator", "Field calibrator", "N/A (no measurement run)"); } }
-        else if (blank(t.rotameter)) { t.rotameter = NA; log("rotameter", "Rotameter", "N/A (no pump run)"); }
-      }
-    }
-    if (!filled.length) return false;
-    let dev = ""; try { dev = deviceLabel(); } catch (e) {}
-    t.audit = t.audit || [];
-    t.audit.push({ at: nowIso(), who: (function () { try { return whoText(); } catch (e) { return ""; } })(), action: "Auto-filled follow-up answers (not used / not deployed)",
-      detail: filled.join("; ") + " · " + (kind === "void" ? "Not used / void" : "Rejected: Unused / not deployed") + (where ? " · " + where : "") + (dev ? " · " + dev : ""), af: { v: "48.23.13", kind, filled } });
-    t.updatedAt = nowIso();
-    return true;
-  }
-  window.autoFillUnused = autoFillUnused;
-  const _save = save;
-  save = function () {
-    try {
-      const ids = new Set();
-      if (view.page === "train") ids.add(view.trainId);
-      const evId = view.page === "train" ? ((db.trains.find(x => x.id === view.trainId) || {}).eventId) : view.eventId;
-      (db.trains || []).forEach(t => { if ((ids.has(t.id) || (evId && t.eventId === evId)) && unusedKind(t)) autoFillUnused(t, "on save"); });
-    } catch (e) { console.warn("autofill", e); }
-    return _save.apply(this, arguments);
-  };
-  window.save = save;
-  const _saveQuiet = saveQuiet;
-  saveQuiet = function () {
-    try { const evId = view.eventId; (db.trains || []).forEach(t => { if (evId && t.eventId === evId && unusedKind(t)) autoFillUnused(t, "on save"); }); } catch (e) { console.warn("autofill", e); }
-    return _saveQuiet.apply(this, arguments);
-  };
-  window.saveQuiet = saveQuiet;
-  const _openTrain = openTrain;
-  openTrain = function (id) {
-    try { const t = db.trains.find(x => x.id === id); if (t && autoFillUnused(t, "on opening the sample")) { try { saveQuiet(); } catch (e) {} } } catch (e) { console.warn("autofill", e); }
-    return _openTrain.apply(this, arguments);
-  };
-  window.openTrain = openTrain;
-})();
-</script>
-<script>
 /* ===== v48.24.0: linked samples share what is entered on either (Minah 9 Dec 2026: 0019401 S45 / noise S18, Bo-Gen's last name never reached S18) =====
    A linked pair (same person tag, e.g. airborne pump + noise dosimeter) or the same full name on the same event and day: whenever the open
    sample is saved, every EMPTY field below on either sample is filled from the other, both ways, including started and stopped samples.
@@ -15903,6 +15821,88 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   render = function () { const r = _render.apply(this, arguments); if (view.page === "train") setTimeout(() => run(false), 0); return r; };
   window.render = render;
   window.v4824Linked = { KEYS, group, fill, share, run, otherPerson, started };
+})();
+</script>
+<script>
+/* v48.23.13 (John, 11 Dec 2026 11:18 AWST): a sample rejected as "Unused / not deployed" (rejectCode "unused"), or marked
+   Not used / void, gets its follow-up answers auto-filled instead of asked:
+     ENVSS equipment damaged? = No · Comments? = Yes, with the reject / void reason · Respirator worn? = No (N/A, not worn)
+     Rotameter = N/A (no pump run); noise: field calibrator = N/A.
+   Only blanks are filled; an answer already entered is never overwritten. Each fill is written to the sample audit
+   ("Auto-filled ..."). Samples rejected for any other reason (pump fault, damaged filter, flow, other) are not touched:
+   they still ask the follow-up questions as before. Runs when such a sample is saved (reject / void) and when it is
+   opened. No schema change: the answers live in the existing sample fields. */
+(function () {
+  const NA = "N/A";
+  const blank = v => v == null || String(v).trim() === "";
+  function unusedKind(t) {
+    if (!t) return "";
+    try { if (typeof isBlank === "function" && isBlank(t)) return t.status === "not_used" ? "void" : ""; } catch (e) {}
+    if (t.status === "not_used") return "void";
+    if ((t.status === "rejected" || t.status === "fault") && t.rejectAsked === "yes" && t.rejectCode === "unused") return "rejected";
+    return "";
+  }
+  function reasonText(t, kind) {
+    if (kind === "void") return String(t.notUsedReason || "Not used / void").trim();
+    const lab = ((typeof rejectList === "function" ? rejectList(t) : []) || []).find(r => r.code === t.rejectCode);
+    const base = (lab && lab.label) || "Unused / not deployed";
+    const extra = String(t.rejectReason || "").trim();
+    return extra && extra !== base ? base + " — " + extra : base;
+  }
+  function autoFillUnused(t, where) {
+    const kind = unusedKind(t);
+    if (!kind) return false;
+    const isB = typeof isBlank === "function" && isBlank(t);
+    const noise = typeof isNoise === "function" && isNoise(t);
+    const filled = [];
+    const log = (field, label, to) => filled.push(label + " → " + to);
+    if (!isB) {
+      if (blank(t.equipAsked)) { t.equipAsked = "no"; t.equipDamaged = false; log("equipAsked", "ENVSS equipment damaged?", "No"); }
+      if (blank(t.commentAsked) && blank(t.comments)) { t.commentAsked = "yes"; t.comments = reasonText(t, kind); log("comments", "Comments?", "Yes: " + t.comments); }
+      else if (blank(t.commentAsked) && !blank(t.comments)) { t.commentAsked = "yes"; log("commentAsked", "Comments?", "Yes (existing comment kept)"); }
+      if (!noise && typeof isAirbornePersonal === "function" && isAirbornePersonal(t) && blank(t.rpdAsked)) {
+        t.rpdAsked = "no"; t.rpd = t.rpd || {}; if (blank(t.rpd.worn)) t.rpd.worn = "no"; log("rpdAsked", "Respirator worn?", "No (N/A, not worn)");
+      }
+      if (noise && typeof isStatic === "function" && !isStatic(t) && blank(t.hpdAsked)) {
+        t.hpdAsked = "no"; t.hpd = t.hpd || {}; if (blank(t.hpd.worn)) t.hpd.worn = "no"; log("hpdAsked", "Hearing protection worn?", "No (N/A, not worn)");
+      }
+      if (t.v44Equip && !(typeof isPassive === "function" && isPassive(t)) && !(typeof isFibreTrain === "function" && isFibreTrain(t))) {
+        if (noise) { if (blank(t.fieldCalibrator)) { t.fieldCalibrator = NA; log("fieldCalibrator", "Field calibrator", "N/A (no measurement run)"); } }
+        else if (blank(t.rotameter)) { t.rotameter = NA; log("rotameter", "Rotameter", "N/A (no pump run)"); }
+      }
+    }
+    if (!filled.length) return false;
+    let dev = ""; try { dev = deviceLabel(); } catch (e) {}
+    t.audit = t.audit || [];
+    t.audit.push({ at: nowIso(), who: (function () { try { return whoText(); } catch (e) { return ""; } })(), action: "Auto-filled follow-up answers (not used / not deployed)",
+      detail: filled.join("; ") + " · " + (kind === "void" ? "Not used / void" : "Rejected: Unused / not deployed") + (where ? " · " + where : "") + (dev ? " · " + dev : ""), af: { v: "48.23.13", kind, filled } });
+    t.updatedAt = nowIso();
+    return true;
+  }
+  window.autoFillUnused = autoFillUnused;
+  const _save = save;
+  save = function () {
+    try {
+      const ids = new Set();
+      if (view.page === "train") ids.add(view.trainId);
+      const evId = view.page === "train" ? ((db.trains.find(x => x.id === view.trainId) || {}).eventId) : view.eventId;
+      (db.trains || []).forEach(t => { if ((ids.has(t.id) || (evId && t.eventId === evId)) && unusedKind(t)) autoFillUnused(t, "on save"); });
+    } catch (e) { console.warn("autofill", e); }
+    return _save.apply(this, arguments);
+  };
+  window.save = save;
+  const _saveQuiet = saveQuiet;
+  saveQuiet = function () {
+    try { const evId = view.eventId; (db.trains || []).forEach(t => { if (evId && t.eventId === evId && unusedKind(t)) autoFillUnused(t, "on save"); }); } catch (e) { console.warn("autofill", e); }
+    return _saveQuiet.apply(this, arguments);
+  };
+  window.saveQuiet = saveQuiet;
+  const _openTrain = openTrain;
+  openTrain = function (id) {
+    try { const t = db.trains.find(x => x.id === id); if (t && autoFillUnused(t, "on opening the sample")) { try { saveQuiet(); } catch (e) {} } } catch (e) { console.warn("autofill", e); }
+    return _openTrain.apply(this, arguments);
+  };
+  window.openTrain = openTrain;
 })();
 </script>
 <script src="coc-send.js?v=48.25.0"></script>
