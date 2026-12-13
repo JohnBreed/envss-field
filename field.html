@@ -843,6 +843,8 @@ function safeSetItem(key, value) {
     const quota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
     /* v48.20: the full device copy is also kept in IndexedDB (A14, much larger allowance) and restored on reload,
        so a full quick-store is not data loss while that copy is healthy (window._envssBackupOk is set by the v46 block). */
+    /* v48.26 (IndexedDB-first): while the IndexedDB copy is healthy a full quick store is not a problem for staff, so no red banner. */
+    if (quota && window._envssBackupOk === true) { console.info("[ENVSS] quick store full for " + key + "; IndexedDB copy is healthy"); return false; }
     storageWarning = quota
       ? (window._envssBackupOk !== false
           ? "Quick device storage is full. Your data is still saved in the device's backup store and syncs to Supabase while online. Tap Sync now before going out of signal."
@@ -954,6 +956,7 @@ function load() {
       /* v48.20: records whose audit trail was trimmed in this quick copy (the full trail is in Supabase and the IndexedDB copy) */
       (Array.isArray(d0._stripped) ? d0._stripped : []).forEach(k => auditStripped.add(String(k)));
       delete d0._stripped;
+      quickTakeOmitted(d0);
       return d0;
     }
     const legacy = localStorage.getItem(LEGACY_KEY);
@@ -1000,6 +1003,76 @@ const auditStripped = new Set();         /* "coll:id" of in-memory records that 
 window.envssAuditStripped = auditStripped;
 const slimHashMemo = new Map();
 let storageUse = { chars: 0, pct: 0, at: 0, other: 0, otherAt: 0 };
+/* ===== v48.26 IndexedDB-first device store (John 13 Dec 2026, "Quick device storage is full" on v48.25.0).
+   Cause: by 13 Dec Supabase held 876 samples (9.8 MB, 8.3 MB audit) + 74 events (4.7 MB) + 41 fit reports (1.3 MB, 0.9 MB client
+   signatures). Even with v48.20's last-10 audit trim the quick copy needed ~5.5 M characters: samples 3.8 M (2.3 M of it the last
+   10 audit lines), fit reports 1.3 M, events 0.3 M, so the 5 MB localStorage write failed on every save.
+   Fix: the full copy lives in IndexedDB ("envss-field-v46" / "state", already written after every save, much larger allowance).
+   localStorage keeps a bounded quick copy (QUICK_BUDGET). When the whole thing does not fit, the quick copy becomes "partial":
+     - ALWAYS kept: every event, project, deletion, hire, catalog and every sample / fit report that is pending or not yet confirmed
+       by Supabase (no sync hash). Unsynced edits are never left out;
+     - synced samples / fit reports are kept newest first until the budget is used; the rest are listed in _omitted
+       (they are in Supabase AND in the IndexedDB copy);
+     - partial mode is only used after an IndexedDB write has been read back this session (window._envssIdbVerified);
+     - on reload the omitted records are filled back from IndexedDB, but only when they match their last synced hash
+       (otherwise they come back from Supabase on the next pull; an old copy is never re-sent over newer data);
+     - nothing is written to IndexedDB until that restore has finished (window._envssHydrated), so a half-loaded copy never
+       overwrites the full one. ===== */
+const QUICK_BUDGET = 2500000;            /* characters for KEY + SYNC_KEY; leaves room for the small keys and other caches */
+const OMIT_COLLS = ["trains", "fitReports"];
+const carryOmitted = { trains: new Set(), fitReports: new Set() };   /* ids omitted from the quick copy and not in memory yet */
+const quickSizeMemo = new Map();
+let quickInfo = { mode: "full", omitted: 0, chars: 0, failed: false, at: "" };
+window._envssQuick = quickInfo;
+function quickTakeOmitted(d) {
+  const om = d && d._omitted;
+  OMIT_COLLS.forEach(c => { carryOmitted[c].clear(); (om && Array.isArray(om[c]) ? om[c] : []).forEach(id => carryOmitted[c].add(String(id))); });
+  window._envssQuickPartial = OMIT_COLLS.some(c => carryOmitted[c].size > 0);
+  if (d) { delete d._omitted; delete d._quick; }
+  return d;
+}
+window.envssQuickTakeOmitted = quickTakeOmitted;
+function quickRecSize(coll, id, hash, rec) {
+  const k = coll + ":" + id + "|" + hash;
+  let n = quickSizeMemo.get(k);
+  if (n == null) { n = JSON.stringify(rec).length + 1; quickSizeMemo.set(k, n); if (quickSizeMemo.size > 20000) quickSizeMemo.clear(); }
+  return n;
+}
+function isQuota(e) { return !!e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014); }
+/* build the quick copy within budget (null budget = everything). Returns { json, omitted, partial }. */
+function buildQuick(out, slimHash, budget, stLen) {
+  OMIT_COLLS.forEach(coll => { const have = new Set((out[coll] || []).map(r => String(recId(coll, r)))); carryOmitted[coll].forEach(id => { if (have.has(id)) carryOmitted[coll].delete(id); }); });
+  const omitted = {}; let partial = false;
+  OMIT_COLLS.forEach(c => { omitted[c] = Array.from(carryOmitted[c]); });
+  let o = out;
+  if (budget != null) {
+    const rest = Object.assign({}, out); OMIT_COLLS.forEach(c => { rest[c] = []; });
+    let base = JSON.stringify(rest).length + (stLen || 0);
+    const optional = [];
+    OMIT_COLLS.forEach(coll => (out[coll] || []).forEach(rec => {
+      const id = recId(coll, rec), h = id != null && syncState.hash[coll] ? syncState.hash[coll][id] : undefined;
+      if (id == null || h === undefined || syncState.pending[coll + ":" + id] || DEMO_IDS.has(id)) { base += JSON.stringify(rec).length + 1; return; }
+      const sh = (slimHash[coll] && slimHash[coll][id]) || h;
+      optional.push({ coll, id: String(id), size: quickRecSize(coll, id, sh, rec), at: String(rec.updatedAt || rec.endAt || rec.startAt || "") });
+    }));
+    const total = base + optional.reduce((n, x) => n + x.size, 0);
+    if (total > budget) {
+      partial = true;
+      optional.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+      let used = base; const drop = { trains: new Set(), fitReports: new Set() };
+      optional.forEach(x => { if (used + x.size <= budget) used += x.size; else drop[x.coll].add(x.id); });
+      o = Object.assign({}, out);
+      OMIT_COLLS.forEach(c => {
+        if (!drop[c].size) return;
+        o[c] = (out[c] || []).filter(r => !drop[c].has(String(recId(c, r))));
+        drop[c].forEach(id => { omitted[c].push(id); if (slimHash[c]) delete slimHash[c][id]; });
+      });
+    }
+  }
+  const any = OMIT_COLLS.some(c => omitted[c].length);
+  if (any) { o = o === out ? Object.assign({}, out) : o; o._omitted = omitted; o._quick = "partial"; }
+  return { json: JSON.stringify(o), omitted, partial: any };
+}
 function slimForDevice(coll, rec) {
   if (!rec || !Array.isArray(rec.audit)) return null;
   const id = recId(coll, rec), key = coll + ":" + id;
@@ -1058,18 +1131,41 @@ function persist() {
       return s.slim;
     });
   });
+  /* v48.26: keep the "trimmed" mark on a trimmed record that is now edited (pending), so after a reload the send still joins the
+     full Supabase audit trail back on instead of treating it as a clash with another device */
+  { const sset = new Set(stripped); auditStripped.forEach(k => { if (!sset.has(k)) { sset.add(k); stripped.push(k); } }); }
   out._stripped = stripped;
-  const json = JSON.stringify(out);
-  const ok = safeSetItem(KEY, json);
+  /* v48.26: bounded quick copy (see QUICK_BUDGET). Partial only once IndexedDB is proven to hold the full copy. */
+  const idbOk = window._envssIdbVerified === true && window._envssBackupOk !== false;
+  const stLen = quickInfo.stLen || 0;
+  const tries = idbOk ? [QUICK_BUDGET, Math.max(300000, LS_LIMIT_CHARS - otherStorageChars() - stLen - 400000), 0] : [null];
+  let json = "", ok = false, err = null, q = null;
+  for (let i = 0; i < tries.length; i++) {
+    q = buildQuick(out, slimHash, tries[i], stLen);
+    json = q.json;
+    try { localStorage.setItem(KEY, json); ok = true; err = null; break; } catch (e) { err = e; if (!isQuota(e)) break; }
+  }
   const base = {};
   Object.keys(syncState.base).forEach(id => { if (keepIds.has(id)) base[id] = syncState.base[id]; });
   const st = Object.assign({}, syncState, { base, hash: Object.assign({}, syncState.hash, { projects: {},
     events: Object.assign({}, syncState.hash.events, slimHash.events), trains: Object.assign({}, syncState.hash.trains, slimHash.trains) }) });
   const stJson = JSON.stringify(st);
-  const ok2 = safeSetItem(SYNC_KEY, stJson);
+  let ok2 = false;
+  try { localStorage.setItem(SYNC_KEY, stJson); ok2 = true; } catch (e) { err = err || e; }
+  Object.assign(quickInfo, { mode: !ok ? "failed" : q && q.partial ? "partial" : "full", omitted: q ? OMIT_COLLS.reduce((n, c) => n + q.omitted[c].length, 0) : 0,
+    chars: json.length + stJson.length, stLen: stJson.length, failed: !(ok && ok2), at: new Date().toISOString() });
+  if (!(ok && ok2)) {
+    console.warn("[ENVSS] quick store write failed", err);
+    if (window._envssBackupOk === false) {
+      storageWarning = isQuota(err)
+        ? "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."
+        : "Could not save on this device: " + (err && err.message || err);
+    }
+    /* backup state unknown or healthy: the IndexedDB copy is written straight after this (persist wrapper); its result decides any banner */
+  }
   const hadEarly = storageUse.pct >= 70;
   noteStorageUse(json.length + stJson.length + KEY.length + SYNC_KEY.length + otherStorageChars());
-  if (ok && ok2 && storageWarning) { storageWarning = ""; paintSyncBar(); }
+  if ((ok && ok2 || window._envssBackupOk === true) && storageWarning && /storage|save on this device/i.test(storageWarning)) { storageWarning = ""; paintSyncBar(); }
   else if (hadEarly !== (storageUse.pct >= 70)) paintSyncBar();
   return ok && ok2;
 }
@@ -10708,9 +10804,30 @@ window.HIRE_CATALOG = HIRE_CATALOG;
   function backupNow() {
     clearTimeout(backupTimer);
     if (window.envssReadOnly) return Promise.resolve();   /* v48.18: second tab: no IndexedDB writes */
+    if (!window._envssHydrated) return Promise.resolve();  /* v48.26: never write before the IndexedDB copy has been read back in */
     const snap = { savedAt: db._savedAt || nowIso(), db: JSON.parse(JSON.stringify(db)), sync: JSON.parse(JSON.stringify(syncState)), appVersion: APP_VERSION };
-    return idbPut("state", snap).then(() => { lastBackupAt = snap.savedAt; backupErr = ""; window._envssBackupOk = true; })
-      .catch(e => { backupErr = String(e && e.message || e); window._envssBackupOk = false;
+    const nT = (snap.db.trains || []).length;
+    return idbPut("state", snap).then(async () => {
+      lastBackupAt = snap.savedAt; backupErr = ""; window._envssBackupOk = true;
+      if (window._envssIdbVerified !== true) {
+        /* v48.26: read the copy back once per session before the quick copy may leave anything out */
+        const back = await idbGet("state");
+        if (back && back.savedAt === snap.savedAt && back.db && (back.db.trains || []).length === nT) {
+          window._envssIdbVerified = true;
+          if (quickInfo.failed) { try { persist(); } catch (e) {} }   /* quick copy did not fit: write the bounded one now */
+        }
+      }
+      if (storageWarning && /storage|save on this device/i.test(storageWarning)) { storageWarning = ""; try { paintSyncBar(); } catch (e) {} }
+    })
+      .catch(e => { backupErr = String(e && e.message || e); const was = window._envssIdbVerified; window._envssBackupOk = false; window._envssIdbVerified = false;
+        /* v48.26: IndexedDB itself failed. Red banner when the quick copy is not complete on its own. */
+        if (quickInfo.failed || quickInfo.mode === "partial") {
+          storageWarning = isQuota(e) || /quota/i.test(backupErr)
+            ? "Device storage is full (this phone or Chromebook has no space left). Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."
+            : "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline.";
+          try { paintSyncBar(); } catch (e2) {}
+        }
+        if (was === true) { try { persist(); } catch (e3) {} }    /* go back to a complete quick copy if it fits */
         /* v48.20: if the IndexedDB copy also fails, the quick-store wording must say changes are at risk */
         if (storageWarning) { storageWarning = "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."; try { paintSyncBar(); } catch (e2) {} } });
   }
@@ -10754,27 +10871,57 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     try { scanDirty(); if (navigator.onLine) { flushQueue(); pullActivity(); } } catch (e) {}
   });
   /* restore: if this device's main copy is missing or older than the second copy, use the second copy */
+  /* v48.26: put samples / fit reports left out of a partial quick copy back from the IndexedDB copy (only exact synced copies) */
+  function fillOmitted(b) {
+    let n = 0;
+    if (!b || !b.db) return 0;
+    OMIT_COLLS.forEach(coll => {
+      const c = carryOmitted[coll]; if (!c.size) return;
+      if (!Array.isArray(db[coll])) db[coll] = [];
+      const have = new Set(db[coll].map(r => String(recId(coll, r))));
+      const src = new Map((b.db[coll] || []).map(r => [String(recId(coll, r)), r]));
+      Array.from(c).forEach(id => {
+        if (have.has(id)) { c.delete(id); return; }
+        const rec = src.get(id); if (!rec) return;
+        const h = syncState.hash[coll] && syncState.hash[coll][id];
+        if (h === undefined || snapOf(coll, rec) !== h) return;      /* older copy: Supabase pull brings the current one */
+        if (coll === "trains" && !rec.audit) rec.audit = [];
+        db[coll].push(rec); c.delete(id); n++;
+      });
+    });
+    return n;
+  }
+  window.envssFillOmitted = async function () { try { const b = await idbGet("state"); return fillOmitted(b); } catch (e) { return 0; } };
   window.v46Restore = (async () => {
+    try { return await v46RestoreInner(); }
+    finally { window._envssHydrated = true; if (!window.envssReadOnly) { clearTimeout(backupTimer); backupTimer = setTimeout(backupNow, 50); } }
+  })();
+  async function v46RestoreInner() {
     try {
       const b = await idbGet("state");
       if (!b || !b.db) return "none";
       const mainAt = db._savedAt || "";
       const mainEmpty = !localStorage.getItem(KEY);
       /* v48.20: the quick copy trims synced audit trails, so prefer the full IndexedDB copy when it is as new as the quick one */
-      const mainSlim = auditStripped.size > 0;
+      const mainSlim = auditStripped.size > 0 || OMIT_COLLS.some(c => carryOmitted[c].size > 0);
       if (mainEmpty || (b.savedAt && (b.savedAt > mainAt || (mainSlim && b.savedAt >= mainAt)))) {
         const keep = { projects: db.projects };
         db = baseLoad(b.db);
         if ((!db.projects || !db.projects.length) && keep.projects) db.projects = keep.projects;
         if (b.sync) { const s = b.sync; s.pending = Object.assign({}, s.pending || {}, syncState.pending || {}); syncState = Object.assign(loadSyncState(), s); }
         auditStripped.clear();
+        OMIT_COLLS.forEach(c => { const have = new Set((db[c] || []).map(r => String(recId(c, r)))); Array.from(carryOmitted[c]).forEach(id => { if (have.has(id)) carryOmitted[c].delete(id); }); });
         persist(); scanDirty(); scheduleFlush(300); render();
         console.warn("[ENVSS] v46 restored local data from the IndexedDB copy (" + (mainEmpty ? "main copy missing" : mainSlim && b.savedAt === mainAt ? "full audit trails" : "main copy older") + ")");
         return "restored";
       }
+      if (OMIT_COLLS.some(c => carryOmitted[c].size > 0)) {
+        const n = fillOmitted(b);
+        if (n) { scanDirty(); render(); console.info("[ENVSS] v48.26 filled " + n + " synced records back from the IndexedDB copy"); return "filled"; }
+      }
       return "current";
     } catch (e) { backupErr = String(e && e.message || e); return "error"; }
-  })();
+  }
   /* ---------- A14b: never overwrite another device's newer change (John, 11 Nov 2026: keep the team's data first) ----------
      Before a queued sample or event is sent, the current Supabase row is read. If another device changed it since this
      device last synced it, the two copies are merged field by field against the last synced copy (the "base"):
@@ -14270,7 +14417,8 @@ function fixOpen(ts) {
   const _commit4818 = commit;
   commit = function () {
     if (!window.envssReadOnly) return _commit4818.apply(this, arguments);
-    try { const raw = localStorage.getItem(KEY); if (raw) db = baseLoad(JSON.parse(raw)); } catch (e) {}
+    try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); delete d._stripped; db = baseLoad(quickTakeOmitted(d)); } } catch (e) {}
+    try { if (window._envssQuickPartial && window.envssFillOmitted) window.envssFillOmitted().then(n => { if (n) try { render(); } catch (e) {} }); } catch (e) {}
     try { const el = document.getElementById("v487Tab"); if (el) { el.classList.remove("v487-flash"); void el.offsetWidth; el.classList.add("v487-flash"); el.scrollIntoView({ block: "nearest" }); } } catch (e) {}
     setTimeout(() => { try { render(); } catch (e) {} }, 0);
   };

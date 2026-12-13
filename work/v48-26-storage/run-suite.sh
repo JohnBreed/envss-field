@@ -1,0 +1,6 @@
+#!/bin/bash
+# v48.26 storage fix: new tests + existing regression suite (Chromebook Chrome headless). ROOT=<worktree> BASE_ROOT=<origin/main worktree>
+ROOT="${ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"; LOG="${LOG:-$ROOT/work/v48-26-storage/suite-logs}"; mkdir -p "$LOG"; cd "$ROOT"
+run() { t="$1"; f="$LOG/$(echo "$t" | tr / _).log"; ( ROOT="$ROOT" BASE_ROOT="$BASE_ROOT" NO_OCR=1 timeout 900 node "$t" >"$f" 2>&1 ); ex=$?; echo "$t exit=$ex pass=$(grep -c '^PASS' "$f") fail=$(grep -c '^FAIL' "$f")"; }
+export -f run; export ROOT LOG BASE_ROOT
+printf '%s\n' work/v48-26-storage/storage-idb.test.mjs work/v48-20/storage.test.mjs work/v48-19-1/storage.test.mjs work/v48-23-9/storage-warning.test.mjs work/v48-23-9/hide-create.test.mjs work/v48-23-8/unpool.test.mjs work/v48-23-7/dmirs.test.mjs work/v48-23-6/linked-stop-dailylog.test.mjs work/v48-20/linked.test.mjs work/v48-19c/test.mjs work/v48-21/fixes.test.mjs work/v48-23/slm.test.mjs work/v48-19/noise.test.mjs work/v48-19/jobtypes.test.mjs work/v48-19/multi.test.mjs work/v48-6/test.mjs work/v48-23-4/equip-refresh.test.mjs work/projlist/test.mjs work/v48-23-10/lab-status.test.mjs work/v48-23-10/runner.test.mjs work/v48-25-0/release.test.mjs work/v48-20/features.test.mjs work/v48-20/calcheck.test.mjs | xargs -P 3 -I{} bash -c 'run {}' | tee "$LOG/summary.txt"
