@@ -1,0 +1,65 @@
+=== pixel7
+PASS  pixel7: 0019358-001 keeps its internal id e-podio-3394530475
+PASS  pixel7: 0019358-001 stored Job Types become ACA (no longer RFT, NSEOC-ACA, VENT)
+PASS  pixel7: 0019358-001 unstarted planned event is renamed 0019358-ACA-001
+PASS  pixel7: 0019358-001 samples were none and stay none
+PASS  pixel7: refresh is audited on 0019358-001
+PASS  pixel7: second unstarted ACA event on the job is 0019358-ACA-002 (numbered per type)
+PASS  pixel7: empty date is filled from Podio (safe header)
+PASS  pixel7: tech-entered date is not overwritten when Podio moves it
+PASS  pixel7: moved date still raises the review flag (staff choose Use Podio date / Keep as is)
+PASS  pixel7: started event with a sample keeps its code 0019358-005
+PASS  pixel7: started event still picks up current Job Types (ACA) on the stored event and the list
+PASS  pixel7: the running sample is untouched
+PASS  pixel7: unstarted hand-made FIT-001 is renamed 0019358-RFT-001 (not FIT)
+PASS  pixel7: new Onsite RFT event is created as 0019358-RFT-002, type fit, id e-podio-3394530600
+PASS  pixel7: AFM event keeps its existing ENVSS-HYG-AFM-… code
+PASS  pixel7: events list shows 0019358-ACA-001 · ACA, not the old RFT, NSEOC-ACA, VENT
+PASS  pixel7: events list shows 0019358-RFT-001 and 0019358-RFT-002, not FIT
+PASS  pixel7: events list still shows the started event as 0019358-005 · ACA
+PASS  pixel7: new HYG ACA event is coded 0019360-ACA-001
+PASS  pixel7: HYG item with several types (RFT, NSEOC-ACA, VENT): first event is NSEOC-ACA-001 on e-podio-4002 (RFT stays with its own app); the VENT event is separate (see multi.test.mjs)
+PASS  pixel7: Occ Noise app event is coded 0019360-NSEOC-001
+PASS  pixel7: Vent Survey app event is numbered per token after the HYG item's own VENT event: 0019360-VENT-002
+PASS  pixel7: Job Type parse: array of {title}, plain string, {text}, and {value:{title}} all yield the code
+PASS  pixel7: mapItem keeps the Podio item title
+PASS  pixel7: code uses the Podio Job Type exactly (ACA-NSED, WBVIB, …); app kind is only a fallback when no Job Type is set
+PASS  pixel7: canRenameCode is false for the started event and true for the unstarted one
+PASS  pixel7: no rows deleted (events, samples, no new tombstones from the refresh)
+PASS  pixel7: no writes to the Podio mirror views
+PASS  pixel7: offline: the stored event still shows ACA / 0019358-ACA-001 from the last mirror (no live fetch needed)
+PASS  pixel7: no page errors
+=== chromebook
+PASS  chromebook: 0019358-001 keeps its internal id e-podio-3394530475
+PASS  chromebook: 0019358-001 stored Job Types become ACA (no longer RFT, NSEOC-ACA, VENT)
+PASS  chromebook: 0019358-001 unstarted planned event is renamed 0019358-ACA-001
+PASS  chromebook: 0019358-001 samples were none and stay none
+PASS  chromebook: refresh is audited on 0019358-001
+PASS  chromebook: second unstarted ACA event on the job is 0019358-ACA-002 (numbered per type)
+PASS  chromebook: empty date is filled from Podio (safe header)
+PASS  chromebook: tech-entered date is not overwritten when Podio moves it
+PASS  chromebook: moved date still raises the review flag (staff choose Use Podio date / Keep as is)
+PASS  chromebook: started event with a sample keeps its code 0019358-005
+PASS  chromebook: started event still picks up current Job Types (ACA) on the stored event and the list
+PASS  chromebook: the running sample is untouched
+PASS  chromebook: unstarted hand-made FIT-001 is renamed 0019358-RFT-001 (not FIT)
+PASS  chromebook: new Onsite RFT event is created as 0019358-RFT-002, type fit, id e-podio-3394530600
+PASS  chromebook: AFM event keeps its existing ENVSS-HYG-AFM-… code
+PASS  chromebook: events list shows 0019358-ACA-001 · ACA, not the old RFT, NSEOC-ACA, VENT
+PASS  chromebook: events list shows 0019358-RFT-001 and 0019358-RFT-002, not FIT
+PASS  chromebook: events list still shows the started event as 0019358-005 · ACA
+PASS  chromebook: new HYG ACA event is coded 0019360-ACA-001
+PASS  chromebook: HYG item with several types (RFT, NSEOC-ACA, VENT): first event is NSEOC-ACA-001 on e-podio-4002 (RFT stays with its own app); the VENT event is separate (see multi.test.mjs)
+PASS  chromebook: Occ Noise app event is coded 0019360-NSEOC-001
+PASS  chromebook: Vent Survey app event is numbered per token after the HYG item's own VENT event: 0019360-VENT-002
+PASS  chromebook: Job Type parse: array of {title}, plain string, {text}, and {value:{title}} all yield the code
+PASS  chromebook: mapItem keeps the Podio item title
+PASS  chromebook: code uses the Podio Job Type exactly (ACA-NSED, WBVIB, …); app kind is only a fallback when no Job Type is set
+PASS  chromebook: canRenameCode is false for the started event and true for the unstarted one
+PASS  chromebook: no rows deleted (events, samples, no new tombstones from the refresh)
+PASS  chromebook: no writes to the Podio mirror views
+PASS  chromebook: offline: the stored event still shows ACA / 0019358-ACA-001 from the last mirror (no live fetch needed)
+PASS  chromebook: no page errors
+PASS  no requests to podio.com or other external hosts
+
+61/61 passed

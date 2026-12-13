@@ -1,0 +1,126 @@
+PASS  APP_VERSION / title / header are 48.23.9
+PASS  sw-field.js is v48.23.9 with cache envss-field-v48-23-9
+PASS  noise.js reports 48.23.6; no ?v=48.22 left in field.html
+PASS  spectrum photos are named _spectrum_, meter photos stay _meter_
+PASS  pixel7: running v48.23.9 (app + noise.js)
+PASS  pixel7: spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority
+PASS  pixel7: new NSEOC event starts with 'Measurement by SLM' / 'Dose badge' (no Equipment used card yet)
+PASS  pixel7: Dose badge: existing Equipment used card + 'Measuring by dose badge' line
+PASS  pixel7: SLM: setup card with the meter form; Equipment used card gone; no Add measurement yet
+PASS  pixel7: SLM setup does not ask the SLM type (always Type 1)
+PASS  pixel7: SLM saved on the event (Type 1, model, serial, lab cal date, stamped) and the pre-cal check opens
+PASS  pixel7: pre-cal shows PASS and the deviation while typing
+PASS  pixel7: pre-cal saved per meter per day (calibrator, levels, PASS, who / login / device / GPS) and mirrored to the day's start for older reports
+PASS  pixel7: then 'Add SLM measurement' and 'Add another SLM' are offered
+PASS  pixel7: editing the pre-cal keeps the original stamp and records the editor separately
+PASS  pixel7: a second SLM with its own pre-cal (calibrator serial carried over)
+PASS  pixel7: reading screen opens with only Area reading / Task reading
+PASS  pixel7: no shift / shift date / static location / START-STOP / 'Enter time without START' / pump help / fault / equipment damage / comments
+PASS  pixel7: Area: SLM used, date, start, stop, duration, LAeq, LCpeak, LCeq, LAmax, overload, record ID, source, photo, Save & next
+PASS  pixel7: SLM used defaults to the last one set up / used on this device
+PASS  pixel7: no spectrum prompt before any values: only the small 'Add spectrum (optional)' link
+      broadband photo: 10/10 fields read correctly · 10 values read from the photo. Check them against the screen.
+PASS  pixel7: real B&K 2250 Broadband photo: LAeq 60.3, LCpeak 86.5, LCeq 65.1, 10-11-2026 13:10:31 → 13:10:36, 0:05, overload 0.0, record 261110 001
+PASS  pixel7: photo times give startAt / endAt (AWST) and the shift date follows the measured date
+PASS  pixel7: LAF(SPL) 61.8 is not taken as a result
+PASS  pixel7: photo stored as noiseScreen (Drive name _meter_) with an audit of what was read
+PASS  pixel7: LAeq ≥ 85 requires the affected-area extent + distance, no spectrum prompt yet
+PASS  pixel7: LCpeak ≥ 140 requires the Spectrum Table photo; both show as required items
+PASS  pixel7: what is still needed is shown above Save & next, and the button shows as blocked
+PASS  pixel7: with the extent and spectrum photo missing, Save & next and Done are blocked and list what is needed
+PASS  pixel7: once extent + distance are in, only the spectrum photo is still listed
+PASS  pixel7: spectrum required: band boxes are locked until the photo is taken; typed bands without a photo do not count
+      spectrum photo: 11/11 bands read correctly · 11 values read from the photo. Check them against the screen.
+      spectrum bands flagged to check: {"16000":["25.5","28.5"],"31.5":["59.0","50.0"]} · wrong: []
+PASS  pixel7: real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)
+PASS  pixel7: the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'
+PASS  pixel7: bands the photo reads disagree on are marked on screen
+PASS  pixel7: flagged bands keep the reading blocked until checked
+PASS  pixel7: 'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied
+PASS  pixel7: spectrum read does not touch start / stop / record ID / LAeq
+PASS  pixel7: Save & next opens the next reading: same SLM, same Area, number one higher, empty values
+PASS  pixel7: once the extent, distance and spectrum photo are in, the reading saves (ended, savedAt, complete)
+PASS  pixel7: 'Open the camera after Save & next' is on by default on the phone, off on the Chromebook
+PASS  pixel7: Task reading labels the text 'Task / noise source'
+PASS  pixel7: typed times work out the duration (1:30)
+PASS  pixel7: the same SLM record ID twice is flagged as a possible duplicate photo
+PASS  pixel7: a complete reading (no to-follow items) shows as sample complete
+PASS  pixel7: blocked reading can be voided with a reason instead: kept (not deleted), audited, and Save & next carries on
+PASS  pixel7: the voided reading stays in the list, marked voided
+PASS  pixel7: the list header counts it as voided, not as needing values
+PASS  pixel7: Done on an untouched reading marks it not used (record kept, no delete)
+PASS  pixel7: the next Add SLM measurement uses that empty reading again (no gap in the numbers)
+PASS  pixel7: Save & next with 150+ readings on the event is quick (< 400 ms on this machine) and typing does not re-render the screen
+      perf {"tBulk":1290,"tRender":12,"tNext":41,"renders":0,"total":154}
+PASS  pixel7: event list is compact (one line per reading, newest first, 60 then 'Show all'), readings are not repeated as big sample cards
+PASS  pixel7: the list flags readings still needing a spectrum photo or extent
+PASS  pixel7: Show all lists every reading
+PASS  pixel7: all readings uploaded (mock envss_trains), queue empty
+PASS  pixel7: end-of-day check saved with drift shown
+PASS  pixel7: an older (v48.19) SLM sample still opens on its old screen with its values
+PASS  pixel7: a dose badge sample keeps START / STOP
+PASS  pixel7: an older event in use shows the choice plus its Equipment used card and sample cards
+PASS  pixel7: Void reading keeps it with a reason; a non-admin cannot delete it (no row removed)
+PASS  pixel7: no page errors
+PASS  chromebook: running v48.23.9 (app + noise.js)
+PASS  chromebook: spectrum merge: two agreeing crop reads decide the band and it stays flagged; split crops fall back to the majority
+PASS  chromebook: new NSEOC event starts with 'Measurement by SLM' / 'Dose badge' (no Equipment used card yet)
+PASS  chromebook: Dose badge: existing Equipment used card + 'Measuring by dose badge' line
+PASS  chromebook: SLM: setup card with the meter form; Equipment used card gone; no Add measurement yet
+PASS  chromebook: SLM setup does not ask the SLM type (always Type 1)
+PASS  chromebook: SLM saved on the event (Type 1, model, serial, lab cal date, stamped) and the pre-cal check opens
+PASS  chromebook: pre-cal shows PASS and the deviation while typing
+PASS  chromebook: pre-cal saved per meter per day (calibrator, levels, PASS, who / login / device / GPS) and mirrored to the day's start for older reports
+PASS  chromebook: then 'Add SLM measurement' and 'Add another SLM' are offered
+PASS  chromebook: editing the pre-cal keeps the original stamp and records the editor separately
+PASS  chromebook: a second SLM with its own pre-cal (calibrator serial carried over)
+PASS  chromebook: reading screen opens with only Area reading / Task reading
+PASS  chromebook: no shift / shift date / static location / START-STOP / 'Enter time without START' / pump help / fault / equipment damage / comments
+PASS  chromebook: Area: SLM used, date, start, stop, duration, LAeq, LCpeak, LCeq, LAmax, overload, record ID, source, photo, Save & next
+PASS  chromebook: SLM used defaults to the last one set up / used on this device
+PASS  chromebook: no spectrum prompt before any values: only the small 'Add spectrum (optional)' link
+      broadband photo: 10/10 fields read correctly · 10 values read from the photo. Check them against the screen.
+PASS  chromebook: real B&K 2250 Broadband photo: LAeq 60.3, LCpeak 86.5, LCeq 65.1, 10-11-2026 13:10:31 → 13:10:36, 0:05, overload 0.0, record 261110 001
+PASS  chromebook: photo times give startAt / endAt (AWST) and the shift date follows the measured date
+PASS  chromebook: LAF(SPL) 61.8 is not taken as a result
+PASS  chromebook: photo stored as noiseScreen (Drive name _meter_) with an audit of what was read
+PASS  chromebook: LAeq ≥ 85 requires the affected-area extent + distance, no spectrum prompt yet
+PASS  chromebook: LCpeak ≥ 140 requires the Spectrum Table photo; both show as required items
+PASS  chromebook: what is still needed is shown above Save & next, and the button shows as blocked
+PASS  chromebook: with the extent and spectrum photo missing, Save & next and Done are blocked and list what is needed
+PASS  chromebook: once extent + distance are in, only the spectrum photo is still listed
+PASS  chromebook: spectrum required: band boxes are locked until the photo is taken; typed bands without a photo do not count
+      spectrum photo: 11/11 bands read correctly · 11 values read from the photo. Check them against the screen.
+      spectrum bands flagged to check: {"16000":["25.5","28.5"],"31.5":["59.0","50.0"]} · wrong: []
+PASS  chromebook: real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)
+PASS  chromebook: the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'
+PASS  chromebook: bands the photo reads disagree on are marked on screen
+PASS  chromebook: flagged bands keep the reading blocked until checked
+PASS  chromebook: 'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied
+PASS  chromebook: spectrum read does not touch start / stop / record ID / LAeq
+PASS  chromebook: Save & next opens the next reading: same SLM, same Area, number one higher, empty values
+PASS  chromebook: once the extent, distance and spectrum photo are in, the reading saves (ended, savedAt, complete)
+PASS  chromebook: 'Open the camera after Save & next' is on by default on the phone, off on the Chromebook
+PASS  chromebook: Task reading labels the text 'Task / noise source'
+PASS  chromebook: typed times work out the duration (1:30)
+PASS  chromebook: the same SLM record ID twice is flagged as a possible duplicate photo
+PASS  chromebook: a complete reading (no to-follow items) shows as sample complete
+PASS  chromebook: blocked reading can be voided with a reason instead: kept (not deleted), audited, and Save & next carries on
+PASS  chromebook: the voided reading stays in the list, marked voided
+PASS  chromebook: the list header counts it as voided, not as needing values
+PASS  chromebook: Done on an untouched reading marks it not used (record kept, no delete)
+PASS  chromebook: the next Add SLM measurement uses that empty reading again (no gap in the numbers)
+PASS  chromebook: Save & next with 150+ readings on the event is quick (< 400 ms on this machine) and typing does not re-render the screen
+      perf {"tBulk":1312,"tRender":11,"tNext":44,"renders":0,"total":154}
+PASS  chromebook: event list is compact (one line per reading, newest first, 60 then 'Show all'), readings are not repeated as big sample cards
+PASS  chromebook: the list flags readings still needing a spectrum photo or extent
+PASS  chromebook: Show all lists every reading
+PASS  chromebook: all readings uploaded (mock envss_trains), queue empty
+PASS  chromebook: end-of-day check saved with drift shown
+PASS  chromebook: an older (v48.19) SLM sample still opens on its old screen with its values
+PASS  chromebook: a dose badge sample keeps START / STOP
+PASS  chromebook: an older event in use shows the choice plus its Equipment used card and sample cards
+PASS  chromebook: Void reading keeps it with a reason; a non-admin cannot delete it (no row removed)
+PASS  chromebook: no page errors
+
+116/116 passed

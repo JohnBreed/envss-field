@@ -1,0 +1,109 @@
+=== pixel7
+PASS  pixel7: 0019358 worked example: ACA + ACA-NSED + VENT + RFT on one Podio item -> exactly 2 field events
+PASS  pixel7: ACA and ACA-NSED are one type: one airborne event {job}-ACA-NSED-001 on the primary id e-podio-5001 (group ACA)
+PASS  pixel7: VENT gets its own event 0019358-VENT-001 with the deterministic id e-podio-5001-VENT
+PASS  pixel7: RFT (own app) makes no hygiene event from the HYG item
+PASS  pixel7: both events carry the item's header (date, reference, Podio item) and all Job Types are stored for scope
+PASS  pixel7: each event is audited as created from Podio
+PASS  pixel7: ACA, NSEOC, WBVIB -> three events with the codes exactly as Podio has them (WBVIB needs no app update)
+PASS  pixel7: ids: first group keeps e-podio-5002, the others add the group
+PASS  pixel7: a single-type item still makes ONE event on the plain id (numbered per code on the job: ACA-002)
+PASS  pixel7: RFT,HPFT-only and AFM-only HYG items (by Job Type) make no hygiene event
+PASS  pixel7: existing unstarted e-podio-5005 (ACA) stays 0019361-ACA-001 and gets podioGroup ACA; VENT is added as e-podio-5005-VENT / VENT-001
+PASS  pixel7: existing STARTED e-podio-5006 keeps its code 0019361-007 (never split or recoded); its sample is untouched
+PASS  pixel7: the extra VENT event for the started item is a new event 0019361-VENT-002 (numbered per code on the job)
+PASS  pixel7: no sample, photo or audit of the started event was rewritten (only podioGroup added)
+PASS  pixel7: 0019362: three events still exist after Podio dropped VENT and NSEOC (rows are never deleted)
+PASS  pixel7: their codes are unchanged (VENT-001 unstarted, NSEOC-001 started)
+PASS  pixel7: unstarted VENT and started NSEOC are flagged 'job type no longer on the Podio item'; ACA (still there) is not
+PASS  pixel7: dashboard lists the flagged events for review
+PASS  pixel7: the event screen says what changed and offers Keep as is (no date button for a type flag)
+PASS  pixel7: Keep as is clears the flag and the event stays
+PASS  pixel7: 0019364: unstarted e-podio-5012 (was ACA) follows the Job Type NSEOC: one event, group NSEOC, 0019364-NSEOC-001
+PASS  pixel7: a deleted VENT event (group tombstone) is not re-created; the ACA event stays
+PASS  pixel7: an old tombstone with no group still suppresses the whole item
+PASS  pixel7: a deleted primary (group ACA) is not re-created, but the VENT event is made on e-podio-5011-VENT as VENT-002 (the deleted VENT-001 stays reserved)
+PASS  pixel7: an Occ Noise app item with two Job Types is NOT split: one event 0019365-NSEOC-001
+PASS  pixel7: re-running auto-create and Refresh from Podio twice creates no duplicates
+PASS  pixel7: a type added in Podio later adds one event (e-podio-5003-DST / 0019359-DST-001); the existing one is untouched
+PASS  pixel7: events list shows 0019358-ACA-NSED-001 (ACA, ACA-NSED) and 0019358-VENT-001 (VENT), each with its own type
+PASS  pixel7: the Podio card for the item names both field events
+PASS  pixel7: event screen says which type this event covers and still shows the Podio scope
+PASS  pixel7: both events of the item are upserted under their own ids
+PASS  pixel7: fresh device: still exactly two events for 0019358's item, same ids, nothing duplicated
+PASS  pixel7: deleting the VENT event writes a tombstone carrying the group (no row delete)
+PASS  pixel7: after the delete the ACA-NSED event stays and VENT is not re-created
+PASS  pixel7: no DELETE requests to Supabase; writes only to event / deletion / sample tables
+PASS  pixel7: no page errors
+PASS  pixel7: manual events OFF: no 'Add event not in Podio' in the ☰ menu, no New project event button, hint no longer points to it
+PASS  pixel7: v48.20: Import field CSV hidden (no input, no label) and no empty ☰ menu on the project screen
+PASS  pixel7: bottom-bar Add is hidden on the project page
+PASS  pixel7: openNewEvent() goes nowhere: stays on the project page, no create form
+PASS  pixel7: a saved 'newEvent' view (reload) falls back to the project page
+PASS  pixel7: createEvent() makes nothing for hygiene, fit or AFM while the flag is off
+PASS  pixel7: existing hand-made event 0019366-001 opens
+PASS  pixel7: editing it syncs (Supabase mock has the new note)
+PASS  pixel7: existing hand-made event exports (CSV, workbook CSVs, JSON)
+PASS  pixel7: existing hand-made fit event still opens
+PASS  pixel7: hand-made codes stay 0019xxx-00x and RFT-001 in the events list
+PASS  pixel7: no page errors with the flag off
+PASS  pixel7: flag ON: ☰ shows Add event not in Podio and the hint mentions it
+PASS  pixel7: flag ON: the create form opens
+PASS  pixel7: flag ON: a hand-made event is created with the old 0019xxx-00x code and marked not linked to Podio
+PASS  pixel7: flag ON: no page errors
+=== chromebook
+PASS  chromebook: 0019358 worked example: ACA + ACA-NSED + VENT + RFT on one Podio item -> exactly 2 field events
+PASS  chromebook: ACA and ACA-NSED are one type: one airborne event {job}-ACA-NSED-001 on the primary id e-podio-5001 (group ACA)
+PASS  chromebook: VENT gets its own event 0019358-VENT-001 with the deterministic id e-podio-5001-VENT
+PASS  chromebook: RFT (own app) makes no hygiene event from the HYG item
+PASS  chromebook: both events carry the item's header (date, reference, Podio item) and all Job Types are stored for scope
+PASS  chromebook: each event is audited as created from Podio
+PASS  chromebook: ACA, NSEOC, WBVIB -> three events with the codes exactly as Podio has them (WBVIB needs no app update)
+PASS  chromebook: ids: first group keeps e-podio-5002, the others add the group
+PASS  chromebook: a single-type item still makes ONE event on the plain id (numbered per code on the job: ACA-002)
+PASS  chromebook: RFT,HPFT-only and AFM-only HYG items (by Job Type) make no hygiene event
+PASS  chromebook: existing unstarted e-podio-5005 (ACA) stays 0019361-ACA-001 and gets podioGroup ACA; VENT is added as e-podio-5005-VENT / VENT-001
+PASS  chromebook: existing STARTED e-podio-5006 keeps its code 0019361-007 (never split or recoded); its sample is untouched
+PASS  chromebook: the extra VENT event for the started item is a new event 0019361-VENT-002 (numbered per code on the job)
+PASS  chromebook: no sample, photo or audit of the started event was rewritten (only podioGroup added)
+PASS  chromebook: 0019362: three events still exist after Podio dropped VENT and NSEOC (rows are never deleted)
+PASS  chromebook: their codes are unchanged (VENT-001 unstarted, NSEOC-001 started)
+PASS  chromebook: unstarted VENT and started NSEOC are flagged 'job type no longer on the Podio item'; ACA (still there) is not
+PASS  chromebook: dashboard lists the flagged events for review
+PASS  chromebook: the event screen says what changed and offers Keep as is (no date button for a type flag)
+PASS  chromebook: Keep as is clears the flag and the event stays
+PASS  chromebook: 0019364: unstarted e-podio-5012 (was ACA) follows the Job Type NSEOC: one event, group NSEOC, 0019364-NSEOC-001
+PASS  chromebook: a deleted VENT event (group tombstone) is not re-created; the ACA event stays
+PASS  chromebook: an old tombstone with no group still suppresses the whole item
+PASS  chromebook: a deleted primary (group ACA) is not re-created, but the VENT event is made on e-podio-5011-VENT as VENT-002 (the deleted VENT-001 stays reserved)
+PASS  chromebook: an Occ Noise app item with two Job Types is NOT split: one event 0019365-NSEOC-001
+PASS  chromebook: re-running auto-create and Refresh from Podio twice creates no duplicates
+PASS  chromebook: a type added in Podio later adds one event (e-podio-5003-DST / 0019359-DST-001); the existing one is untouched
+PASS  chromebook: events list shows 0019358-ACA-NSED-001 (ACA, ACA-NSED) and 0019358-VENT-001 (VENT), each with its own type
+PASS  chromebook: the Podio card for the item names both field events
+PASS  chromebook: event screen says which type this event covers and still shows the Podio scope
+PASS  chromebook: both events of the item are upserted under their own ids
+PASS  chromebook: fresh device: still exactly two events for 0019358's item, same ids, nothing duplicated
+PASS  chromebook: deleting the VENT event writes a tombstone carrying the group (no row delete)
+PASS  chromebook: after the delete the ACA-NSED event stays and VENT is not re-created
+PASS  chromebook: no DELETE requests to Supabase; writes only to event / deletion / sample tables
+PASS  chromebook: no page errors
+PASS  chromebook: manual events OFF: no 'Add event not in Podio' in the ☰ menu, no New project event button, hint no longer points to it
+PASS  chromebook: v48.20: Import field CSV hidden (no input, no label) and no empty ☰ menu on the project screen
+PASS  chromebook: bottom-bar Add is hidden on the project page
+PASS  chromebook: openNewEvent() goes nowhere: stays on the project page, no create form
+PASS  chromebook: a saved 'newEvent' view (reload) falls back to the project page
+PASS  chromebook: createEvent() makes nothing for hygiene, fit or AFM while the flag is off
+PASS  chromebook: existing hand-made event 0019366-001 opens
+PASS  chromebook: editing it syncs (Supabase mock has the new note)
+PASS  chromebook: existing hand-made event exports (CSV, workbook CSVs, JSON)
+PASS  chromebook: existing hand-made fit event still opens
+PASS  chromebook: hand-made codes stay 0019xxx-00x and RFT-001 in the events list
+PASS  chromebook: no page errors with the flag off
+PASS  chromebook: flag ON: ☰ shows Add event not in Podio and the hint mentions it
+PASS  chromebook: flag ON: the create form opens
+PASS  chromebook: flag ON: a hand-made event is created with the old 0019xxx-00x code and marked not linked to Podio
+PASS  chromebook: flag ON: no page errors
+PASS  no requests to podio.com or other external hosts
+
+105/105 passed

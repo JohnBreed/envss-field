@@ -1,0 +1,84 @@
+PASS  [pixel7] app is v48.23.9 (read from field.html, v48.19: no longer pinned)
+PASS  [pixel7] unnamed personal sample shows 'Link samples' (next letter A), no name needed
+PASS  [pixel7] picker offers only unnamed, not-started personal samples (no static s7, blank s8, other person s9, running s10)
+PASS  [pixel7] confirm reads 'Link these samples as Linked Sample A?'
+PASS  [pixel7] link 3 unnamed samples -> all 'Linked Sample A' with one shared person tag
+PASS  [pixel7] sample screen shows label chip
+PASS  [pixel7] persistent banner explains one-ask fill across
+PASS  [pixel7] group A members are no longer offered to another group
+PASS  [pixel7] second group -> 'Linked Sample B'
+PASS  [pixel7] sample list shows 'Linked Sample A/B' tags on the 5 linked rows only
+PASS  [pixel7] static and field blank samples get no link box
+PASS  [pixel7] reload keeps the labels
+PASS  [pixel7] no prompt while still typing in the person fields (first -> last is one prompt)
+PASS  [pixel7] warning: 'This will also fill Linked Sample A: sample 2. OK?' (s3 started is left out)
+PASS  [pixel7] OK fills sample 2 (name + company) with an audit entry
+PASS  [pixel7] started sample 3 not overwritten
+PASS  [pixel7] once named: label stays as secondary text and the existing name allocation box takes over
+PASS  [pixel7] persistent banner says later fields also fill the group
+PASS  [pixel7] after the first OK, typing a later person field does not pop a prompt or steal focus
+PASS  [pixel7] occupation copies silently onto sample 2 after the first OK; started sample 3 is not overwritten
+PASS  [pixel7] respirator: no prompt while the answer is still incomplete (worn / model / shaven)
+PASS  [pixel7] respirator: no second prompt after the person-fields OK (copies quietly when complete)
+PASS  [pixel7] respirator quiet copy: filled on sample 2 and on RUNNING sample 3 (worn, model, shaven, fit) with audit entries
+PASS  [pixel7] running sample 3 still has no name / company after the respirator fill
+PASS  [pixel7] respirator: incomplete change is held, then asked once when the sample is left
+PASS  [pixel7] respirator Cancel: only sample 2 changed (1 and 3 keep fit-tested yes)
+PASS  [pixel7] group B prompt lists sample 5
+PASS  [pixel7] Cancel: sample 4 changed, sample 5 untouched, decline audited
+PASS  [pixel7] after Cancel, later fields on this sample do not prompt again and are not copied
+PASS  [pixel7] group B link box offers sample 6
+PASS  [pixel7] adding to an existing group keeps its letter (s6 -> B)
+PASS  [pixel7] prompt fills sample 6 only; sample 5 (another person) listed as not changed
+PASS  [pixel7] sample 6 filled (name + DOB); sample 5 keeps Lee Different, no DOB
+PASS  [pixel7] separately allocated person (s9) never touched
+PASS  [pixel7] respirator 'No' on sample 4: no second prompt after the person-fields OK (copies quietly)
+PASS  [pixel7] respirator quiet copy: sample 6 (running) = No; sample 5 (Lee Different) untouched
+PASS  [pixel7] rejected sample 6 and other-person sample 5 never filled (no prompt; 4 = unknown only)
+PASS  [pixel7] reload keeps labels and filled names
+PASS  [pixel7] reload keeps respirator answers
+PASS  [pixel7] no page errors
+PASS  [pixel7] no native alerts
+PASS  [chromebook] app is v48.23.9 (read from field.html, v48.19: no longer pinned)
+PASS  [chromebook] unnamed personal sample shows 'Link samples' (next letter A), no name needed
+PASS  [chromebook] picker offers only unnamed, not-started personal samples (no static s7, blank s8, other person s9, running s10)
+PASS  [chromebook] confirm reads 'Link these samples as Linked Sample A?'
+PASS  [chromebook] link 3 unnamed samples -> all 'Linked Sample A' with one shared person tag
+PASS  [chromebook] sample screen shows label chip
+PASS  [chromebook] persistent banner explains one-ask fill across
+PASS  [chromebook] group A members are no longer offered to another group
+PASS  [chromebook] second group -> 'Linked Sample B'
+PASS  [chromebook] sample list shows 'Linked Sample A/B' tags on the 5 linked rows only
+PASS  [chromebook] static and field blank samples get no link box
+PASS  [chromebook] reload keeps the labels
+PASS  [chromebook] no prompt while still typing in the person fields (first -> last is one prompt)
+PASS  [chromebook] warning: 'This will also fill Linked Sample A: sample 2. OK?' (s3 started is left out)
+PASS  [chromebook] OK fills sample 2 (name + company) with an audit entry
+PASS  [chromebook] started sample 3 not overwritten
+PASS  [chromebook] once named: label stays as secondary text and the existing name allocation box takes over
+PASS  [chromebook] persistent banner says later fields also fill the group
+PASS  [chromebook] after the first OK, typing a later person field does not pop a prompt or steal focus
+PASS  [chromebook] occupation copies silently onto sample 2 after the first OK; started sample 3 is not overwritten
+PASS  [chromebook] respirator: no prompt while the answer is still incomplete (worn / model / shaven)
+PASS  [chromebook] respirator: no second prompt after the person-fields OK (copies quietly when complete)
+PASS  [chromebook] respirator quiet copy: filled on sample 2 and on RUNNING sample 3 (worn, model, shaven, fit) with audit entries
+PASS  [chromebook] running sample 3 still has no name / company after the respirator fill
+PASS  [chromebook] respirator: incomplete change is held, then asked once when the sample is left
+PASS  [chromebook] respirator Cancel: only sample 2 changed (1 and 3 keep fit-tested yes)
+PASS  [chromebook] group B prompt lists sample 5
+PASS  [chromebook] Cancel: sample 4 changed, sample 5 untouched, decline audited
+PASS  [chromebook] after Cancel, later fields on this sample do not prompt again and are not copied
+PASS  [chromebook] group B link box offers sample 6
+PASS  [chromebook] adding to an existing group keeps its letter (s6 -> B)
+PASS  [chromebook] prompt fills sample 6 only; sample 5 (another person) listed as not changed
+PASS  [chromebook] sample 6 filled (name + DOB); sample 5 keeps Lee Different, no DOB
+PASS  [chromebook] separately allocated person (s9) never touched
+PASS  [chromebook] respirator 'No' on sample 4: no second prompt after the person-fields OK (copies quietly)
+PASS  [chromebook] respirator quiet copy: sample 6 (running) = No; sample 5 (Lee Different) untouched
+PASS  [chromebook] rejected sample 6 and other-person sample 5 never filled (no prompt; 4 = unknown only)
+PASS  [chromebook] reload keeps labels and filled names
+PASS  [chromebook] reload keeps respirator answers
+PASS  [chromebook] no page errors
+PASS  [chromebook] no native alerts
+PASS  no request left the box except the CDN libraries; every Supabase call was answered by the in-memory mock (and *.supabase.co is mapped to a dead local port)
+83/83 passed

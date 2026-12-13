@@ -1,0 +1,60 @@
+PASS  pixel7: Worker card sits right after the sample number
+PASS  pixel7: order in the card is First name, Occupation, START, Last name (optional)
+PASS  pixel7: START is on the first screen (no scrolling)
+PASS  pixel7: STOP moved with START
+PASS  pixel7: kit summary is the first line under the Worker heading: pump, contaminant, head, cassette
+PASS  pixel7: kit summary is read-only and at most 2 lines
+PASS  pixel7: a missing pump shows 'not set' (muted)
+PASS  pixel7: START still on the first screen with the kit line
+PASS  pixel7: noise sample shows its dosimeter
+PASS  pixel7: fixed START bar hidden while START is visible
+PASS  pixel7: scrolled down: fixed START bar shows (startable)
+PASS  pixel7: fixed bar START starts the sample through the normal START (audited)
+PASS  pixel7: bar gone once running
+PASS  pixel7: plain START asks 'Also start' the noise sample, ticked by default
+PASS  pixel7: nothing started before the answer
+PASS  pixel7: one tap started both at the same time (no second 'Start 2 samples?' question)
+PASS  pixel7: both audited as START pressed
+PASS  pixel7: no leftover modal
+PASS  pixel7: STOP asks 'Also stop' the running noise sample, ticked by default
+PASS  pixel7: one STOP ended both with one shared end time
+PASS  pixel7: noise sample audited 'stopped with' the airborne
+PASS  pixel7: then asks for the noise sample's own readings (LAeq / LCpeak), with Later
+PASS  pixel7: what was left for later is listed once (air: respirator, comments; noise: LAeq)
+PASS  pixel7: Later leaves the noise sample stopped, needing readings
+PASS  pixel7: no question before the noise sample is allocated
+PASS  pixel7: allocating to a running worker offers 'Use the same start time', ticked
+PASS  pixel7: noise sample now running with the airborne's start time, logged as linked (not manual)
+PASS  pixel7: not asked again
+PASS  pixel7: no page errors
+PASS  chromebook: Worker card sits right after the sample number
+PASS  chromebook: order in the card is First name, Occupation, START, Last name (optional)
+PASS  chromebook: START is on the first screen (no scrolling)
+PASS  chromebook: STOP moved with START
+PASS  chromebook: kit summary is the first line under the Worker heading: pump, contaminant, head, cassette
+PASS  chromebook: kit summary is read-only and at most 2 lines
+PASS  chromebook: a missing pump shows 'not set' (muted)
+PASS  chromebook: START still on the first screen with the kit line
+PASS  chromebook: noise sample shows its dosimeter
+PASS  chromebook: fixed START bar hidden while START is visible
+PASS  chromebook: scrolled down: fixed START bar shows (startable)
+PASS  chromebook: fixed bar START starts the sample through the normal START (audited)
+PASS  chromebook: bar gone once running
+PASS  chromebook: plain START asks 'Also start' the noise sample, ticked by default
+PASS  chromebook: nothing started before the answer
+PASS  chromebook: one tap started both at the same time (no second 'Start 2 samples?' question)
+PASS  chromebook: both audited as START pressed
+PASS  chromebook: no leftover modal
+PASS  chromebook: STOP asks 'Also stop' the running noise sample, ticked by default
+PASS  chromebook: one STOP ended both with one shared end time
+PASS  chromebook: noise sample audited 'stopped with' the airborne
+PASS  chromebook: then asks for the noise sample's own readings (LAeq / LCpeak), with Later
+PASS  chromebook: what was left for later is listed once (air: respirator, comments; noise: LAeq)
+PASS  chromebook: Later leaves the noise sample stopped, needing readings
+PASS  chromebook: no question before the noise sample is allocated
+PASS  chromebook: allocating to a running worker offers 'Use the same start time', ticked
+PASS  chromebook: noise sample now running with the airborne's start time, logged as linked (not manual)
+PASS  chromebook: not asked again
+PASS  chromebook: no page errors
+
+58/58 passed

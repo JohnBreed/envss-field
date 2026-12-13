@@ -1,0 +1,40 @@
+PASS  APP_VERSION is 48.23.9
+PASS  sw-field.js is v48.23.9 with cache envss-field-v48-23-9
+PASS  noise.js reports 48.23.6
+PASS  whoText prefers the signed-in session
+PASS  photoTypeOf maps noiseScreen to meter (v48.23: noiseSpectrum has its own _spectrum_ name)
+PASS  rotameter wants() skips passive badges
+PASS  addTrain / fibreTrainRecord default to todayAwst()
+PASS  Today and Tomorrow buttons sit on the shift date field
+PASS  cal backfill writes editedBy / editLogin instead of overwriting the original stamp
+PASS  Also-stop writes field-level stop time / status audits and refreshes the snapshot
+PASS  pixel7: running v48.23.9 (today/tomorrow helpers agree with AWST)
+PASS  pixel7: whoText / new audits use the signed-in account, not the stale operator name
+PASS  pixel7: new sample on a multi-day event dated 26 Nov defaults to today, not the event start
+PASS  pixel7: Tomorrow sets the shift date to tomorrow (still allowed on a multi-day event)
+PASS  pixel7: Today sets the shift date back to today
+PASS  pixel7: noiseScreen → meter filename 0019389-001_N12_meter_1.jpg; filter names unchanged
+PASS  pixel7: rotameter apply-all fills other airborne samples but leaves the passive badge empty
+PASS  pixel7: cal backfill keeps original at/by/login/device/gps and records the later editor separately
+PASS  pixel7: STOP offers Also stop, ticked
+PASS  pixel7: Also-stop ends both samples with one shared end time
+PASS  pixel7: paired sample has immediate Changed Stop time / Status audits (once) with signed-in who/login/device
+PASS  pixel7: end location was copied onto the paired sample
+PASS  pixel7: opening the paired sample later does not re-log stop time or status
+PASS  pixel7: no page errors
+PASS  chromebook: running v48.23.9 (today/tomorrow helpers agree with AWST)
+PASS  chromebook: whoText / new audits use the signed-in account, not the stale operator name
+PASS  chromebook: new sample on a multi-day event dated 26 Nov defaults to today, not the event start
+PASS  chromebook: Tomorrow sets the shift date to tomorrow (still allowed on a multi-day event)
+PASS  chromebook: Today sets the shift date back to today
+PASS  chromebook: noiseScreen → meter filename 0019389-001_N12_meter_1.jpg; filter names unchanged
+PASS  chromebook: rotameter apply-all fills other airborne samples but leaves the passive badge empty
+PASS  chromebook: cal backfill keeps original at/by/login/device/gps and records the later editor separately
+PASS  chromebook: STOP offers Also stop, ticked
+PASS  chromebook: Also-stop ends both samples with one shared end time
+PASS  chromebook: paired sample has immediate Changed Stop time / Status audits (once) with signed-in who/login/device
+PASS  chromebook: end location was copied onto the paired sample
+PASS  chromebook: opening the paired sample later does not re-log stop time or status
+PASS  chromebook: no page errors
+
+38/38 passed

@@ -1,0 +1,151 @@
+=== pixel7
+METRICS {"sw":412,"iw":412,"vv":412}
+PASS  pixel7: noise event page: Add measurement button / FAB, no 'Add sample'
+PASS  pixel7: noise event page: rows read 'Noise Measurement N', not 'Noise Sample'
+PASS  pixel7: noise event page: bottom bar says Measure
+PASS  pixel7: Add measurement screen: title
+PASS  pixel7: Add measurement screen: exactly the three noise types
+PASS  pixel7: Add measurement screen: no airborne / blank options and no 'sample' wording
+PASS  pixel7: event tagged noise by Podio (podioEventKind) gets the same screen
+PASS  pixel7: hygiene event: still 'Add sample' with every type
+PASS  pixel7: hygiene event page: wording unchanged (Add sample, Noise Sample 3)
+PASS  pixel7: tap SLM: noise_static with method slm, set from the first tap, no chip question
+PASS  pixel7: tap SLM: confirmation says measurement, not sample
+PASS  pixel7: tap SLM: lands on the measurement; Measured-with chips are gone
+PASS  pixel7: measurement screen header uses measurement wording
+PASS  pixel7: ENVSS reading number auto-filled in sequence (event has 3 earlier noise records → 4)
+PASS  pixel7: Area / Task is asked (needs answer) on a new SLM measurement
+PASS  pixel7: before choosing: no task text field
+PASS  pixel7: Area chosen: saved, no task field, position placeholder is the area example
+PASS  pixel7: Area LAeq 88.2: extent + distance prompt shown (prompt, not a block)
+PASS  pixel7: Task chosen: 'What the worker is doing' field appears
+PASS  pixel7: Task: placeholder 'e.g. operating a drill'; position hint is operator's ear
+PASS  pixel7: Task: task text is asked (needs answer) until filled
+PASS  pixel7: Task LAeq 88.2: extent / distance prompt shown on a task reading too
+PASS  pixel7: extent on a task reading is a non-blocking warning
+PASS  pixel7: Task LAeq 80: no extent prompt
+PASS  pixel7: task text saved
+PASS  pixel7: SLM no, ENVSS no (edited) and Additional comments saved
+PASS  pixel7: next ENVSS number continues after the edited one
+PASS  pixel7: octave bands: 31.5 and 63 Hz come before 125
+PASS  pixel7: octave 31.5 stored under the key '31.5' (not split on the dot)
+PASS  pixel7: Spectrum Table prompt unchanged: LCpeak 139.9 no, 140 yes, LAeq 110 no, 110.1 yes
+PASS  pixel7: Equipment used block on the noise event page
+PASS  pixel7: equipment entered once on the event: SLM, microphone, calibrator with serials
+PASS  pixel7: equipment types offered: Microphone, Type 1 Sound Level Meter, Sound Calibrator
+PASS  pixel7: make / model drop-down lists models used on this and earlier events
+PASS  pixel7: measurement offers the event's equipment in three pickers
+PASS  pixel7: picks saved with the measurement and mirrored to the record fields (calibrator serial included)
+PASS  pixel7: picks are in the audit log
+PASS  pixel7: second SLM measurement: ENVSS number continues (10)
+PASS  pixel7: second measurement picks the same SLM without re-entering it (still 3 items on the event)
+PASS  pixel7: editing a serial on the event updates measurements that picked it
+PASS  pixel7: description / source drop-down: this event's values first, then earlier events
+PASS  pixel7: operating conditions drop-down built from used values
+PASS  pixel7: measurement position drop-down: Operator's ear first for a task, then used values
+PASS  pixel7: pick from the drop-down fills and saves the field
+PASS  pixel7: type your own value: kept exactly as typed
+PASS  pixel7: typing filters the drop-down
+PASS  pixel7: a half-typed filter is saved as typed (blur keeps 'fan')
+PASS  pixel7: area reading: Operator's ear is not pinned first (list is by use: this event, then earlier)
+PASS  pixel7: tap static dose badge: method dose from the first tap; SLM-only fields not shown
+PASS  pixel7: dose badge picks only a calibrator (event equipment)
+PASS  pixel7: dose badge: no Area/Task or method question
+PASS  pixel7: tap personal: noise_personal, nothing else invented
+PASS  pixel7: Measurement type select lists the three noise types
+PASS  pixel7: switching type to area / task SLM sets the method
+PASS  pixel7: switching type to static dose badge sets the method
+PASS  pixel7: measurement page help text uses measurement wording
+PASS  pixel7: legacy static SLM record keeps method, values and octave; still shows the method chips
+PASS  pixel7: legacy SLM: labelled as area / task SLM; old mic / model fields still editable; ENVSS no as before
+PASS  pixel7: previous / next arrows on a noise event say Measurement, not Sample
+PASS  pixel7: legacy SLM still editable and saved
+PASS  pixel7: legacy SLM: Area / Task offered but not forced (no new 'needs answer' on old records)
+PASS  pixel7: legacy static dose badge keeps its method and values
+PASS  pixel7: legacy static with no method yet: still asks (chips + 'needs answer'), type select keeps 'Noise · static'
+PASS  pixel7: opening a legacy record writes nothing (no noise object, no audit)
+PASS  pixel7: airborne static sample: 'Sample' wording and airborne types unchanged
+PASS  pixel7: noise sample on a hygiene event keeps 'sample' wording (only noise events switch)
+PASS  pixel7: no Equipment used block on a hygiene event
+PASS  pixel7: adding an airborne sample on a hygiene event works as before
+PASS  pixel7: after reload: measurement, equipment picks and octave '31.5' survive
+PASS  pixel7: after reload: Task fields and 31.5 Hz show again
+PASS  pixel7: noise.js reports version 48.23.6
+PASS  pixel7: no page errors / noise.js warnings
+=== chromebook
+METRICS {"sw":1366,"iw":1366,"vv":1366}
+PASS  chromebook: noise event page: Add measurement button / FAB, no 'Add sample'
+PASS  chromebook: noise event page: rows read 'Noise Measurement N', not 'Noise Sample'
+PASS  chromebook: noise event page: bottom bar says Measure
+PASS  chromebook: Add measurement screen: title
+PASS  chromebook: Add measurement screen: exactly the three noise types
+PASS  chromebook: Add measurement screen: no airborne / blank options and no 'sample' wording
+PASS  chromebook: event tagged noise by Podio (podioEventKind) gets the same screen
+PASS  chromebook: hygiene event: still 'Add sample' with every type
+PASS  chromebook: hygiene event page: wording unchanged (Add sample, Noise Sample 3)
+PASS  chromebook: tap SLM: noise_static with method slm, set from the first tap, no chip question
+PASS  chromebook: tap SLM: confirmation says measurement, not sample
+PASS  chromebook: tap SLM: lands on the measurement; Measured-with chips are gone
+PASS  chromebook: measurement screen header uses measurement wording
+PASS  chromebook: ENVSS reading number auto-filled in sequence (event has 3 earlier noise records → 4)
+PASS  chromebook: Area / Task is asked (needs answer) on a new SLM measurement
+PASS  chromebook: before choosing: no task text field
+PASS  chromebook: Area chosen: saved, no task field, position placeholder is the area example
+PASS  chromebook: Area LAeq 88.2: extent + distance prompt shown (prompt, not a block)
+PASS  chromebook: Task chosen: 'What the worker is doing' field appears
+PASS  chromebook: Task: placeholder 'e.g. operating a drill'; position hint is operator's ear
+PASS  chromebook: Task: task text is asked (needs answer) until filled
+PASS  chromebook: Task LAeq 88.2: extent / distance prompt shown on a task reading too
+PASS  chromebook: extent on a task reading is a non-blocking warning
+PASS  chromebook: Task LAeq 80: no extent prompt
+PASS  chromebook: task text saved
+PASS  chromebook: SLM no, ENVSS no (edited) and Additional comments saved
+PASS  chromebook: next ENVSS number continues after the edited one
+PASS  chromebook: octave bands: 31.5 and 63 Hz come before 125
+PASS  chromebook: octave 31.5 stored under the key '31.5' (not split on the dot)
+PASS  chromebook: Spectrum Table prompt unchanged: LCpeak 139.9 no, 140 yes, LAeq 110 no, 110.1 yes
+PASS  chromebook: Equipment used block on the noise event page
+PASS  chromebook: equipment entered once on the event: SLM, microphone, calibrator with serials
+PASS  chromebook: equipment types offered: Microphone, Type 1 Sound Level Meter, Sound Calibrator
+PASS  chromebook: make / model drop-down lists models used on this and earlier events
+PASS  chromebook: measurement offers the event's equipment in three pickers
+PASS  chromebook: picks saved with the measurement and mirrored to the record fields (calibrator serial included)
+PASS  chromebook: picks are in the audit log
+PASS  chromebook: second SLM measurement: ENVSS number continues (10)
+PASS  chromebook: second measurement picks the same SLM without re-entering it (still 3 items on the event)
+PASS  chromebook: editing a serial on the event updates measurements that picked it
+PASS  chromebook: description / source drop-down: this event's values first, then earlier events
+PASS  chromebook: operating conditions drop-down built from used values
+PASS  chromebook: measurement position drop-down: Operator's ear first for a task, then used values
+PASS  chromebook: pick from the drop-down fills and saves the field
+PASS  chromebook: type your own value: kept exactly as typed
+PASS  chromebook: typing filters the drop-down
+PASS  chromebook: a half-typed filter is saved as typed (blur keeps 'fan')
+PASS  chromebook: area reading: Operator's ear is not pinned first (list is by use: this event, then earlier)
+PASS  chromebook: tap static dose badge: method dose from the first tap; SLM-only fields not shown
+PASS  chromebook: dose badge picks only a calibrator (event equipment)
+PASS  chromebook: dose badge: no Area/Task or method question
+PASS  chromebook: tap personal: noise_personal, nothing else invented
+PASS  chromebook: Measurement type select lists the three noise types
+PASS  chromebook: switching type to area / task SLM sets the method
+PASS  chromebook: switching type to static dose badge sets the method
+PASS  chromebook: measurement page help text uses measurement wording
+PASS  chromebook: legacy static SLM record keeps method, values and octave; still shows the method chips
+PASS  chromebook: legacy SLM: labelled as area / task SLM; old mic / model fields still editable; ENVSS no as before
+PASS  chromebook: previous / next arrows on a noise event say Measurement, not Sample
+PASS  chromebook: legacy SLM still editable and saved
+PASS  chromebook: legacy SLM: Area / Task offered but not forced (no new 'needs answer' on old records)
+PASS  chromebook: legacy static dose badge keeps its method and values
+PASS  chromebook: legacy static with no method yet: still asks (chips + 'needs answer'), type select keeps 'Noise · static'
+PASS  chromebook: opening a legacy record writes nothing (no noise object, no audit)
+PASS  chromebook: airborne static sample: 'Sample' wording and airborne types unchanged
+PASS  chromebook: noise sample on a hygiene event keeps 'sample' wording (only noise events switch)
+PASS  chromebook: no Equipment used block on a hygiene event
+PASS  chromebook: adding an airborne sample on a hygiene event works as before
+PASS  chromebook: after reload: measurement, equipment picks and octave '31.5' survive
+PASS  chromebook: after reload: Task fields and 31.5 Hz show again
+PASS  chromebook: noise.js reports version 48.23.6
+PASS  chromebook: no page errors / noise.js warnings
+PASS  no requests outside the app (no external hosts)
+
+145/145 passed
