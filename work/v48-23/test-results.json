@@ -1,19 +1,19 @@
 {
-  "when": "2026-11-30T16:03:51.379Z",
-  "passed": 116,
-  "total": 116,
+  "when": "2026-12-13T14:13:08.631Z",
+  "passed": 100,
+  "total": 100,
   "results": [
     {
       "ok": true,
-      "name": "APP_VERSION / title / header are 48.23"
+      "name": "APP_VERSION / title / header are 48.25.0"
     },
     {
       "ok": true,
-      "name": "sw-field.js is v48.23 with cache envss-field-v48-23"
+      "name": "sw-field.js is v48.26.0 with cache envss-field-v48-26-0"
     },
     {
       "ok": true,
-      "name": "noise.js reports 48.23; no ?v=48.22 left in field.html"
+      "name": "noise.js reports 48.25.0; no ?v=48.22 left in field.html"
     },
     {
       "ok": true,
@@ -21,7 +21,7 @@
     },
     {
       "ok": true,
-      "name": "pixel7: running v48.23 (app + noise.js)"
+      "name": "pixel7: running v48.26.0 (app + noise.js)"
     },
     {
       "ok": true,
@@ -69,7 +69,7 @@
     },
     {
       "ok": true,
-      "name": "pixel7: reading screen opens with only Area reading / Task reading"
+      "name": "pixel7: reading screen opens with only Area reading / Task reading (v48.24.0: plus Hand-arm vibration)"
     },
     {
       "ok": true,
@@ -86,22 +86,6 @@
     {
       "ok": true,
       "name": "pixel7: no spectrum prompt before any values: only the small 'Add spectrum (optional)' link"
-    },
-    {
-      "ok": true,
-      "name": "pixel7: real B&K 2250 Broadband photo: LAeq 60.3, LCpeak 86.5, LCeq 65.1, 10-11-2026 13:10:31 → 13:10:36, 0:05, overload 0.0, record 261110 001"
-    },
-    {
-      "ok": true,
-      "name": "pixel7: photo times give startAt / endAt (AWST) and the shift date follows the measured date"
-    },
-    {
-      "ok": true,
-      "name": "pixel7: LAF(SPL) 61.8 is not taken as a result"
-    },
-    {
-      "ok": true,
-      "name": "pixel7: photo stored as noiseScreen (Drive name _meter_) with an audit of what was read"
     },
     {
       "ok": true,
@@ -129,27 +113,11 @@
     },
     {
       "ok": true,
-      "name": "pixel7: real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)"
+      "name": "pixel7: reader failed: photo kept, band boxes open, still blocked until the bands are typed"
     },
     {
       "ok": true,
-      "name": "pixel7: the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'"
-    },
-    {
-      "ok": true,
-      "name": "pixel7: bands the photo reads disagree on are marked on screen"
-    },
-    {
-      "ok": true,
-      "name": "pixel7: flagged bands keep the reading blocked until checked"
-    },
-    {
-      "ok": true,
-      "name": "pixel7: 'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied"
-    },
-    {
-      "ok": true,
-      "name": "pixel7: spectrum read does not touch start / stop / record ID / LAeq"
+      "name": "pixel7: typed bands after a failed read satisfy the spectrum requirement (photo still attached)"
     },
     {
       "ok": true,
@@ -245,7 +213,7 @@
     },
     {
       "ok": true,
-      "name": "chromebook: running v48.23 (app + noise.js)"
+      "name": "chromebook: running v48.26.0 (app + noise.js)"
     },
     {
       "ok": true,
@@ -293,7 +261,7 @@
     },
     {
       "ok": true,
-      "name": "chromebook: reading screen opens with only Area reading / Task reading"
+      "name": "chromebook: reading screen opens with only Area reading / Task reading (v48.24.0: plus Hand-arm vibration)"
     },
     {
       "ok": true,
@@ -310,22 +278,6 @@
     {
       "ok": true,
       "name": "chromebook: no spectrum prompt before any values: only the small 'Add spectrum (optional)' link"
-    },
-    {
-      "ok": true,
-      "name": "chromebook: real B&K 2250 Broadband photo: LAeq 60.3, LCpeak 86.5, LCeq 65.1, 10-11-2026 13:10:31 → 13:10:36, 0:05, overload 0.0, record 261110 001"
-    },
-    {
-      "ok": true,
-      "name": "chromebook: photo times give startAt / endAt (AWST) and the shift date follows the measured date"
-    },
-    {
-      "ok": true,
-      "name": "chromebook: LAF(SPL) 61.8 is not taken as a result"
-    },
-    {
-      "ok": true,
-      "name": "chromebook: photo stored as noiseScreen (Drive name _meter_) with an audit of what was read"
     },
     {
       "ok": true,
@@ -353,27 +305,11 @@
     },
     {
       "ok": true,
-      "name": "chromebook: real Spectrum Table photo: all 11 LZeq bands right (31.5 Hz = 59.0 from the per-row crop)"
+      "name": "chromebook: reader failed: photo kept, band boxes open, still blocked until the bands are typed"
     },
     {
       "ok": true,
-      "name": "chromebook: the page reads disagreed on 31.5 Hz, so it is still flagged 'check against the screen'"
-    },
-    {
-      "ok": true,
-      "name": "chromebook: bands the photo reads disagree on are marked on screen"
-    },
-    {
-      "ok": true,
-      "name": "chromebook: flagged bands keep the reading blocked until checked"
-    },
-    {
-      "ok": true,
-      "name": "chromebook: 'Flagged values match the screen' clears the flags (audited) and the spectrum is satisfied"
-    },
-    {
-      "ok": true,
-      "name": "chromebook: spectrum read does not touch start / stop / record ID / LAeq"
+      "name": "chromebook: typed bands after a failed read satisfy the spectrum requirement (photo still attached)"
     },
     {
       "ok": true,

@@ -1,0 +1,110 @@
+{
+ "item_id": 3405460936,
+ "app_id": 21120412,
+ "revision": 2,
+ "comment_count": 1,
+ "file_count": 0,
+ "field_values": [
+  {
+   "field_id": 173314309,
+   "external_id": "reference-3",
+   "label": "AFM Event Reference",
+   "type": "text",
+   "multiplicity": "unknown",
+   "value_count": 1,
+   "values": [
+    {
+     "value": "ENVSS-HAZ-AFM-0019577-001-20261214"
+    }
+   ]
+  },
+  {
+   "field_id": 173132401,
+   "external_id": "samples-date",
+   "label": "AFM Event Start Date",
+   "type": "date",
+   "multiplicity": "unknown",
+   "value_count": 1,
+   "values": [
+    {
+     "start_date": "2026-12-14",
+     "start_time": "07:00:00",
+     "start_utc": "2026-12-13 23:00:00",
+     "end_date": null,
+     "end_time": null,
+     "end_utc": null,
+     "all_day": false
+    }
+   ]
+  },
+  {
+   "field_id": 173317303,
+   "external_id": "generate-report",
+   "label": "Generate Field Sheet/COC for Lab ",
+   "type": "category",
+   "multiplicity": "single",
+   "value_count": 1,
+   "values": [
+    {
+     "id": 7,
+     "text": "Field Sheet/COC not Generated"
+    }
+   ]
+  },
+  {
+   "field_id": 174391674,
+   "external_id": "send-report",
+   "label": "Send Lab Field Sheet/ COC to Lab",
+   "type": "category",
+   "multiplicity": "single",
+   "value_count": 1,
+   "values": [
+    {
+     "id": 2,
+     "text": "Field Sheet/COC not sent"
+    }
+   ]
+  },
+  {
+   "field_id": 190154853,
+   "external_id": "generate-final-report",
+   "label": "AFM Event Final Report Status",
+   "type": "category",
+   "multiplicity": "single",
+   "value_count": 1,
+   "values": [
+    {
+     "id": 2,
+     "text": "Final Report not Generated"
+    }
+   ]
+  },
+  {
+   "field_id": 190154855,
+   "external_id": "send-final-report-to-client",
+   "label": "Send Final Report to Client",
+   "type": "category",
+   "multiplicity": "single",
+   "value_count": 1,
+   "values": [
+    {
+     "id": 2,
+     "text": "Report not sent"
+    }
+   ]
+  },
+  {
+   "field_id": 183297901,
+   "external_id": "lab-report-count",
+   "label": "Next Field Sheet/COC Count",
+   "type": "text",
+   "multiplicity": "unknown",
+   "value_count": 1,
+   "values": [
+    {
+     "value": "1"
+    }
+   ]
+  }
+ ]
+}

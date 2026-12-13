@@ -1,9 +1,9 @@
 {
- "when": "2026-12-06T02:39:28.169Z",
+ "when": "2026-12-13T14:14:39.288Z",
  "fails": 0,
  "results": [
   {
-   "name": "pixel7: running v48.23.10 with lab-status.js",
+   "name": "pixel7: running v48.26.0 with lab-status.js",
    "ok": true
   },
   {
@@ -103,7 +103,7 @@
    "ok": true
   },
   {
-   "name": "chromebook: running v48.23.10 with lab-status.js",
+   "name": "chromebook: running v48.26.0 with lab-status.js",
    "ok": true
   },
   {

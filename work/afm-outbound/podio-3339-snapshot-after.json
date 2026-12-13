@@ -1,0 +1,1122 @@
+{
+ "event_item_id": 3405460936,
+ "taken": "2026-12-13T13:09:30.105Z",
+ "samples": [
+  {
+   "item_id": 3405460939,
+   "app_item_id": 18396,
+   "revision": 1,
+   "title": "0 - ENVSS-HAZ-AFM-0019577-001-99900",
+   "fields": {
+    "AFM Sample Reference": "ENVSS-HAZ-AFM-0019577-001-99900",
+    "Sample Number": 0,
+    "Blank Sample?": "Yes",
+    "AFM Event": "20261214-TEST ONLY-0019577-TEST Client- Test Project (#3405460936)",
+    "Sampled By": "John Breed (#878130514)",
+    "Sample Cowl ID": "99900",
+    "Sample Location Point": "0-Field Blank",
+    "Rotameter Serial Number": "2520A4A40BNBN-NL-04 (#886991768)",
+    "Monitoring Type": "Control",
+    "Start Flow Rate (Lpm)": 0,
+    "End Flow Rate (Lpm)": 0,
+    "Sample Failed?": "No",
+    "Total Sample Volume (lts)": "0.0000",
+    "Average Flow Rate (Lpm)": "0.0000"
+   },
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-99900"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 0
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Yes"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "cowl",
+     "id": 174327830,
+     "type": "text",
+     "values": [
+      {
+       "value": "99900"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "0-Field Blank"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "start-flow-rate",
+     "id": 173128315,
+     "type": "number",
+     "values": [
+      {
+       "value": 0
+      }
+     ]
+    },
+    {
+     "ext": "end-flow-rate",
+     "id": 173128316,
+     "type": "number",
+     "values": [
+      {
+       "value": 0
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "No"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item_id": 3405460940,
+   "app_item_id": 18397,
+   "revision": 1,
+   "title": "1 - ENVSS-HAZ-AFM-0019577-001-99901",
+   "fields": {
+    "AFM Sample Reference": "ENVSS-HAZ-AFM-0019577-001-99901",
+    "Sample Number": 1,
+    "Blank Sample?": "-",
+    "AFM Event": "20261214-TEST ONLY-0019577-TEST Client- Test Project (#3405460936)",
+    "Sampled By": "John Breed (#878130514)",
+    "Sample Cowl ID": "99901",
+    "Sample Location Point": "1 - North gate",
+    "Pump Serial Number": "101597 (#3382590127)",
+    "Rotameter Serial Number": "2520A4A40BNBN-NL-04 (#886991768)",
+    "Monitoring Type": "Control",
+    "Sample Start Date/Time": "2026-12-14 07:00:20",
+    "Start Flow Rate (Lpm)": 2,
+    "Sample End Date/Time": "2026-12-14 12:54:00",
+    "End Flow Rate (Lpm)": 2,
+    "Total Sample Time (mins)": "354.0000",
+    "Sample Failed?": "No",
+    "Total Sample Volume (lts)": "708.0000",
+    "Average Flow Rate (Lpm)": "2.0000"
+   },
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-99901"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 1
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "-"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "cowl",
+     "id": 174327830,
+     "type": "text",
+     "values": [
+      {
+       "value": "99901"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "1 - North gate"
+      }
+     ]
+    },
+    {
+     "ext": "equipment",
+     "id": 173136293,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3382590127,
+       "app_id": 21184100,
+       "title": "101597",
+       "link": "https://podio.com/envsscomau/equipment/apps/sampling-pumps/items/249"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "sample-start-2",
+     "id": 173128748,
+     "type": "date",
+     "values": [
+      {
+       "start_date": "2026-12-14",
+       "start_time": "07:00:20",
+       "start_utc": "2026-12-13 23:00:20",
+       "end_date": null,
+       "end_time": null,
+       "end_utc": null,
+       "all_day": false
+      }
+     ]
+    },
+    {
+     "ext": "start-flow-rate",
+     "id": 173128315,
+     "type": "number",
+     "values": [
+      {
+       "value": 2
+      }
+     ]
+    },
+    {
+     "ext": "sample-end-2",
+     "id": 173128749,
+     "type": "date",
+     "values": [
+      {
+       "start_date": "2026-12-14",
+       "start_time": "12:54:00",
+       "start_utc": "2026-12-14 04:54:00",
+       "end_date": null,
+       "end_time": null,
+       "end_utc": null,
+       "all_day": false
+      }
+     ]
+    },
+    {
+     "ext": "end-flow-rate",
+     "id": 173128316,
+     "type": "number",
+     "values": [
+      {
+       "value": 2
+      }
+     ]
+    },
+    {
+     "ext": "sample-time-mins",
+     "id": 173136944,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "354.0000"
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "No"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "708.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "2.0000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item_id": 3405460941,
+   "app_item_id": 18398,
+   "revision": 1,
+   "title": "2 - ENVSS-HAZ-AFM-0019577-001-99902",
+   "fields": {
+    "AFM Sample Reference": "ENVSS-HAZ-AFM-0019577-001-99902",
+    "Sample Number": 2,
+    "Blank Sample?": "-",
+    "AFM Event": "20261214-TEST ONLY-0019577-TEST Client- Test Project (#3405460936)",
+    "Sampled By": "John Breed (#878130514)",
+    "Sample Cowl ID": "99902",
+    "Sample Location Point": "2 - South west corner",
+    "Pump Serial Number": "101561 (#3382588812)",
+    "Rotameter Serial Number": "2520A4A40BNBN-NL-04 (#886991768)",
+    "Monitoring Type": "Control",
+    "Sample Start Date/Time": "2026-12-14 07:05:00",
+    "Start Flow Rate (Lpm)": 1.5,
+    "Sample End Date/Time": "2026-12-14 12:05:00",
+    "End Flow Rate (Lpm)": 1.6,
+    "Total Sample Time (mins)": "300.0000",
+    "Sample Failed?": "No",
+    "Total Sample Volume (lts)": "465.0000",
+    "Average Flow Rate (Lpm)": "1.5500"
+   },
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-99902"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 2
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "-"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "cowl",
+     "id": 174327830,
+     "type": "text",
+     "values": [
+      {
+       "value": "99902"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "2 - South west corner"
+      }
+     ]
+    },
+    {
+     "ext": "equipment",
+     "id": 173136293,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3382588812,
+       "app_id": 21184100,
+       "title": "101561",
+       "link": "https://podio.com/envsscomau/equipment/apps/sampling-pumps/items/248"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "sample-start-2",
+     "id": 173128748,
+     "type": "date",
+     "values": [
+      {
+       "start_date": "2026-12-14",
+       "start_time": "07:05:00",
+       "start_utc": "2026-12-13 23:05:00",
+       "end_date": null,
+       "end_time": null,
+       "end_utc": null,
+       "all_day": false
+      }
+     ]
+    },
+    {
+     "ext": "start-flow-rate",
+     "id": 173128315,
+     "type": "number",
+     "values": [
+      {
+       "value": 1.5
+      }
+     ]
+    },
+    {
+     "ext": "sample-end-2",
+     "id": 173128749,
+     "type": "date",
+     "values": [
+      {
+       "start_date": "2026-12-14",
+       "start_time": "12:05:00",
+       "start_utc": "2026-12-14 04:05:00",
+       "end_date": null,
+       "end_time": null,
+       "end_utc": null,
+       "all_day": false
+      }
+     ]
+    },
+    {
+     "ext": "end-flow-rate",
+     "id": 173128316,
+     "type": "number",
+     "values": [
+      {
+       "value": 1.6
+      }
+     ]
+    },
+    {
+     "ext": "sample-time-mins",
+     "id": 173136944,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "300.0000"
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "No"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "465.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "1.5500"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item_id": 3405460942,
+   "app_item_id": 18399,
+   "revision": 1,
+   "title": "3 - ENVSS-HAZ-AFM-0019577-001-99903",
+   "fields": {
+    "AFM Sample Reference": "ENVSS-HAZ-AFM-0019577-001-99903",
+    "Sample Number": 3,
+    "Blank Sample?": "-",
+    "AFM Event": "20261214-TEST ONLY-0019577-TEST Client- Test Project (#3405460936)",
+    "Sampled By": "John Breed (#878130514)",
+    "Sample Cowl ID": "99903",
+    "Sample Location Point": "3 - Site office",
+    "Pump Serial Number": "101312 (#3382585039)",
+    "Rotameter Serial Number": "2520A4A40BNBN-NL-04 (#886991768)",
+    "Monitoring Type": "Control",
+    "Sample Start Date/Time": "2026-12-14 07:10:00",
+    "Start Flow Rate (Lpm)": 2.5,
+    "Sample End Date/Time": "2026-12-14 11:40:00",
+    "End Flow Rate (Lpm)": 2.5,
+    "Total Sample Time (mins)": "270.0000",
+    "Sample Failed?": "Sample Compromised",
+    "Total Sample Volume (lts)": "675.0000",
+    "Average Flow Rate (Lpm)": "2.5000"
+   },
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-99903"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 3
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "-"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "cowl",
+     "id": 174327830,
+     "type": "text",
+     "values": [
+      {
+       "value": "99903"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "3 - Site office"
+      }
+     ]
+    },
+    {
+     "ext": "equipment",
+     "id": 173136293,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3382585039,
+       "app_id": 21184100,
+       "title": "101312",
+       "link": "https://podio.com/envsscomau/equipment/apps/sampling-pumps/items/247"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "sample-start-2",
+     "id": 173128748,
+     "type": "date",
+     "values": [
+      {
+       "start_date": "2026-12-14",
+       "start_time": "07:10:00",
+       "start_utc": "2026-12-13 23:10:00",
+       "end_date": null,
+       "end_time": null,
+       "end_utc": null,
+       "all_day": false
+      }
+     ]
+    },
+    {
+     "ext": "start-flow-rate",
+     "id": 173128315,
+     "type": "number",
+     "values": [
+      {
+       "value": 2.5
+      }
+     ]
+    },
+    {
+     "ext": "sample-end-2",
+     "id": 173128749,
+     "type": "date",
+     "values": [
+      {
+       "start_date": "2026-12-14",
+       "start_time": "11:40:00",
+       "start_utc": "2026-12-14 03:40:00",
+       "end_date": null,
+       "end_time": null,
+       "end_utc": null,
+       "all_day": false
+      }
+     ]
+    },
+    {
+     "ext": "end-flow-rate",
+     "id": 173128316,
+     "type": "number",
+     "values": [
+      {
+       "value": 2.5
+      }
+     ]
+    },
+    {
+     "ext": "sample-time-mins",
+     "id": 173136944,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "270.0000"
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 4,
+       "text": "Sample Compromised"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "675.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "2.5000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item_id": 3405460944,
+   "app_item_id": 18400,
+   "revision": 1,
+   "title": "4 - ENVSS-HAZ-AFM-0019577-001-99904",
+   "fields": {
+    "AFM Sample Reference": "ENVSS-HAZ-AFM-0019577-001-99904",
+    "Sample Number": 4,
+    "Blank Sample?": "-",
+    "AFM Event": "20261214-TEST ONLY-0019577-TEST Client- Test Project (#3405460936)",
+    "Sampled By": "John Breed (#878130514)",
+    "Sample Cowl ID": "99904",
+    "Sample Location Point": "4 - East boundary",
+    "Pump Serial Number": "101570 (#3382584364)",
+    "Rotameter Serial Number": "2520A4A40BNBN-NL-04 (#886991768)",
+    "Monitoring Type": "Control",
+    "Sample Start Date/Time": "2026-12-14 07:15:00",
+    "Start Flow Rate (Lpm)": 1,
+    "Sample End Date/Time": "2026-12-14 08:15:00",
+    "End Flow Rate (Lpm)": 1,
+    "Total Sample Time (mins)": "60.0000",
+    "Sample Failed?": "Pump Failed",
+    "Total Sample Volume (lts)": "60.0000",
+    "Average Flow Rate (Lpm)": "1.0000"
+   },
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-99904"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 4
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "-"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "cowl",
+     "id": 174327830,
+     "type": "text",
+     "values": [
+      {
+       "value": "99904"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "4 - East boundary"
+      }
+     ]
+    },
+    {
+     "ext": "equipment",
+     "id": 173136293,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3382584364,
+       "app_id": 21184100,
+       "title": "101570",
+       "link": "https://podio.com/envsscomau/equipment/apps/sampling-pumps/items/246"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "sample-start-2",
+     "id": 173128748,
+     "type": "date",
+     "values": [
+      {
+       "start_date": "2026-12-14",
+       "start_time": "07:15:00",
+       "start_utc": "2026-12-13 23:15:00",
+       "end_date": null,
+       "end_time": null,
+       "end_utc": null,
+       "all_day": false
+      }
+     ]
+    },
+    {
+     "ext": "start-flow-rate",
+     "id": 173128315,
+     "type": "number",
+     "values": [
+      {
+       "value": 1
+      }
+     ]
+    },
+    {
+     "ext": "sample-end-2",
+     "id": 173128749,
+     "type": "date",
+     "values": [
+      {
+       "start_date": "2026-12-14",
+       "start_time": "08:15:00",
+       "start_utc": "2026-12-14 00:15:00",
+       "end_date": null,
+       "end_time": null,
+       "end_utc": null,
+       "all_day": false
+      }
+     ]
+    },
+    {
+     "ext": "end-flow-rate",
+     "id": 173128316,
+     "type": "number",
+     "values": [
+      {
+       "value": 1
+      }
+     ]
+    },
+    {
+     "ext": "sample-time-mins",
+     "id": 173136944,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "60.0000"
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "Pump Failed"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "60.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "1.0000"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
