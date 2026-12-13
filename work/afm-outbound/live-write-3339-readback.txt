@@ -1,0 +1,7 @@
+LIVE WRITE read-back of Podio AFM event 3405460936 (3339), 2026-12-13T13:09:30.105Z
+Writes made with hook=false, silent=true, to the 5 sample items only. Event item 3405460936 untouched (revision 2 before and after).
+Blank 0 item 3405460939 (app item 18396) rev 1 verify OK | location-3 "0-Field Blank" | failed No | mins null avg 0 vol 0 | ref ENVSS-HAZ-AFM-0019577-001-99900 | start 
+Pump 1 item 3405460940 (app item 18397) rev 1 verify OK | location-3 "1 - North gate" | failed No | mins 354 avg 2 vol 708 | ref ENVSS-HAZ-AFM-0019577-001-99901 | start 2026-12-14 07:00:20
+Pump 2 item 3405460941 (app item 18398) rev 1 verify OK | location-3 "2 - South west corner" | failed No | mins 300 avg 1.55 vol 465 | ref ENVSS-HAZ-AFM-0019577-001-99902 | start 2026-12-14 07:05:00
+Pump 3 item 3405460942 (app item 18399) rev 1 verify OK | location-3 "3 - Site office" | failed Sample Compromised | mins 270 avg 2.5 vol 675 | ref ENVSS-HAZ-AFM-0019577-001-99903 | start 2026-12-14 07:10:00
+Pump 4 item 3405460944 (app item 18400) rev 1 verify OK | location-3 "4 - East boundary" | failed Pump Failed | mins 60 avg 1 vol 60 | ref ENVSS-HAZ-AFM-0019577-001-99904 | start 2026-12-14 07:15:00

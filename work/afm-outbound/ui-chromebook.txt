@@ -1,0 +1,32 @@
+PASS  chromebook: afm-sync-core and afm-sync loaded
+PASS  chromebook: Start AFM from Podio (3339 shape): 5 samples, prefix kept read only from Podio
+PASS  chromebook: baseline remembered from Podio (location-3 '1-', Sampled By 878130514)
+PASS  chromebook: D4 sample prefix field shown read only (value 1)
+PASS  chromebook: D1 start flow 2.1 blocks START (0.5 L/min steps)
+PASS  chromebook: D1 start flow 0.5 blocks START (at least 1.0)
+PASS  chromebook: D1 start flow 2.0 passes the step rule
+PASS  chromebook: D3 START records the signed-in tech (field.test@envss.com.au)
+PASS  chromebook: D1 end flow pre-filled from start flow (2.0)
+PASS  chromebook: D1 STOP asks the tech to confirm the end flow
+PASS  chromebook: D1 end flow edited to any measured value (2.015) and recorded as measured
+PASS  chromebook: Podio push card on the AFM event; gate blocks (other pumps not run); push switched off by default
+PASS  chromebook: with afmSampleWrite on: dry run and Push disabled while the gate fails
+PASS  chromebook: no server function called (nothing sent to Podio)
+PASS  chromebook: no page errors
+PASS  chromebook1920: afm-sync-core and afm-sync loaded
+PASS  chromebook1920: Start AFM from Podio (3339 shape): 5 samples, prefix kept read only from Podio
+PASS  chromebook1920: baseline remembered from Podio (location-3 '1-', Sampled By 878130514)
+PASS  chromebook1920: D4 sample prefix field shown read only (value 1)
+PASS  chromebook1920: D1 start flow 2.1 blocks START (0.5 L/min steps)
+PASS  chromebook1920: D1 start flow 0.5 blocks START (at least 1.0)
+PASS  chromebook1920: D1 start flow 2.0 passes the step rule
+PASS  chromebook1920: D3 START records the signed-in tech (field.test@envss.com.au)
+PASS  chromebook1920: D1 end flow pre-filled from start flow (2.0)
+PASS  chromebook1920: D1 STOP asks the tech to confirm the end flow
+PASS  chromebook1920: D1 end flow edited to any measured value (2.015) and recorded as measured
+PASS  chromebook1920: Podio push card on the AFM event; gate blocks (other pumps not run); push switched off by default
+PASS  chromebook1920: with afmSampleWrite on: dry run and Push disabled while the gate fails
+PASS  chromebook1920: no server function called (nothing sent to Podio)
+PASS  chromebook1920: no page errors
+
+30 pass, 0 fail

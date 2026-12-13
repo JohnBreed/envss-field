@@ -1,0 +1,28 @@
+{
+ "item_id": 3405460936,
+ "app_id": 21120412,
+ "revision": 2,
+ "comment_count": 1,
+ "file_count": 0,
+ "fields": {
+  "AFM Event Reference": "ENVSS-HAZ-AFM-0019577-001-20261214",
+  "AFM Event Start Date": "2026-12-14 07:00:00",
+  "Generate Field Sheet/COC for Lab ": "Field Sheet/COC not Generated",
+  "Send Lab Field Sheet/ COC to Lab": "Field Sheet/COC not sent",
+  "AFM Event Final Report Status": "Final Report not Generated",
+  "Send Final Report to Client": "Report not sent",
+  "Next Final Report Count": "1",
+  "Next Field Sheet/COC Count": "1"
+ },
+ "comments": [
+  {
+   "comment_id": 2110239825,
+   "created_on": "2026-12-13 12:42:22",
+   "created_by": "AFM Event",
+   "author_id": 21120412,
+   "value": "GlobiMail Activated\n\n---------------------------------------\n\n*Fwd to: D57.RKC.3405460936@globimail.com*\n[Compose New Message >](http://www.globimail.com/l2/NEW.3wJx.4Yok.3pnmMYA/)",
+   "truncated": false
+  }
+ ],
+ "files": []
+}

@@ -1,0 +1,63 @@
+PASS  D1 start flow 1.0 / 1.5 / 2.0 / 2.5 / 3.0 ok
+PASS  D1 start flow 0.5 / 0.9 blocked (< 1.0)
+PASS  D1 start flow 2.1 / 2.05 / 1.9 blocked (off 0.5 step)
+PASS  D1 start flow missing blocked
+PASS  D1 end flow any measured value ok when confirmed
+PASS  D1 end flow not confirmed at STOP blocked
+PASS  D1 gate blocks Pump 1 at 2.1 L/min
+PASS  D1 gate blocks unconfirmed end flow
+PASS  D1 end flow 20% off start is a warning, not a block
+PASS  D1 field blank: no pump / rotameter / flow / time needed, never flagged
+PASS  D1 blank never writes pump, rotameter, flows or times
+PASS  D2 option ids from live schema text
+PASS  D2 map: none 1, pump_fault 2, flow_fault 3, compromised 4, damaged_filter (Filter failure) 4, overload 5
+PASS  D2 Pump 3 Filter failure -> pump-failed 4 (Sample Compromised)
+PASS  D2 Pump 4 pump fault -> pump-failed 2 (Pump Failed)
+PASS  D2 Pump 1 not rejected: Podio already No (1), skipped
+PASS  D2 unknown reject code blocks
+PASS  D3 Sampled By email from the signed-in tech; blank inherits it
+PASS  D3 tech not in Employees (Current) blocks the push
+PASS  D3 no signed-in tech recorded blocks
+PASS  D3 empty Podio Sampled By is filled with the Employees item id [878130514]
+PASS  D4 split '5 - South west corner pit'
+PASS  D4 split '1-' (3339 planned) = prefix 1, empty location
+PASS  D4 assemble '{prefix} - {location}'
+PASS  D4 typed '4 - East boundary' not doubled
+PASS  D4 blank always '0-Field Blank'
+PASS  D4 prefix falls back to sample number
+PASS  D4 prefix kept from Podio and read only (not re-derived)
+PASS  D4 location-3 strings
+PASS  D4 blank location left as '0-Field Blank' (skipped)
+PASS  D4 same location ignores spacing '5- x' vs '5 - x'
+PASS  D5 refuse push when generate-report = Generate Field Sheet/COC (no write)
+PASS  D5 refuse push when send-report = Confirmed - COC Sent to Lab (no write)
+PASS  D5 refuse push when send-report = Send Field Sheet/COC to Laboratory (no write)
+PASS  D5 refuse push when generate-final-report = Lab Results Loaded - Final Report Needed (no write)
+PASS  D5 refuse push when generate-final-report = *Event Canceled (no write)
+PASS  D5 3339 as read live: guard passes (CoC not generated / not sent / report not generated)
+PASS  gate: duplicate cowl blocks
+PASS  gate: 4-digit cowl blocks
+PASS  gate: missing pump blocks
+PASS  gate: stop before start blocks
+PASS  gate: same pump overlapping blocks
+PASS  gate: no field blank blocks
+PASS  gate: gap in sample numbers blocks
+PASS  gate: sample with no Podio item blocks (no creates in phase 1)
+PASS  plan: pump serial not in Sampling Pumps blocks
+PASS  plan: sample linked to another event blocks
+PASS  guard: event reference mismatch refused
+PASS  conflict: Podio location edited after pull -> Pump 2 not written, others applied
+PASS  replay: same request_id writes nothing twice
+PASS  partial failure: stops at the failed sample, later samples not attempted
+PASS  dry run: zero Podio writes, zero audit rows
+PASS  server switch off: live push refused, nothing written
+PASS  not signed in: denied
+PASS  live push (mock): writes use only allowed fields
+PASS  live push (mock): no write to the AFM Event item
+PASS  live push (mock): verify read-back flags calc mismatch (mock Podio did not recalc)
+PASS  live push (Podio stand-in): all 5 samples applied and verified (calc read-back matches)
+PASS  verify: spec example Pump 1 07:00:20-12:54:00 at 2.0 -> 354 min, 2.00 L/min, 708 L
+PASS  times: Perth stamp = UTC + 8 h
+PASS  edge function core is a byte-identical copy
+
+61 pass, 0 fail

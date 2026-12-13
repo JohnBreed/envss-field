@@ -1,0 +1,32 @@
+[
+ {
+  "item": 3405460939,
+  "sample": "Blank 0",
+  "status": "written",
+  "res": "{\"success\":true,\"outcome\":\"success\",\"item_id\":3405460939,\"revision\":1}"
+ },
+ {
+  "item": 3405460940,
+  "sample": "Pump 1",
+  "status": "written",
+  "res": "{\"success\":true,\"outcome\":\"success\",\"item_id\":3405460940,\"revision\":1}"
+ },
+ {
+  "item": 3405460941,
+  "sample": "Pump 2",
+  "status": "written",
+  "res": "{\"success\":true,\"outcome\":\"success\",\"item_id\":3405460941,\"revision\":1}"
+ },
+ {
+  "item": 3405460942,
+  "sample": "Pump 3",
+  "status": "written",
+  "res": "{\"success\":true,\"outcome\":\"success\",\"item_id\":3405460942,\"revision\":1}"
+ },
+ {
+  "item": 3405460944,
+  "sample": "Pump 4",
+  "status": "written",
+  "res": "{\"success\":true,\"outcome\":\"success\",\"item_id\":3405460944,\"revision\":1}"
+ }
+]
