@@ -1,0 +1,676 @@
+{
+ "event_item_id": 3405460936,
+ "taken": "2026-12-13T12:56:57.549Z",
+ "samples": [
+  {
+   "item_id": 3405460939,
+   "app_item_id": 18396,
+   "revision": 0,
+   "title": "0 - ENVSS-HAZ-AFM-0019577-001-null",
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-null"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 0
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Yes"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "0-Field Blank"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "start-flow-rate",
+     "id": 173128315,
+     "type": "number",
+     "values": [
+      {
+       "value": 0
+      }
+     ]
+    },
+    {
+     "ext": "end-flow-rate",
+     "id": 173128316,
+     "type": "number",
+     "values": [
+      {
+       "value": 0
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "No"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item_id": 3405460940,
+   "app_item_id": 18397,
+   "revision": 0,
+   "title": "1 - ENVSS-HAZ-AFM-0019577-001-null",
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-null"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 1
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "-"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "1-"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "No"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item_id": 3405460941,
+   "app_item_id": 18398,
+   "revision": 0,
+   "title": "2 - ENVSS-HAZ-AFM-0019577-001-null",
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-null"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 2
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "-"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "2-"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "No"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item_id": 3405460942,
+   "app_item_id": 18399,
+   "revision": 0,
+   "title": "3 - ENVSS-HAZ-AFM-0019577-001-null",
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-null"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 3
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "-"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "3-"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "No"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item_id": 3405460944,
+   "app_item_id": 18400,
+   "revision": 0,
+   "title": "4 - ENVSS-HAZ-AFM-0019577-001-null",
+   "fv": [
+    {
+     "ext": "referenece",
+     "id": 173314701,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "ENVSS-HAZ-AFM-0019577-001-null"
+      }
+     ]
+    },
+    {
+     "ext": "sample-number",
+     "id": 173192018,
+     "type": "number",
+     "values": [
+      {
+       "value": 4
+      }
+     ]
+    },
+    {
+     "ext": "default",
+     "id": 174337555,
+     "type": "category",
+     "values": [
+      {
+       "id": 2,
+       "text": "-"
+      }
+     ]
+    },
+    {
+     "ext": "job-site",
+     "id": 173128750,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 3405460936,
+       "app_id": 21120412,
+       "title": "20261214-TEST ONLY-0019577-TEST Client- Test Project",
+       "link": "https://podio.com/envsscomau/sampling/apps/afm-event/items/3339"
+      }
+     ]
+    },
+    {
+     "ext": "sample-by",
+     "id": 173128813,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 878130514,
+       "app_id": 21061319,
+       "title": "John Breed",
+       "link": "https://podio.com/envsscomau/employees/apps/employees/items/1"
+      }
+     ]
+    },
+    {
+     "ext": "location-3",
+     "id": 181683050,
+     "type": "text",
+     "values": [
+      {
+       "value": "4-"
+      }
+     ]
+    },
+    {
+     "ext": "rotameter",
+     "id": 174330547,
+     "type": "app",
+     "values": [
+      {
+       "item_id": 886991768,
+       "app_id": 21184220,
+       "title": "2520A4A40BNBN-NL-04",
+       "link": "https://podio.com/envsscomau/equipment/apps/rotameter/items/19"
+      }
+     ]
+    },
+    {
+     "ext": "monitoring-type",
+     "id": 182197567,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "Control"
+      }
+     ]
+    },
+    {
+     "ext": "pump-failed",
+     "id": 195014231,
+     "type": "category",
+     "values": [
+      {
+       "id": 1,
+       "text": "No"
+      }
+     ]
+    },
+    {
+     "ext": "sample-volume-lts",
+     "id": 173138060,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    },
+    {
+     "ext": "average-flow-rate",
+     "id": 173128329,
+     "type": "calculation",
+     "values": [
+      {
+       "value": "0.0000"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

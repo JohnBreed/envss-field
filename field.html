@@ -3974,6 +3974,7 @@ startGaps = function (t) {
   if (!t.pumpSerial) miss.push("Pump serial");
   if (!t.location) miss.push("Location");
   if (num(t.startFlow) == null) miss.push("Start flow");
+  else if (!t.startAt && window.ENVSS_AFM_SYNC && !ENVSS_AFM_SYNC.startFlowOk(t.startFlow).ok) miss.push("Start flow (0.5 L/min steps, at least 1.0)");   /* afm-sync decision 1 (John, 12 Dec 2026) */
   return miss;
 };
 const _optionalGaps33 = optionalGaps;
@@ -4105,8 +4106,11 @@ function fibreTrainHtml(t, ev) {
   } else {
     h += `<label>Pump serial</label>
       <div class="combo"><input id="pump" value="${esc(t.pumpSerial)}" placeholder="Type serial" autocomplete="off"><div class="suggest" id="sug-pump"></div></div>
+      <label>Sample prefix</label>
+      <input id="afmPrefix" value="${esc(window.ENVSS_AFM_SYNC ? ENVSS_AFM_SYNC.prefixOf(t) : (t.podioPrefix || t.sampleNo))}" disabled aria-describedby="afmPrefixHelp">
+      <p class="help" id="afmPrefixHelp">Read only. Podio shows the location as “${esc(window.ENVSS_AFM_SYNC ? ENVSS_AFM_SYNC.prefixOf(t) : t.sampleNo)} - your location”.</p>
       <label>Location</label>
-      <input id="location" value="${esc(t.location)}" placeholder="1 - North Eastern Boundary">
+      <input id="location" value="${esc(t.location)}" placeholder="North Eastern Boundary">
       <label>Start flow (L/min)</label>
       <input id="startFlow" inputmode="decimal" value="${esc(t.startFlow)}">
       <div class="row" style="margin:12px 0 6px;gap:10px;align-items:end">
@@ -11282,6 +11286,10 @@ window.HIRE_CATALOG = HIRE_CATALOG;
         plannedStart: text(f["sample-start-2"] && f["sample-start-2"].start) || (typeof f["sample-start-2"] === "string" ? f["sample-start-2"] : ""),
         plannedEnd: text(f["sample-end-2"] && f["sample-end-2"].start) || (typeof f["sample-end-2"] === "string" ? f["sample-end-2"] : ""),
         sampledBy: rel(f["sample-by"]).title,
+        /* afm-sync (13 Dec 2026): Podio ids / raw values kept as the push baseline (read only) */
+        sampledByIds: (Array.isArray(f["sample-by"]) ? f["sample-by"] : (f["sample-by"] ? [f["sample-by"]] : [])).map(x => x && x.item_id ? String(x.item_id) : "").filter(Boolean),
+        rotameterId: rel(f.rotameter).itemId, pumpId: rel(f.equipment).itemId, protoText: text(f["monitoring-type"]),
+        startFlowRaw: blank ? null : num(f["start-flow-rate"]), endFlowRaw: blank ? null : num(f["end-flow-rate"]),
         failed: text(f["pump-failed"]),
         reference: text(f.referenece)
       };
@@ -11477,6 +11485,7 @@ window.HIRE_CATALOG = HIRE_CATALOG;
       /* Podio times on a planned event are the office's planned start, not a real START. Shown, never used as START/STOP. */
       t.podioAfmItemId = s.itemId;
       t.podioAfm = { plannedStart: s.plannedStart, plannedEnd: s.plannedEnd, sampledBy: s.sampledBy, location: s.locationRaw, reference: s.reference };
+      try { if (window.ENVSS_AFM_SYNC) ENVSS_AFM_SYNC.rememberPodio(t, s); } catch (e) { console.warn("afm-sync baseline", e); }   /* afm-sync: read-only prefix + push baseline */
       t.podioFilled = Array.from(new Set(filled));
     });
     ev.podioAfm.lastResult = { filled: sum.filled.length, kept: sum.kept.length, conflicts: sum.conflicts.length, added: sum.added, skipped: sum.skipped.length };
@@ -16721,6 +16730,8 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
 </script>
 <script src="lab-status.js?v=48.25.0"></script>   <!-- v48.23.10 (6 Dec 2026 AWST): lab-stage chips beside the field badge, read-only from envss_lab_status / envss_lab_events; loaded last; see lab-status.js -->
 <script src="afm-status.js?v=48.25.0"></script>   <!-- v48.23.11 (6 Dec 2026 AWST): Podio AFM status by project item id from read-only view v_field_afm_status; write-back OFF (afmStatusWrite false); see afm-status.js -->
+<script src="afm-sync-core.js?v=48.25.0"></script>   <!-- afm-sync (13 Dec 2026 AWST, DRAFT): AFM outbound sync core (gate, Podio mapping, conflict-safe plan) -->
+<script src="afm-sync.js?v=48.25.0"></script>   <!-- afm-sync: Sampled By capture at START + "Podio push" card on AFM events; push OFF unless ENVSS_CONFIG.afmSampleWrite === true -->
 
 </body>
 </html>
