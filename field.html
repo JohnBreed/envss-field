@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ENVSS Field v48.23.12 (8 Dec 2026 AWST): v48.23.12 = v48.23.11 + Create COC never blocks (more than 15 analytes or 58 samples run onto continuation pages of the one CoC, #54), voided / rejected / not-used samples get no X and blank run time and volume (#53), gas-monitor readings left off, Page x of y footer.  Previously: v48.23.11 (6 Dec 2026 AWST): v48.23.11 = v48.23.10 + Mark event complete greyed out on completed events (#49), project-level lab status roll-up (#51), AFM cards keyed by Podio project item id with Podio AFM status and awaiting-lab flag, short labels (#50; read-only view v_field_afm_status, write-back OFF: afmStatusWrite false). v48.23.10.1 = v48.23.10 + project-level lab status (least-advanced stage across the project's events and samples, with counts) on the home list cards, the Awaiting lab / report group and the Project events header; read-only, DOM only, kill switch ENVSS_CONFIG.labProjectChips = false. v48.23.10 = v48.23.9 + lab-stage chip beside each sample's field badge (lab-status.js: At lab · batch · due, Results received, event CoC created / Report drafted / Report issued; read-only from envss_lab_status / envss_lab_events written by the Lab-Sync runner; Envirolab / MPL only; field badge and sync unchanged; fails open until the SQL is applied). v48.23.9: hide in-app New project (and keep manual event creation hidden); the only way to create an event is from a planned Podio event on a Podio project (Start fieldwork / Start AFM from Podio). Flags ALLOW_MANUAL_PROJECTS / ALLOW_MANUAL_EVENTS (or window.ENVSS_ALLOW_MANUAL_PROJECTS / ENVSS_ALLOW_MANUAL_EVENTS before load) bring the entry points back. Add sample and other in-event actions stay. Storage early warning (70%) only asks to Tap Sync now when something is waiting to upload. -->
-<!-- ENVSS Field v48.25.0 (12 Dec 2026 AWST): v48.25.0 = v48.24.0 (Scan to open + eq.envss.com.au fleet QR asset codes) + 9 Dec team field fixes (Minah / Marisabel / Ben: reminders and deep links stay in your own job, Podio titles never flip or read "Invalid date", linked samples share empty fields both ways, HPD on airborne samples, location after STOP, respirator Later blocks Mark complete, SLM LAeq / revive / hand-arm vibration, calibration merge + no future-day cal; end-flow pre-fill held) + chain of custody check-and-send switched on (From fieldapp@, read via ref), neutral flowmeter / rotameter end-flow confirm, SRS / DMIRS codes only counted on mining jobs. -->
+<!-- ENVSS Field v48.25.1 (13 Dec 2026 AWST): v48.25.1 = v48.25.0 + storage fix (#62): IndexedDB is the main device copy and the localStorage quick copy is capped at 2.5 M characters, so "Quick device storage is full" no longer shows with the full team history; unsynced edits are never left out of the quick copy; red banner only if IndexedDB itself fails; trimmed records edited after a reload no longer get a false "Merged with a newer copy" line.  v48.25.0 (12 Dec 2026 AWST): v48.25.0 = v48.24.0 (Scan to open + eq.envss.com.au fleet QR asset codes) + 9 Dec team field fixes (Minah / Marisabel / Ben: reminders and deep links stay in your own job, Podio titles never flip or read "Invalid date", linked samples share empty fields both ways, HPD on airborne samples, location after STOP, respirator Later blocks Mark complete, SLM LAeq / revive / hand-arm vibration, calibration merge + no future-day cal; end-flow pre-fill held) + chain of custody check-and-send switched on (From fieldapp@, read via ref), neutral flowmeter / rotameter end-flow confirm, SRS / DMIRS codes only counted on mining jobs. -->
 <!-- ENVSS Field v48.24.0 (12 Dec 2026 AWST): v48.24.0 = v48.23.13 + Scan to open (home Scan button, live camera viewfinder, photo and typed entry, #scan launch, rotameter Scan on sample rows) + fleet QR asset codes: https://eq.envss.com.au/ENVSS-<PREFIX>-<ID> or bare ENVSS-<PREFIX>-<ID> (PMP, ROT, DST, NSE, NSED, ENV-M, VEH ...) open an equipment card that links same-tab to https://eq.envss.com.au/<ASSET_CODE>; sample-row scans take the bare serial. v48.23.13 = v48.23.12 + Mark event complete no longer held back by a rejected / fault sample that has its reason recorded (an unused sample rejected as "Unused / not deployed" was blocked while the event badge said Samples complete). A rejected / fault sample with no reason still blocks. Not published. -->
 <!-- ENVSS Field v48.23.8 (6 Dec 2026 AWST): v48.23.8: each Podio project is its own card and page, labelled with its full title code (0019185-001, -002 ...); no pooling by 7-digit job number in the project list, Planned in Podio or the AFM start menu (display only; event codes, Drive and Lab-Sync folders and data unchanged). -->
 <!-- ENVSS Field v48.23.7 (5 Dec 2026 AWST): passive badges asked the respirator question at single STOP too; DMIRS-SRS on the Podio item sets Mining job? Yes (create + refresh for rule events; never No; no backfill by default). -->
@@ -34,7 +34,7 @@ try { (function () { var q = new URLSearchParams(location.hash.replace(/^#/, "")
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2D3A6A">
-  <title>ENVSS Field v48.25.0</title>
+  <title>ENVSS Field v48.25.1</title>
 
   <link rel="icon" href="logo.svg">
   <style>
@@ -432,7 +432,7 @@ body.has-fab { padding-bottom: 104px; }
   <header class="app-header">
     <img src="vOSog.png" alt="Environmental Site Services" onerror="this.src='logo.svg'">
     <div class="titles">
-      <h1>ENVSS Field <span class="app-version" id="appVersion">v48.25.0</span></h1>
+      <h1>ENVSS Field <span class="app-version" id="appVersion">v48.25.1</span></h1>
 
       <p id="whoLabel">Capture</p>
     </div>
@@ -449,16 +449,16 @@ body.has-fab { padding-bottom: 104px; }
     </div>
   </div>
   <div id="app"></div>
-  <script src="config.js?v=48.25.0"></script>
-  <script src="coc-send-core.js?v=48.25.0"></script>
-  <script src="coc-xlsx-fix.js?v=48.25.0"></script>
+  <script src="config.js?v=48.25.1"></script>
+  <script src="coc-send-core.js?v=48.25.1"></script>
+  <script src="coc-xlsx-fix.js?v=48.25.1"></script>
 
   <script src="noise.js"></script>
   <script src="vent.js"></script>   <!-- v48.19 vent (28 Nov 2026 AWST): vent survey measurements on Podio Vent Survey events; see vent.js -->
   <script>
 /* Core script inlined from app.js @ 138a583 (previously loaded via jsDelivr pin). Only change: APP_VERSION 30 -> 31. */
 const KEY = "envss-field-next-v32"; /* live field.html uses "envss-field-v04"; see LEGACY_KEY */
-const APP_VERSION = "48.25.0"; /* 2026-12-12 (AWST): v48.25.0 = v48.24.0 + 9 Dec team field fixes (daily-log reminders only for your own stops / no silent jump into another job (A, B, D), Podio title refresh guard (C), linked samples share empty fields, hearing protection on airborne samples, location flagged after STOP, respirator Later blocks Mark complete, SLM LAeq / revive / hand-arm vibration, calibration merge + no future-day cal; end-flow pre-fill held) + chain of custody check-and-send switched on (sent From fieldapp@, tech tick and every blocking check still required before Send; old versions never see the Send card), neutral end-flow confirm ("Flowmeter / rotameter reads X L/min: confirm"), SRS / DMIRS location codes only counted on mining (DMIRS) jobs and never block STOP. 2026-12-12 (AWST): v48.24.0 = v48.23.13 + Scan to open + eq.envss.com.au fleet QR asset codes. 2026-12-08 (AWST): v48.23.12 = Create COC multipage / no limits (#54) + voided rows no X, blank run time and volume (#53).  2026-12-06 (AWST): v48.23.11 = v48.23.10 + Mark event complete greyed out on completed events (#49), project-level lab status roll-up (#51), AFM cards keyed by Podio project item id with Podio AFM status and awaiting-lab flag, short labels (#50; read-only view v_field_afm_status, write-back OFF: afmStatusWrite false). v48.23.10.1 = v48.23.10 + lab status rolled up to the project (home list cards, Awaiting lab / report group sort + summary, Project events header: least-advanced stage across the events and samples with counts; read-only, lab-status.js only; ENVSS_CONFIG.labProjectChips = false turns it off). v48.23.10 = v48.23.9 + lab-stage chips (lab-status.js, read-only, painted after render; displayStatus / badge untouched; no lab data in db or sync payloads). v48.23.9 = v48.23.8 + hide in-app New project (ALLOW_MANUAL_PROJECTS, default off); events already only from a planned Podio event (ALLOW_MANUAL_EVENTS); storage early warning only asks to Tap Sync now when something is waiting to upload. v48.23.8 = v48.23.7 + each Podio project is its own card and page, labelled with its full title code (0019185-001, -002 ...); no pooling by 7-digit job number in the project list, Planned in Podio or the AFM start menu (display only; event codes, Drive and Lab-Sync folders and data unchanged). v48.23.7 = v48.23.6 + respirator asked at single-sample STOP for passive badges too (John t986u; blanks / static still skip); Podio DMIRS-SRS sets Mining job? Yes on create and on refresh for events made under the rule (FAM-62, never sets No, no backfill unless ENVSS_CONFIG.minesRefreshExisting). v48.23.6 = v48.23.5 + linked STOP follow-ups in order (air: end flow, respirator, comments; one daily log per worker; then noise: hearing protection, LAeq / LCpeak, meter photo); daily log shared by link (personTag), merged never replaced, never "Photo attached" without a photo, Take photo opens the right sample; noise entry-mode switch keeps LAeq / LCpeak (noise.js 48.23.6). v48.23.5 = v48.23.4 + one linked-sample fill notice per sample per session (persistent banner; one confirm then quiet copy; no full re-render / focus steal while typing). The Worker card (v48.20) had moved first name, last name and occupation out of #modeFields, so the old "wait while typing" guard missed them and a confirm popped after every field (0019401, 5 Dec).  2026-12-05 (AWST): v48.23.4 = v48.23.3 + rotameter pick-list and pump pick-list refresh from Podio through Supabase read-only views (v_field_rotameters, v_field_pumps) at most every 15 min while the app is open (was: fixed 3 Nov copy / once per page load), decommissioned items left out, built-in lists refreshed 5 Dec and kept as the offline fallback, SKC Chek-Mate 375-0550 (0-5 L/min) S/N 23555271, cal due 30/03/2027 added (Minah), pump picker keeps Out Of Service pumps in the list, labelled as such, and still warns when picked.  2026-12-03 (AWST): v48.23.3 = v48.23.2 + passive badge numbers on the COC Client Sample ID (labSampleId: mediaId first, else badgeId; badge volume N/A).  2026-12-01 (AWST): v48.23.2 = v48.23.1 + server change stamp (sync-load.js): when envss_* tables have server_updated_at (night SQL 05_server_stamp.sql), polls fetch only rows the server changed since the last poll (15 s overlap); the id + updated_at comparison still runs every 10 min; falls back to v48.23.1 if the column is missing.  2026-12-01 (AWST): v48.23.1 = v48.23 + sync load fix after the 1 Dec Supabase outage (sync-load.js): one activity pull at a time (no stacking every 8 s), polls fetch id + updated_at only and download payloads just for new / changed rows (full download on open and every 10 min), 30 s read / 60 s write time limits on Supabase REST calls, back-off with jitter after a failed pull (15 s to 5 min; Sync now skips it). The send queue is unchanged: unsent saves stay on the device and upload when Supabase answers.  2026-11-30 (AWST): v48.23 = v48.22 + SLM workflow on noise events (John t918u): event choice Measurement by SLM / Dose badge; SLM setup (make / model, serial, lab calibration date; always Type 1, not asked) and a daily pre-cal + end-of-day check per meter; Area / Task readings with date, start, stop, duration, LAeq, LCpeak, LCeq, optional LAmax / LA90 / LA10, overload and SLM record ID from the meter-screen photo (Vision, then on-device) or typed; noise description / source; spectrum photo (LZeq 16 Hz to 16 kHz, Drive name _spectrum_; per-row crop re-read for disputed bands; required at LCpeak >= 140 dB(C) or LAeq > 110 dB(A), photo first, typed bands only as a fallback); affected-area extent + distance required at LAeq >= 85 dB(A); required items block Save & next / Done unless the reading is voided with a reason; Save & next; compact reading list. Older noise samples keep their screens.  2026-11-30 (AWST): v48.22 = v48.21 + COC Form 302 .xlsx that opens in desktop Excel (MPL "corrupted file" on 0019145 / 0019185): ExcelJS sheetPr order fixed (template outlinePr dropped) and the file tidied by coc-xlsx-fix.js (font order, oneCellAnchor editAs, absolute print area).  2026-11-30 (AWST): v48.21 = v48.20 + Also-stop field audits and end-location copy (snapshot refreshed so open later does not re-log), audit who from the signed-in Google account, meter-screen Drive photos named _meter_, rotameter apply-all skips passive badges, new-sample shift date defaults to today (AWST) with Today / Tomorrow buttons, noise cal backfill keeps the original stamp.  2026-11-29 (AWST): v48.20 = v48.19 + "Import field CSV" hidden from the project ☰ menu (no menu when nothing is in it) + storage fix (quick copy trims synced audit trails, full copy in IndexedDB, 70% early warning, old v04 copy moved to IndexedDB) + Worker card at the top of personal samples (first name + occupation to START; last name and sex optional) + IRSST hidden on noise + dose-badge calibration = level + CAL OK tickbox.  2026-11-27 (AWST): v48.19 = v48.18 + lock-down guards (laptop START/STOP warning + office approval, 14 h STOP warning, head/cowl already running, company suggestions, noise calibration warning (blocks from 1 Dec 2026) + drift warning, reason to change a stopped sample after a 5 min grace, late manual start comment (required from 4 Dec 2026), missing-location notice, rotameter pick-list, company "Did you mean", name / company capitalisation, sample deep links, sync counter fix for deleted samples). v48.18 = v48.17 + same-device save clash fix (stale-pull guard, own-save memory, list-union merge) + second tab read-only + quieter same-device merge audits; auto-update never reloads while a save is in flight. 2026-11-27 (AWST): v48.17 = v48.16 + photo Drive-status badge "Photo saved to device. Drive upload pending" (was "Waiting for Drive"; "In Drive" unchanged), wrapping under the thumbnail. 2026-11-27 (AWST): v48.16 = v48.15 + safe auto-update (new worker waits and is switched in with a reload only when nothing is being edited or uploaded; "Updated to v48.16" toast) and a minimum version from app_settings.min_field_app_version (below it, online: forced update, new work blocked until it applies; fails open). 2026-11-27 (AWST): v48.15 = v48.14 + plain "Checked Podio … · last Podio change …" status (sync check time from v_field_podio_sync). 2026-11-26 (AWST): v48.14 = v48.13 + auto-create hygiene field events from Podio HYG events (item 11, PR #16; was numbered 48.7 in the draft). 2026-11-26 (AWST): v48.13 = v48.12 + technician electronic sign-off from the signed-in Google account (only the person tested signs on the phone), a How to link on fit-test events (help/fit-test.html: video + step guide), one Drive copy per fit-test PDF/zip (was queued twice, second copy named _2), fit testing as a standalone event type (no linked hygiene event picker; old parentEventId values are ignored), Drive folder {job}_Field-App/Fit-Tests, and an offline on-device OCR fallback (Tesseract.js 5.1.1, cached in Cache Storage after one online load; Vision re-reads it when back online only if no field was edited). 2026-11-25 (AWST): v48.12 = v48.11 + a closer TSI PortaCount PDF layout (right-aligned labels, signature lines, no boxes) and a slim branded header (ENVSS logo, clickable https://envss.com.au and mailto:admin@envss.com.au). 2026-11-25 (AWST): v48.11 = v48.10 + TSI-layout OCR (multi-column, taskbar clip, validated exercises, silent US dates) and a TSI-style signed/unsigned PDF with no photo page. 2026-11-25 (AWST): v48.10 = v48.9 + Vision box-based fit-test OCR and IndexedDB photo/PDF storage (no data URLs in localStorage or envss_fit_reports). 2026-11-25 (AWST): v48.9 = v48.8 + respirator fit testing (type fit, {job}-FIT-{seq}, photo OCR, signatures, A4 PDF, Drive Fit Test folder). 2026-11-25 (AWST): v48.8 = v48.7 + start flow pre-fills end flow on airborne (hygiene + AFM) samples, and STOP asks “Was there a deviation from the initial flow rate?” (No = end flow equals start, or enter a different end flow; audit records the choice; existing tolerance warnings stay). This supersedes draft PR #15 guard (a) (end flow locked until STOP; warn if end equals start). 2026-11-25: v48.7 = v48.6 + Linked Sample A, B, … (link personal samples at prep with no name; confirm before a name / DOB / sex / company / occupation / SEG / respirator answer fills the rest of the group; person fields never fill started samples, respirator answers do after the confirm; never rejected / fault samples or another person). 2026-11-23: v48.6 = v48.5 + project list Layout A (grouped by when work is happening, one card per job, Site Works Attended by on hygiene events and Sample Submitted by on AFM samples). Drafts #14–#17 still titled v48.6/v48.7 will be renumbered later. v48.5 = v48.4 + AFM pull of every event at Podio Report not sent (and a read-only project stub when that job is missing from envss_projects). v48.4 = v48.3 + next / previous arrows. v48.3 = time capture lock, COC / Mark complete gate, not used / void. v48.2 = AFM field-app + read-only Podio pull.  */
+const APP_VERSION = "48.25.1"; /* 2026-12-13 (AWST): v48.25.1 = v48.25.0 + storage fix (#62, IndexedDB-first device store).  2026-12-12 (AWST): v48.25.0 = v48.24.0 + 9 Dec team field fixes (daily-log reminders only for your own stops / no silent jump into another job (A, B, D), Podio title refresh guard (C), linked samples share empty fields, hearing protection on airborne samples, location flagged after STOP, respirator Later blocks Mark complete, SLM LAeq / revive / hand-arm vibration, calibration merge + no future-day cal; end-flow pre-fill held) + chain of custody check-and-send switched on (sent From fieldapp@, tech tick and every blocking check still required before Send; old versions never see the Send card), neutral end-flow confirm ("Flowmeter / rotameter reads X L/min: confirm"), SRS / DMIRS location codes only counted on mining (DMIRS) jobs and never block STOP. 2026-12-12 (AWST): v48.24.0 = v48.23.13 + Scan to open + eq.envss.com.au fleet QR asset codes. 2026-12-08 (AWST): v48.23.12 = Create COC multipage / no limits (#54) + voided rows no X, blank run time and volume (#53).  2026-12-06 (AWST): v48.23.11 = v48.23.10 + Mark event complete greyed out on completed events (#49), project-level lab status roll-up (#51), AFM cards keyed by Podio project item id with Podio AFM status and awaiting-lab flag, short labels (#50; read-only view v_field_afm_status, write-back OFF: afmStatusWrite false). v48.23.10.1 = v48.23.10 + lab status rolled up to the project (home list cards, Awaiting lab / report group sort + summary, Project events header: least-advanced stage across the events and samples with counts; read-only, lab-status.js only; ENVSS_CONFIG.labProjectChips = false turns it off). v48.23.10 = v48.23.9 + lab-stage chips (lab-status.js, read-only, painted after render; displayStatus / badge untouched; no lab data in db or sync payloads). v48.23.9 = v48.23.8 + hide in-app New project (ALLOW_MANUAL_PROJECTS, default off); events already only from a planned Podio event (ALLOW_MANUAL_EVENTS); storage early warning only asks to Tap Sync now when something is waiting to upload. v48.23.8 = v48.23.7 + each Podio project is its own card and page, labelled with its full title code (0019185-001, -002 ...); no pooling by 7-digit job number in the project list, Planned in Podio or the AFM start menu (display only; event codes, Drive and Lab-Sync folders and data unchanged). v48.23.7 = v48.23.6 + respirator asked at single-sample STOP for passive badges too (John t986u; blanks / static still skip); Podio DMIRS-SRS sets Mining job? Yes on create and on refresh for events made under the rule (FAM-62, never sets No, no backfill unless ENVSS_CONFIG.minesRefreshExisting). v48.23.6 = v48.23.5 + linked STOP follow-ups in order (air: end flow, respirator, comments; one daily log per worker; then noise: hearing protection, LAeq / LCpeak, meter photo); daily log shared by link (personTag), merged never replaced, never "Photo attached" without a photo, Take photo opens the right sample; noise entry-mode switch keeps LAeq / LCpeak (noise.js 48.23.6). v48.23.5 = v48.23.4 + one linked-sample fill notice per sample per session (persistent banner; one confirm then quiet copy; no full re-render / focus steal while typing). The Worker card (v48.20) had moved first name, last name and occupation out of #modeFields, so the old "wait while typing" guard missed them and a confirm popped after every field (0019401, 5 Dec).  2026-12-05 (AWST): v48.23.4 = v48.23.3 + rotameter pick-list and pump pick-list refresh from Podio through Supabase read-only views (v_field_rotameters, v_field_pumps) at most every 15 min while the app is open (was: fixed 3 Nov copy / once per page load), decommissioned items left out, built-in lists refreshed 5 Dec and kept as the offline fallback, SKC Chek-Mate 375-0550 (0-5 L/min) S/N 23555271, cal due 30/03/2027 added (Minah), pump picker keeps Out Of Service pumps in the list, labelled as such, and still warns when picked.  2026-12-03 (AWST): v48.23.3 = v48.23.2 + passive badge numbers on the COC Client Sample ID (labSampleId: mediaId first, else badgeId; badge volume N/A).  2026-12-01 (AWST): v48.23.2 = v48.23.1 + server change stamp (sync-load.js): when envss_* tables have server_updated_at (night SQL 05_server_stamp.sql), polls fetch only rows the server changed since the last poll (15 s overlap); the id + updated_at comparison still runs every 10 min; falls back to v48.23.1 if the column is missing.  2026-12-01 (AWST): v48.23.1 = v48.23 + sync load fix after the 1 Dec Supabase outage (sync-load.js): one activity pull at a time (no stacking every 8 s), polls fetch id + updated_at only and download payloads just for new / changed rows (full download on open and every 10 min), 30 s read / 60 s write time limits on Supabase REST calls, back-off with jitter after a failed pull (15 s to 5 min; Sync now skips it). The send queue is unchanged: unsent saves stay on the device and upload when Supabase answers.  2026-11-30 (AWST): v48.23 = v48.22 + SLM workflow on noise events (John t918u): event choice Measurement by SLM / Dose badge; SLM setup (make / model, serial, lab calibration date; always Type 1, not asked) and a daily pre-cal + end-of-day check per meter; Area / Task readings with date, start, stop, duration, LAeq, LCpeak, LCeq, optional LAmax / LA90 / LA10, overload and SLM record ID from the meter-screen photo (Vision, then on-device) or typed; noise description / source; spectrum photo (LZeq 16 Hz to 16 kHz, Drive name _spectrum_; per-row crop re-read for disputed bands; required at LCpeak >= 140 dB(C) or LAeq > 110 dB(A), photo first, typed bands only as a fallback); affected-area extent + distance required at LAeq >= 85 dB(A); required items block Save & next / Done unless the reading is voided with a reason; Save & next; compact reading list. Older noise samples keep their screens.  2026-11-30 (AWST): v48.22 = v48.21 + COC Form 302 .xlsx that opens in desktop Excel (MPL "corrupted file" on 0019145 / 0019185): ExcelJS sheetPr order fixed (template outlinePr dropped) and the file tidied by coc-xlsx-fix.js (font order, oneCellAnchor editAs, absolute print area).  2026-11-30 (AWST): v48.21 = v48.20 + Also-stop field audits and end-location copy (snapshot refreshed so open later does not re-log), audit who from the signed-in Google account, meter-screen Drive photos named _meter_, rotameter apply-all skips passive badges, new-sample shift date defaults to today (AWST) with Today / Tomorrow buttons, noise cal backfill keeps the original stamp.  2026-11-29 (AWST): v48.20 = v48.19 + "Import field CSV" hidden from the project ☰ menu (no menu when nothing is in it) + storage fix (quick copy trims synced audit trails, full copy in IndexedDB, 70% early warning, old v04 copy moved to IndexedDB) + Worker card at the top of personal samples (first name + occupation to START; last name and sex optional) + IRSST hidden on noise + dose-badge calibration = level + CAL OK tickbox.  2026-11-27 (AWST): v48.19 = v48.18 + lock-down guards (laptop START/STOP warning + office approval, 14 h STOP warning, head/cowl already running, company suggestions, noise calibration warning (blocks from 1 Dec 2026) + drift warning, reason to change a stopped sample after a 5 min grace, late manual start comment (required from 4 Dec 2026), missing-location notice, rotameter pick-list, company "Did you mean", name / company capitalisation, sample deep links, sync counter fix for deleted samples). v48.18 = v48.17 + same-device save clash fix (stale-pull guard, own-save memory, list-union merge) + second tab read-only + quieter same-device merge audits; auto-update never reloads while a save is in flight. 2026-11-27 (AWST): v48.17 = v48.16 + photo Drive-status badge "Photo saved to device. Drive upload pending" (was "Waiting for Drive"; "In Drive" unchanged), wrapping under the thumbnail. 2026-11-27 (AWST): v48.16 = v48.15 + safe auto-update (new worker waits and is switched in with a reload only when nothing is being edited or uploaded; "Updated to v48.16" toast) and a minimum version from app_settings.min_field_app_version (below it, online: forced update, new work blocked until it applies; fails open). 2026-11-27 (AWST): v48.15 = v48.14 + plain "Checked Podio … · last Podio change …" status (sync check time from v_field_podio_sync). 2026-11-26 (AWST): v48.14 = v48.13 + auto-create hygiene field events from Podio HYG events (item 11, PR #16; was numbered 48.7 in the draft). 2026-11-26 (AWST): v48.13 = v48.12 + technician electronic sign-off from the signed-in Google account (only the person tested signs on the phone), a How to link on fit-test events (help/fit-test.html: video + step guide), one Drive copy per fit-test PDF/zip (was queued twice, second copy named _2), fit testing as a standalone event type (no linked hygiene event picker; old parentEventId values are ignored), Drive folder {job}_Field-App/Fit-Tests, and an offline on-device OCR fallback (Tesseract.js 5.1.1, cached in Cache Storage after one online load; Vision re-reads it when back online only if no field was edited). 2026-11-25 (AWST): v48.12 = v48.11 + a closer TSI PortaCount PDF layout (right-aligned labels, signature lines, no boxes) and a slim branded header (ENVSS logo, clickable https://envss.com.au and mailto:admin@envss.com.au). 2026-11-25 (AWST): v48.11 = v48.10 + TSI-layout OCR (multi-column, taskbar clip, validated exercises, silent US dates) and a TSI-style signed/unsigned PDF with no photo page. 2026-11-25 (AWST): v48.10 = v48.9 + Vision box-based fit-test OCR and IndexedDB photo/PDF storage (no data URLs in localStorage or envss_fit_reports). 2026-11-25 (AWST): v48.9 = v48.8 + respirator fit testing (type fit, {job}-FIT-{seq}, photo OCR, signatures, A4 PDF, Drive Fit Test folder). 2026-11-25 (AWST): v48.8 = v48.7 + start flow pre-fills end flow on airborne (hygiene + AFM) samples, and STOP asks “Was there a deviation from the initial flow rate?” (No = end flow equals start, or enter a different end flow; audit records the choice; existing tolerance warnings stay). This supersedes draft PR #15 guard (a) (end flow locked until STOP; warn if end equals start). 2026-11-25: v48.7 = v48.6 + Linked Sample A, B, … (link personal samples at prep with no name; confirm before a name / DOB / sex / company / occupation / SEG / respirator answer fills the rest of the group; person fields never fill started samples, respirator answers do after the confirm; never rejected / fault samples or another person). 2026-11-23: v48.6 = v48.5 + project list Layout A (grouped by when work is happening, one card per job, Site Works Attended by on hygiene events and Sample Submitted by on AFM samples). Drafts #14–#17 still titled v48.6/v48.7 will be renumbered later. v48.5 = v48.4 + AFM pull of every event at Podio Report not sent (and a read-only project stub when that job is missing from envss_projects). v48.4 = v48.3 + next / previous arrows. v48.3 = time capture lock, COC / Mark complete gate, not used / void. v48.2 = AFM field-app + read-only Podio pull.  */
 /* v48.19 (John, 28 Nov 2026 2:35 pm AWST): events come from Podio. Creating one by hand is switched off. Set to true to bring the
    entry points back (☰ > Add event not in Podio, Create event, the fit "New event" type) if Podio fails. Existing hand-made events
    still open, edit, sync and export. Tests can set window.ENVSS_ALLOW_MANUAL_EVENTS = true before load. */
@@ -843,6 +843,8 @@ function safeSetItem(key, value) {
     const quota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
     /* v48.20: the full device copy is also kept in IndexedDB (A14, much larger allowance) and restored on reload,
        so a full quick-store is not data loss while that copy is healthy (window._envssBackupOk is set by the v46 block). */
+    /* v48.26 (IndexedDB-first): while the IndexedDB copy is healthy a full quick store is not a problem for staff, so no red banner. */
+    if (quota && window._envssBackupOk === true) { console.info("[ENVSS] quick store full for " + key + "; IndexedDB copy is healthy"); return false; }
     storageWarning = quota
       ? (window._envssBackupOk !== false
           ? "Quick device storage is full. Your data is still saved in the device's backup store and syncs to Supabase while online. Tap Sync now before going out of signal."
@@ -954,6 +956,7 @@ function load() {
       /* v48.20: records whose audit trail was trimmed in this quick copy (the full trail is in Supabase and the IndexedDB copy) */
       (Array.isArray(d0._stripped) ? d0._stripped : []).forEach(k => auditStripped.add(String(k)));
       delete d0._stripped;
+      quickTakeOmitted(d0);
       return d0;
     }
     const legacy = localStorage.getItem(LEGACY_KEY);
@@ -1000,6 +1003,76 @@ const auditStripped = new Set();         /* "coll:id" of in-memory records that 
 window.envssAuditStripped = auditStripped;
 const slimHashMemo = new Map();
 let storageUse = { chars: 0, pct: 0, at: 0, other: 0, otherAt: 0 };
+/* ===== v48.26 IndexedDB-first device store (John 13 Dec 2026, "Quick device storage is full" on v48.25.0).
+   Cause: by 13 Dec Supabase held 876 samples (9.8 MB, 8.3 MB audit) + 74 events (4.7 MB) + 41 fit reports (1.3 MB, 0.9 MB client
+   signatures). Even with v48.20's last-10 audit trim the quick copy needed ~5.5 M characters: samples 3.8 M (2.3 M of it the last
+   10 audit lines), fit reports 1.3 M, events 0.3 M, so the 5 MB localStorage write failed on every save.
+   Fix: the full copy lives in IndexedDB ("envss-field-v46" / "state", already written after every save, much larger allowance).
+   localStorage keeps a bounded quick copy (QUICK_BUDGET). When the whole thing does not fit, the quick copy becomes "partial":
+     - ALWAYS kept: every event, project, deletion, hire, catalog and every sample / fit report that is pending or not yet confirmed
+       by Supabase (no sync hash). Unsynced edits are never left out;
+     - synced samples / fit reports are kept newest first until the budget is used; the rest are listed in _omitted
+       (they are in Supabase AND in the IndexedDB copy);
+     - partial mode is only used after an IndexedDB write has been read back this session (window._envssIdbVerified);
+     - on reload the omitted records are filled back from IndexedDB, but only when they match their last synced hash
+       (otherwise they come back from Supabase on the next pull; an old copy is never re-sent over newer data);
+     - nothing is written to IndexedDB until that restore has finished (window._envssHydrated), so a half-loaded copy never
+       overwrites the full one. ===== */
+const QUICK_BUDGET = 2500000;            /* characters for KEY + SYNC_KEY; leaves room for the small keys and other caches */
+const OMIT_COLLS = ["trains", "fitReports"];
+const carryOmitted = { trains: new Set(), fitReports: new Set() };   /* ids omitted from the quick copy and not in memory yet */
+const quickSizeMemo = new Map();
+let quickInfo = { mode: "full", omitted: 0, chars: 0, failed: false, at: "" };
+window._envssQuick = quickInfo;
+function quickTakeOmitted(d) {
+  const om = d && d._omitted;
+  OMIT_COLLS.forEach(c => { carryOmitted[c].clear(); (om && Array.isArray(om[c]) ? om[c] : []).forEach(id => carryOmitted[c].add(String(id))); });
+  window._envssQuickPartial = OMIT_COLLS.some(c => carryOmitted[c].size > 0);
+  if (d) { delete d._omitted; delete d._quick; }
+  return d;
+}
+window.envssQuickTakeOmitted = quickTakeOmitted;
+function quickRecSize(coll, id, hash, rec) {
+  const k = coll + ":" + id + "|" + hash;
+  let n = quickSizeMemo.get(k);
+  if (n == null) { n = JSON.stringify(rec).length + 1; quickSizeMemo.set(k, n); if (quickSizeMemo.size > 20000) quickSizeMemo.clear(); }
+  return n;
+}
+function isQuota(e) { return !!e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014); }
+/* build the quick copy within budget (null budget = everything). Returns { json, omitted, partial }. */
+function buildQuick(out, slimHash, budget, stLen) {
+  OMIT_COLLS.forEach(coll => { const have = new Set((out[coll] || []).map(r => String(recId(coll, r)))); carryOmitted[coll].forEach(id => { if (have.has(id)) carryOmitted[coll].delete(id); }); });
+  const omitted = {}; let partial = false;
+  OMIT_COLLS.forEach(c => { omitted[c] = Array.from(carryOmitted[c]); });
+  let o = out;
+  if (budget != null) {
+    const rest = Object.assign({}, out); OMIT_COLLS.forEach(c => { rest[c] = []; });
+    let base = JSON.stringify(rest).length + (stLen || 0);
+    const optional = [];
+    OMIT_COLLS.forEach(coll => (out[coll] || []).forEach(rec => {
+      const id = recId(coll, rec), h = id != null && syncState.hash[coll] ? syncState.hash[coll][id] : undefined;
+      if (id == null || h === undefined || syncState.pending[coll + ":" + id] || DEMO_IDS.has(id)) { base += JSON.stringify(rec).length + 1; return; }
+      const sh = (slimHash[coll] && slimHash[coll][id]) || h;
+      optional.push({ coll, id: String(id), size: quickRecSize(coll, id, sh, rec), at: String(rec.updatedAt || rec.endAt || rec.startAt || "") });
+    }));
+    const total = base + optional.reduce((n, x) => n + x.size, 0);
+    if (total > budget) {
+      partial = true;
+      optional.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+      let used = base; const drop = { trains: new Set(), fitReports: new Set() };
+      optional.forEach(x => { if (used + x.size <= budget) used += x.size; else drop[x.coll].add(x.id); });
+      o = Object.assign({}, out);
+      OMIT_COLLS.forEach(c => {
+        if (!drop[c].size) return;
+        o[c] = (out[c] || []).filter(r => !drop[c].has(String(recId(c, r))));
+        drop[c].forEach(id => { omitted[c].push(id); if (slimHash[c]) delete slimHash[c][id]; });
+      });
+    }
+  }
+  const any = OMIT_COLLS.some(c => omitted[c].length);
+  if (any) { o = o === out ? Object.assign({}, out) : o; o._omitted = omitted; o._quick = "partial"; }
+  return { json: JSON.stringify(o), omitted, partial: any };
+}
 function slimForDevice(coll, rec) {
   if (!rec || !Array.isArray(rec.audit)) return null;
   const id = recId(coll, rec), key = coll + ":" + id;
@@ -1058,18 +1131,41 @@ function persist() {
       return s.slim;
     });
   });
+  /* v48.26: keep the "trimmed" mark on a trimmed record that is now edited (pending), so after a reload the send still joins the
+     full Supabase audit trail back on instead of treating it as a clash with another device */
+  { const sset = new Set(stripped); auditStripped.forEach(k => { if (!sset.has(k)) { sset.add(k); stripped.push(k); } }); }
   out._stripped = stripped;
-  const json = JSON.stringify(out);
-  const ok = safeSetItem(KEY, json);
+  /* v48.26: bounded quick copy (see QUICK_BUDGET). Partial only once IndexedDB is proven to hold the full copy. */
+  const idbOk = window._envssIdbVerified === true && window._envssBackupOk !== false;
+  const stLen = quickInfo.stLen || 0;
+  const tries = idbOk ? [QUICK_BUDGET, Math.max(300000, LS_LIMIT_CHARS - otherStorageChars() - stLen - 400000), 0] : [null];
+  let json = "", ok = false, err = null, q = null;
+  for (let i = 0; i < tries.length; i++) {
+    q = buildQuick(out, slimHash, tries[i], stLen);
+    json = q.json;
+    try { localStorage.setItem(KEY, json); ok = true; err = null; break; } catch (e) { err = e; if (!isQuota(e)) break; }
+  }
   const base = {};
   Object.keys(syncState.base).forEach(id => { if (keepIds.has(id)) base[id] = syncState.base[id]; });
   const st = Object.assign({}, syncState, { base, hash: Object.assign({}, syncState.hash, { projects: {},
     events: Object.assign({}, syncState.hash.events, slimHash.events), trains: Object.assign({}, syncState.hash.trains, slimHash.trains) }) });
   const stJson = JSON.stringify(st);
-  const ok2 = safeSetItem(SYNC_KEY, stJson);
+  let ok2 = false;
+  try { localStorage.setItem(SYNC_KEY, stJson); ok2 = true; } catch (e) { err = err || e; }
+  Object.assign(quickInfo, { mode: !ok ? "failed" : q && q.partial ? "partial" : "full", omitted: q ? OMIT_COLLS.reduce((n, c) => n + q.omitted[c].length, 0) : 0,
+    chars: json.length + stJson.length, stLen: stJson.length, failed: !(ok && ok2), at: new Date().toISOString() });
+  if (!(ok && ok2)) {
+    console.warn("[ENVSS] quick store write failed", err);
+    if (window._envssBackupOk === false) {
+      storageWarning = isQuota(err)
+        ? "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."
+        : "Could not save on this device: " + (err && err.message || err);
+    }
+    /* backup state unknown or healthy: the IndexedDB copy is written straight after this (persist wrapper); its result decides any banner */
+  }
   const hadEarly = storageUse.pct >= 70;
   noteStorageUse(json.length + stJson.length + KEY.length + SYNC_KEY.length + otherStorageChars());
-  if (ok && ok2 && storageWarning) { storageWarning = ""; paintSyncBar(); }
+  if ((ok && ok2 || window._envssBackupOk === true) && storageWarning && /storage|save on this device/i.test(storageWarning)) { storageWarning = ""; paintSyncBar(); }
   else if (hadEarly !== (storageUse.pct >= 70)) paintSyncBar();
   return ok && ok2;
 }
@@ -10712,9 +10808,30 @@ window.HIRE_CATALOG = HIRE_CATALOG;
   function backupNow() {
     clearTimeout(backupTimer);
     if (window.envssReadOnly) return Promise.resolve();   /* v48.18: second tab: no IndexedDB writes */
+    if (!window._envssHydrated) return Promise.resolve();  /* v48.26: never write before the IndexedDB copy has been read back in */
     const snap = { savedAt: db._savedAt || nowIso(), db: JSON.parse(JSON.stringify(db)), sync: JSON.parse(JSON.stringify(syncState)), appVersion: APP_VERSION };
-    return idbPut("state", snap).then(() => { lastBackupAt = snap.savedAt; backupErr = ""; window._envssBackupOk = true; })
-      .catch(e => { backupErr = String(e && e.message || e); window._envssBackupOk = false;
+    const nT = (snap.db.trains || []).length;
+    return idbPut("state", snap).then(async () => {
+      lastBackupAt = snap.savedAt; backupErr = ""; window._envssBackupOk = true;
+      if (window._envssIdbVerified !== true) {
+        /* v48.26: read the copy back once per session before the quick copy may leave anything out */
+        const back = await idbGet("state");
+        if (back && back.savedAt === snap.savedAt && back.db && (back.db.trains || []).length === nT) {
+          window._envssIdbVerified = true;
+          if (quickInfo.failed) { try { persist(); } catch (e) {} }   /* quick copy did not fit: write the bounded one now */
+        }
+      }
+      if (storageWarning && /storage|save on this device/i.test(storageWarning)) { storageWarning = ""; try { paintSyncBar(); } catch (e) {} }
+    })
+      .catch(e => { backupErr = String(e && e.message || e); const was = window._envssIdbVerified; window._envssBackupOk = false; window._envssIdbVerified = false;
+        /* v48.26: IndexedDB itself failed. Red banner when the quick copy is not complete on its own. */
+        if (quickInfo.failed || quickInfo.mode === "partial") {
+          storageWarning = isQuota(e) || /quota/i.test(backupErr)
+            ? "Device storage is full (this phone or Chromebook has no space left). Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."
+            : "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline.";
+          try { paintSyncBar(); } catch (e2) {}
+        }
+        if (was === true) { try { persist(); } catch (e3) {} }    /* go back to a complete quick copy if it fits */
         /* v48.20: if the IndexedDB copy also fails, the quick-store wording must say changes are at risk */
         if (storageWarning) { storageWarning = "Device storage is full. Changes are kept in memory and still sync to Supabase while online, but will be lost if this page is closed offline."; try { paintSyncBar(); } catch (e2) {} } });
   }
@@ -10758,27 +10875,57 @@ window.HIRE_CATALOG = HIRE_CATALOG;
     try { scanDirty(); if (navigator.onLine) { flushQueue(); pullActivity(); } } catch (e) {}
   });
   /* restore: if this device's main copy is missing or older than the second copy, use the second copy */
+  /* v48.26: put samples / fit reports left out of a partial quick copy back from the IndexedDB copy (only exact synced copies) */
+  function fillOmitted(b) {
+    let n = 0;
+    if (!b || !b.db) return 0;
+    OMIT_COLLS.forEach(coll => {
+      const c = carryOmitted[coll]; if (!c.size) return;
+      if (!Array.isArray(db[coll])) db[coll] = [];
+      const have = new Set(db[coll].map(r => String(recId(coll, r))));
+      const src = new Map((b.db[coll] || []).map(r => [String(recId(coll, r)), r]));
+      Array.from(c).forEach(id => {
+        if (have.has(id)) { c.delete(id); return; }
+        const rec = src.get(id); if (!rec) return;
+        const h = syncState.hash[coll] && syncState.hash[coll][id];
+        if (h === undefined || snapOf(coll, rec) !== h) return;      /* older copy: Supabase pull brings the current one */
+        if (coll === "trains" && !rec.audit) rec.audit = [];
+        db[coll].push(rec); c.delete(id); n++;
+      });
+    });
+    return n;
+  }
+  window.envssFillOmitted = async function () { try { const b = await idbGet("state"); return fillOmitted(b); } catch (e) { return 0; } };
   window.v46Restore = (async () => {
+    try { return await v46RestoreInner(); }
+    finally { window._envssHydrated = true; if (!window.envssReadOnly) { clearTimeout(backupTimer); backupTimer = setTimeout(backupNow, 50); } }
+  })();
+  async function v46RestoreInner() {
     try {
       const b = await idbGet("state");
       if (!b || !b.db) return "none";
       const mainAt = db._savedAt || "";
       const mainEmpty = !localStorage.getItem(KEY);
       /* v48.20: the quick copy trims synced audit trails, so prefer the full IndexedDB copy when it is as new as the quick one */
-      const mainSlim = auditStripped.size > 0;
+      const mainSlim = auditStripped.size > 0 || OMIT_COLLS.some(c => carryOmitted[c].size > 0);
       if (mainEmpty || (b.savedAt && (b.savedAt > mainAt || (mainSlim && b.savedAt >= mainAt)))) {
         const keep = { projects: db.projects };
         db = baseLoad(b.db);
         if ((!db.projects || !db.projects.length) && keep.projects) db.projects = keep.projects;
         if (b.sync) { const s = b.sync; s.pending = Object.assign({}, s.pending || {}, syncState.pending || {}); syncState = Object.assign(loadSyncState(), s); }
         auditStripped.clear();
+        OMIT_COLLS.forEach(c => { const have = new Set((db[c] || []).map(r => String(recId(c, r)))); Array.from(carryOmitted[c]).forEach(id => { if (have.has(id)) carryOmitted[c].delete(id); }); });
         persist(); scanDirty(); scheduleFlush(300); render();
         console.warn("[ENVSS] v46 restored local data from the IndexedDB copy (" + (mainEmpty ? "main copy missing" : mainSlim && b.savedAt === mainAt ? "full audit trails" : "main copy older") + ")");
         return "restored";
       }
+      if (OMIT_COLLS.some(c => carryOmitted[c].size > 0)) {
+        const n = fillOmitted(b);
+        if (n) { scanDirty(); render(); console.info("[ENVSS] v48.26 filled " + n + " synced records back from the IndexedDB copy"); return "filled"; }
+      }
       return "current";
     } catch (e) { backupErr = String(e && e.message || e); return "error"; }
-  })();
+  }
   /* ---------- A14b: never overwrite another device's newer change (John, 11 Nov 2026: keep the team's data first) ----------
      Before a queued sample or event is sent, the current Supabase row is read. If another device changed it since this
      device last synced it, the two copies are merged field by field against the last synced copy (the "base"):
@@ -13923,9 +14070,9 @@ function fixOpen(ts) {
 
   <!-- local review mockups only; not for publish -->
   <script src="work/projlist/review.js"></script>
-  <script src="fit-test.js?v=48.25.0"></script>
-  <script src="hpd-library.js?v=48.25.0"></script>
-  <script src="hpd.js?v=48.25.0"></script>
+  <script src="fit-test.js?v=48.25.1"></script>
+  <script src="hpd-library.js?v=48.25.1"></script>
+  <script src="hpd.js?v=48.25.1"></script>
 <script>
 /* ===== v48.16: safe auto-update + minimum version (John t651u/t652u, 27 Nov 2026 AWST) =====
    1. Checks for a new version when the app opens, when it comes back to the front (visibilitychange / focus, at most once a
@@ -14279,7 +14426,8 @@ function fixOpen(ts) {
   const _commit4818 = commit;
   commit = function () {
     if (!window.envssReadOnly) return _commit4818.apply(this, arguments);
-    try { const raw = localStorage.getItem(KEY); if (raw) db = baseLoad(JSON.parse(raw)); } catch (e) {}
+    try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); delete d._stripped; db = baseLoad(quickTakeOmitted(d)); } } catch (e) {}
+    try { if (window._envssQuickPartial && window.envssFillOmitted) window.envssFillOmitted().then(n => { if (n) try { render(); } catch (e) {} }); } catch (e) {}
     try { const el = document.getElementById("v487Tab"); if (el) { el.classList.remove("v487-flash"); void el.offsetWidth; el.classList.add("v487-flash"); el.scrollIntoView({ block: "nearest" }); } } catch (e) {}
     setTimeout(() => { try { render(); } catch (e) {} }, 0);
   };
@@ -15914,8 +16062,8 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   window.openTrain = openTrain;
 })();
 </script>
-<script src="coc-send.js?v=48.25.0"></script>
-<script src="sync-load.js?v=48.25.0"></script>   <!-- v48.23.1 (1 Dec 2026 AWST): one pull at a time, light id+updated_at polls, 30/60 s time limits, back-off with jitter; see sync-load.js -->
+<script src="coc-send.js?v=48.25.1"></script>
+<script src="sync-load.js?v=48.25.1"></script>   <!-- v48.23.1 (1 Dec 2026 AWST): one pull at a time, light id+updated_at polls, 30/60 s time limits, back-off with jitter; see sync-load.js -->
 <script>
 /* Mark event complete is greyed out once the event is already complete (John, 6 Dec 2026).
    Hygiene, AFM and vent share #btnMarkComplete from eventHtml; fit-test uses #fitMarkComplete.
@@ -16728,10 +16876,10 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
   window.envssScan = { parseAsset, eqUrl, assetFind, openRota, parseCode, matchRota, open, close, openRow, lookup, resolve, go, assign, openEventsFor, stopCam, startCam, state: () => ({ active: S.active, hasStream: !!S.stream, mode: S.mode, value: S.value, kind: S.kind, matches: S.matches.slice(), asset: S.asset ? Object.assign({}, S.asset) : null }) };
 })();
 </script>
-<script src="lab-status.js?v=48.25.0"></script>   <!-- v48.23.10 (6 Dec 2026 AWST): lab-stage chips beside the field badge, read-only from envss_lab_status / envss_lab_events; loaded last; see lab-status.js -->
-<script src="afm-status.js?v=48.25.0"></script>   <!-- v48.23.11 (6 Dec 2026 AWST): Podio AFM status by project item id from read-only view v_field_afm_status; write-back OFF (afmStatusWrite false); see afm-status.js -->
-<script src="afm-sync-core.js?v=48.25.0"></script>   <!-- afm-sync (13 Dec 2026 AWST, DRAFT): AFM outbound sync core (gate, Podio mapping, conflict-safe plan) -->
-<script src="afm-sync.js?v=48.25.0"></script>   <!-- afm-sync: Sampled By capture at START + "Podio push" card on AFM events; push OFF unless ENVSS_CONFIG.afmSampleWrite === true -->
+<script src="lab-status.js?v=48.25.1"></script>   <!-- v48.23.10 (6 Dec 2026 AWST): lab-stage chips beside the field badge, read-only from envss_lab_status / envss_lab_events; loaded last; see lab-status.js -->
+<script src="afm-status.js?v=48.25.1"></script>   <!-- v48.23.11 (6 Dec 2026 AWST): Podio AFM status by project item id from read-only view v_field_afm_status; write-back OFF (afmStatusWrite false); see afm-status.js -->
+<script src="afm-sync-core.js?v=48.25.1"></script>   <!-- afm-sync (13 Dec 2026 AWST, DRAFT): AFM outbound sync core (gate, Podio mapping, conflict-safe plan) -->
+<script src="afm-sync.js?v=48.25.1"></script>   <!-- afm-sync: Sampled By capture at START + "Podio push" card on AFM events; push OFF unless ENVSS_CONFIG.afmSampleWrite === true -->
 
 </body>
 </html>
