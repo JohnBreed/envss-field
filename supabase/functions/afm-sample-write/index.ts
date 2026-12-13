@@ -57,6 +57,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("", { status: 200, headers: cors });
   if (req.method !== "POST") return json(405, { status: "denied", detail: "POST only" });
   const who = await caller(req);
+  /* auth first: an unauthenticated / anon call gets 401 whatever its body looks like */
+  if (!who.ok) return json(401, { status: "denied", detail: "Sign in with an @envss.com.au account." });
   let body: unknown = {};
   try { body = await req.json(); } catch (_e) { return json(400, { status: "denied", detail: "bad JSON" }); }
   try {
@@ -64,7 +66,7 @@ Deno.serve(async (req: Request) => {
       settingOn: async () => String(((await rows("app_settings?select=value&key=eq.afm_sample_write"))[0] || {}).value || "").toLowerCase() === "on",
       audit: {
         get: async (id: string) => (await rows("envss_afm_sample_writes?select=*&request_id=eq." + encodeURIComponent(id)))[0] || null,
-        insert: async (row: Record<string, unknown>) => { const r = await rest("envss_afm_sample_writes", { method: "POST", body: JSON.stringify(row), headers: { Prefer: "return=minimal" } }); if (!r.ok) throw new Error("audit insert " + r.status); },
+        insert: async (row: Record<string, unknown>) => { const q = (body || {}) as Record<string, unknown>; const meta = { device: String(q.device || "").slice(0, 120) || null, app_version: String(q.app_version || "").slice(0, 40) || null }; const r = await rest("envss_afm_sample_writes", { method: "POST", body: JSON.stringify(Object.assign({}, row, meta)), headers: { Prefer: "return=minimal" } }); if (!r.ok) throw new Error("audit insert " + r.status); },
         update: async (id: string, patch: Record<string, unknown>) => { await rest("envss_afm_sample_writes?request_id=eq." + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(patch), headers: { Prefer: "return=minimal" } }); }
       },
       podio: {
