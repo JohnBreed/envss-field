@@ -218,7 +218,7 @@ function podioEventItemId_(row) {
 function podioEventMail_(row) {
   var itemId = podioEventItemId_(row);
   if (!itemId) return { status: "skipped", message: "event is not linked to a Podio event item" };
-  if (!podioAnyConfigured_()) return { status: "skipped", itemId: itemId, message: "Podio credentials are not set in the worker's Script Properties" };
+  if (!podioAnyConfigured_()) return { status: "skipped", itemId: itemId, message: "Podio event copy is not switched on (no Podio credentials on the worker, by design); sent with Cc lab@ only" };
   var lastErr = "";
   for (var i = 0; i < PODIO_EVENT_APPS.length; i++) {
     var app = PODIO_EVENT_APPS[i];
