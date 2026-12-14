@@ -1,6 +1,6 @@
 /* Sampling head scan (feat/head-scan, v48.27.0, 14 Dec 2026): Scan button beside Sample head on hygiene airborne samples (not blank / noise / passive / AFM),
    bare head IDs + ENVSS-CYC / IOM / FCH fleet QR codes (mapped to the head ID, unmappable codes refused), duplicate-head warning with override,
-   audit "Changed Sample head ... scanned/typed in Scan", home Scan lookup by headId and assign-to-sample. Cassette (mediaId) scanning is NOT part of this.
+   audit "Changed Sample head ... scanned/typed in Scan", home Scan lookup by headId and assign-to-sample. Cassette (mediaId) scanning was added later the same day (see pump-cassette.test.mjs).
    Usage: ROOT=<worktree> node work/head-scan/head-scan.test.mjs [chromebook|chromebook1920]   (Supabase mocked; no production calls) */
 import fs from "fs"; import path from "path"; import os from "os";
 import { serve, launch, VIEWPORTS, mockSupabase, sleep, SESSION } from "../v48-7/harness.mjs";
@@ -91,7 +91,7 @@ for (const vp of vps) {
     const probe = async id => { await page.evaluate(i => openTrain(i), id); await sleep(300); return page.evaluate(() => { const b = document.getElementById("btnHeadScan"), h = document.getElementById("head"); if (!b) return { btn: false, head: !!h }; b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); const md = document.getElementById("media"); return { btn: true, head: !!h, text: b.textContent, vis: r.width > 40 && r.height > 20 && r.top >= 0 && r.bottom <= innerHeight, beside: !!(h && b.parentElement.contains(h)), n: document.querySelectorAll("#btnHeadScan").length, mediaBtn: !!(md && ((md.nextElementSibling && md.nextElementSibling.tagName === "BUTTON") || (md.previousElementSibling && md.previousElementSibling.tagName === "BUTTON") || md.closest(".scn-head-row") || [...document.querySelectorAll("button")].some(x => /media|cassette/i.test(x.id || "")))) }; }); };
     let b = await probe("TH1");
     check(L("1 hygiene airborne personal sample: Scan button beside the Sample head input"), b.btn && b.head && b.text === "Scan" && b.vis && b.beside && b.n === 1, b);
-    check(L("1 no Scan button on the Cassette / filter / tube field (cassette scanning on hold)"), !b.mediaBtn, b);
+    check(L("1 Scan button on the Cassette / filter / tube field (cassette scanning hold lifted 14 Dec 1:44 PM; covered by pump-cassette.test.mjs)"), b.mediaBtn, b);
     await page.screenshot({ path: path.join(SHOTS, vp + "-head-1-sample-scan-button.png") });
     b = await probe("TH3"); check(L("1 hygiene static airborne sample shows the head Scan button"), b.btn && b.beside, b);
     b = await probe("TH2"); check(L("1 running hygiene sample shows the head Scan button"), b.btn, b);

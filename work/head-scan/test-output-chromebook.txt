@@ -1,5 +1,5 @@
 PASS  chromebook: 1 hygiene airborne personal sample: Scan button beside the Sample head input
-PASS  chromebook: 1 no Scan button on the Cassette / filter / tube field (cassette scanning on hold)
+PASS  chromebook: 1 Scan button on the Cassette / filter / tube field (cassette scanning hold lifted 14 Dec 1:44 PM; covered by pump-cassette.test.mjs)
 PASS  chromebook: 1 hygiene static airborne sample shows the head Scan button
 PASS  chromebook: 1 running hygiene sample shows the head Scan button
 PASS  chromebook: 1 field blank: no head Scan button

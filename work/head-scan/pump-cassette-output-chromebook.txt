@@ -1,0 +1,87 @@
+PASS  chromebook: P1 hygiene airborne personal sample: Scan button beside Pump serial
+PASS  chromebook: P1 hygiene static airborne sample shows the pump Scan button
+PASS  chromebook: P1 running hygiene sample shows the pump Scan button
+PASS  chromebook: P1 AFM pump sample shows the pump Scan button beside Pump serial
+PASS  chromebook: P1 hygiene field blank: no pump Scan button
+PASS  chromebook: P1 AFM field blank: no pump Scan button
+PASS  chromebook: P1 noise sample: no pump Scan button
+PASS  chromebook: P1 passive badge: no pump Scan button
+PASS  chromebook: P1 still exactly one pump Scan button after re-render
+PASS  chromebook: P no page errors
+PASS  chromebook: P2 pump Scan opens the single-purpose 'Scan pump' live viewfinder (rear camera, no chips)
+PASS  chromebook: P2 live scan 84293 saved on the sample and in the input, camera stopped, modal closed
+PASS  chromebook: P2 audit 'Changed Pump serial': Pump 84293 scanned in Scan
+PASS  chromebook: P2 live QR https://eq.envss.com.au/ENVSS-PMP-92530 fills the bare serial 92530, audited with the asset code
+PASS  chromebook: P2 typed ' a038169 ' -> A038169, audited as typed
+PASS  chromebook: P2 typed 'ENVSS-PMP-84224' -> 84224, audited as typed
+PASS  chromebook: P2 typed 'ENVSS:PUMP:84279' -> 84279, audited as typed
+PASS  chromebook: P2 Scan from photo reads 85030 and saves it
+PASS  chromebook: P3 R001 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 IESS01 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 PESS34 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 DU962561 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 ENVSS-CYC-R001 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 ENVSS-ROT-23555271 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 ENVSS-IOM-I003 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 ENVSS-DST-00123 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 3338 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 SCC110-1 refused with a message; pump stays KEEP9; no audit; modal stays open
+PASS  chromebook: P3 unknown / hire pump serial HIRE-77 kept as entered and audited as not in the pump list
+PASS  chromebook: P3 typing directly in Pump serial still works
+PASS  chromebook: P no page errors
+PASS  chromebook: P4 AFM sample row: typed ENVSS-PMP-84224 fills bare 84224, audited
+PASS  chromebook: P5 pump already running on another sample in the event -> confirm names it; Cancel keeps the field
+PASS  chromebook: P5 cancelled: Not saved note, modal stays open
+PASS  chromebook: P5 OK overrides: pump saved, audit says already running on the other sample, confirmed
+PASS  chromebook: P5 pump on a stopped/ended sample only -> no warning
+PASS  chromebook: P5 pump running in a different event -> no warning (scope is the same event)
+PASS  chromebook: P no page errors
+PASS  chromebook: P6 home Scan (Pump chip) 84274 still opens the running sample TH2
+PASS  chromebook: P6 home ENVSS-PMP-84274 still shows the equipment card
+PASS  chromebook: P6 'Find in field samples' still looks up pump 84274 -> TH2
+PASS  chromebook: P no page errors
+PASS  chromebook: C1 hygiene airborne personal sample: Scan button beside Cassette / filter / tube
+PASS  chromebook: C1 hygiene static sample shows the cassette Scan button
+PASS  chromebook: C1 hygiene field blank shows the cassette Scan button beside Cassette / filter / tube
+PASS  chromebook: C1 noise sample: no cassette Scan button
+PASS  chromebook: C1 passive badge: no cassette Scan button
+PASS  chromebook: C1 AFM pump sample: Scan button beside Cowl number, existing DU Scan kept
+PASS  chromebook: C1 AFM field blank (cowl only): Scan button beside Cowl number
+PASS  chromebook: C1 still exactly one cassette Scan button after re-render
+PASS  chromebook: C no page errors
+PASS  chromebook: C2 cassette Scan opens the single-purpose live viewfinder
+PASS  chromebook: C2 live scan 'pess34' -> PESS34 saved in mediaId and the input, camera stopped, modal closed
+PASS  chromebook: C2 audit 'Changed Cassette / filter / tube': Cassette PESS34 scanned in Scan
+PASS  chromebook: C2 typed ' ress 132 ' -> RESS132
+PASS  chromebook: C2 typed 'DESS11' -> DESS11
+PASS  chromebook: C2 typed 'essdp13' -> ESSDP13
+PASS  chromebook: C2 typed '0123' -> 0123
+PASS  chromebook: C2 typed cassette audited as typed, with the previous value
+PASS  chromebook: C2 Scan from photo reads IESS77 and saves it
+PASS  chromebook: C3 84274 refused with a message; cassette stays KEEP-M; no audit; modal stays open
+PASS  chromebook: C3 R001 refused with a message; cassette stays KEEP-M; no audit; modal stays open
+PASS  chromebook: C3 FC001 refused with a message; cassette stays KEEP-M; no audit; modal stays open
+PASS  chromebook: C3 DP001 refused with a message; cassette stays KEEP-M; no audit; modal stays open
+PASS  chromebook: C3 3338 refused with a message; cassette stays KEEP-M; no audit; modal stays open
+PASS  chromebook: C3 ENVSS-PMP-84274 refused with a message; cassette stays KEEP-M; no audit; modal stays open
+PASS  chromebook: C3 ENVSS-CYC-R001 refused with a message; cassette stays KEEP-M; no audit; modal stays open
+PASS  chromebook: C3 ENVSS-ROT-3338 refused with a message; cassette stays KEEP-M; no audit; modal stays open
+PASS  chromebook: C2 field blank: typed IESS91 saved on the blank, audited
+PASS  chromebook: C no page errors
+PASS  chromebook: C4 cassette already on another sample in the event -> confirm; Cancel keeps the field
+PASS  chromebook: C4 OK overrides: saved, audit notes already on another sample, confirmed
+PASS  chromebook: C4 cassette on an ended sample in the same event still warns (single-use cassette)
+PASS  chromebook: C4 field blank scanning a cassette used on another sample in the event warns
+PASS  chromebook: C no page errors
+PASS  chromebook: C5 AFM cowl Scan opens the single-purpose 'Scan cowl number' viewfinder
+PASS  chromebook: C5 typed cowl 13920 saved to cowlNo and mediaId, input updated, audited 'Changed Cowl'
+PASS  chromebook: C5 cowl already on another sample in the event -> confirm; Cancel keeps 13920
+PASS  chromebook: C5 cowl on the field blank also warns; OK overrides and audits the confirmation
+PASS  chromebook: C5 1391 refused on the cowl scan; cowl stays 11111
+PASS  chromebook: C5 DU962561 refused on the cowl scan; cowl stays 11111
+PASS  chromebook: C5 1064817 refused on the cowl scan; cowl stays 11111
+PASS  chromebook: C5 ENVSS-PMP-84274 refused on the cowl scan; cowl stays 11111
+PASS  chromebook: C6 existing AFM 'Scan cassette DU serial' button still works (DU970002 saved)
+PASS  chromebook: C5 live scan of cowl 13925 saved
+PASS  chromebook: C no page errors
+ALL PASS 86
