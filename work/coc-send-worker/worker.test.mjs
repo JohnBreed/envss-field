@@ -3,11 +3,13 @@ import fs from "fs"; import vm from "vm"; import path from "path"; import { file
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(dir, "Code.gs"), "utf8");
 const results = [];
+/* fake Podio items: 0019158 hyg event 182 = 3403697215 (HYG Assessment Events), test AFM event 3339 = 3405460936 (AFM Event), project item 3403696490 (Occ Hygiene) */
+const ITEMS = { "3403697215": { app: 24280319, mail: "Ev182-abc123@some-weird-host.podio.com" }, "3405460936": { app: 21120412, mail: "afm3339-xyz789@other-host.podio.com" }, "3403696490": { app: 21851342, mail: "proj-qqq111@host.podio.com" }, "3400000001": { app: 30888380, mail: "noise-aaa@host.podio.com" } };
 function check(n, ok, d) { results.push({ name: n, ok: !!ok }); console.log((ok ? "PASS" : "FAIL") + "  " + n + (!ok && d ? " — " + String(d).slice(0, 600) : "")); }
 
 function world(opts) {
   opts = opts || {};
-  const rows = new Map(), files = new Map(), sent = [], logs = [], podio = [], order = []; let fileSeq = 100;
+  const rows = new Map(), files = new Map(), sent = [], logs = [], podio = [], order = [], events = new Map(Object.entries(opts.events || {})); let fileSeq = 100;
   const mk = (code, body) => ({ getResponseCode: () => code, getContentText: () => typeof body === "string" ? body : JSON.stringify(body), getBlob: () => ({ getBytes: () => Array.from(body) }) });
   const ctx = {
     Logger: { log: m => logs.push(String(m)) },
@@ -27,16 +29,20 @@ function world(opts) {
         o = o || {}; const u = new URL(url), m = String(o.method || "get").toLowerCase();
         if (u.host === "api.podio.com") {
           const p = u.pathname, auth = (o.headers || {}).Authorization || "";
-          if (p === "/oauth/token") { podio.push({ m, p, auth: "" }); order.push("podio-auth"); return opts.podioAuthFails ? mk(401, { error: "invalid_grant", error_description: "bad credentials podio-secret-x" }) : mk(200, { access_token: "PODIO-ACCESS-TOKEN", token_type: "bearer" }); }
+          if (p === "/oauth/token") { const form = new URLSearchParams(o.payload && typeof o.payload === "object" ? o.payload : String(o.payload || "")); podio.push({ m, p, app: form.get("app_id"), auth: "" }); order.push("podio-auth");
+            if (opts.podioAuthFailApp && form.get("app_id") === opts.podioAuthFailApp) return mk(401, { error: "invalid_grant" }); return opts.podioAuthFails ? mk(401, { error: "invalid_grant", error_description: "bad credentials podio-secret-x" }) : mk(200, { access_token: "PODIO-ACCESS-TOKEN", token_type: "bearer" }); }
           if (auth !== "OAuth2 PODIO-ACCESS-TOKEN") return mk(401, { error: "unauthorized" });
           const rec = { m, p, payload: o.payload && typeof o.payload === "string" ? JSON.parse(o.payload) : o.payload }; podio.push(rec);
-          if (m === "post" && p === "/file/") { order.push("podio-upload"); if (opts.podioFail === "upload" && (opts.podioFailTimes == null || opts.podioFailTimes-- > 0)) return mk(500, { error: "boom" }); return mk(200, { file_id: ++fileSeq }); }
-          if (m === "post" && /^\/file\/\d+\/attach$/.test(p)) { order.push("podio-attach"); if (opts.podioFail === "attach" && (opts.podioFailTimes == null || opts.podioFailTimes-- > 0)) return mk(500, { error: "boom" }); return mk(200, {}); }
-          if (m === "post" && /^\/comment\/item\/\d+\/$/.test(p)) { order.push("podio-comment"); if (opts.podioFail === "comment" && (opts.podioFailTimes == null || opts.podioFailTimes-- > 0)) return mk(500, { error: "boom" }); return mk(200, { comment_id: 777 }); }
-          if (m === "get" && /^\/item\/\d+$/.test(p)) return mk(200, { item_id: 3403696490 });
-          return mk(404, {});
+          const im = p.match(/^\/item\/(\d+)$/), em = p.match(/^\/email\/contact\/([a-z_]+)\/item\/(\d+)$/);
+          if (m === "get" && im) { order.push("podio-item"); if (opts.podioItemHttp) return mk(opts.podioItemHttp, { error: "boom" }); const it = ITEMS[im[1]]; if (!it) return mk(404, { error: "not_found" }); return mk(200, { item_id: Number(im[1]), app: { app_id: it.app } }); }
+          if (m === "get" && em) { order.push("podio-mail"); if (opts.podioMailHttp) return mk(opts.podioMailHttp, { error: "boom" }); const it = ITEMS[em[2]]; return mk(200, { name: "Comment on item", mail: opts.podioMail != null ? opts.podioMail : (it ? it.mail : null) }); }
+          return mk(405, { error: "unexpected " + m + " " + p });
         }
         if (u.pathname.startsWith("/storage/v1/object/")) { const p = decodeURIComponent(u.pathname.replace("/storage/v1/object/", "")); return files.has(p) ? mk(200, files.get(p)) : mk(404, "{}"); }
+        if (u.pathname.startsWith("/rest/v1/envss_events")) {
+          order.push("events-read"); if (opts.eventsFail) return mk(403, { message: "permission denied" });
+          const id = (u.searchParams.get("id") || "").replace(/^eq\./, ""); return mk(200, events.has(id) ? [events.get(id)] : []);
+        }
         if (u.pathname.startsWith("/rest/v1/envss_coc_sends")) {
           const q = u.searchParams, f = r => { for (const [k, v] of q) { if (["select", "order", "limit"].includes(k)) continue; const [op, val] = [v.split(".")[0], v.slice(v.indexOf(".") + 1)]; const x = String(r[k] == null ? "" : r[k]); if (op === "eq" && x !== val) return false; if (op === "lte" && !(x <= val)) return false; if (op === "gte" && !(x >= val)) return false; if (op === "lt" && !(Number(x) < Number(val))) return false; if (op === "in" && val.slice(1, -1).split(",").indexOf(x) < 0) return false; } return true; };
           if (m === "get") { let a = [...rows.values()].filter(f); return mk(200, a.slice(0, +(q.get("limit") || 100))); }
@@ -94,36 +100,59 @@ const podioRow = (o) => sendRow(Object.assign({ project_id: PID, cc_addr: cc, sa
 { const w = world(); w.add(sendRow({ cc_addr: "ohlwa@mpl.com.au" }), filesFor(sendRow())); w.run(); check("v48.28: any other single Cc address is refused", w.sent.length === 0 && w.rows.get("cs_1").status === "failed"); }
 { const rr = sendRow({ id: "al_1", kind: "alert", to_addr: "john@envss.com.au", cc_addr: "lab@envss.com.au", attachments: [] }); const w = world(); w.add(rr, []); w.run(); check("v48.28: an alert row can never carry a Cc, even lab@", w.sent.length === 0 && w.rows.get("al_1").status === "failed"); }
 { const rr = sendRow({ id: "ts_1", kind: "test", to_addr: "fieldapp@envss.com.au", cc_addr: "lab@envss.com.au", attachments: [] }); const w = world(); w.add(rr, []); w.run(); check("v48.28: a test row can never carry a Cc", w.sent.length === 0 && w.rows.get("ts_1").status === "failed"); }
-/* ---- v48.28: Podio copy ---- */
-{ const w = world({ podio: true }); const r0 = podioRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
-  const ups = w.podio.filter(x => x.p === "/file/"), atts = w.podio.filter(x => /attach$/.test(x.p)), cm = w.podio.filter(x => /^\/comment\//.test(x.p));
-  check("v48.28: after the send, both files are uploaded to Podio and attached to the project item (ref_type item, ref_id 3403696490)", ups.length === 2 && atts.length === 2 && atts.every(a => a.payload.ref_type === "item" && a.payload.ref_id === 3403696490), JSON.stringify(w.podio.map(x => x.p)));
-  check("v48.28: exactly one Podio comment on item 3403696490 with who / when / lab / Cc / samples / event", cm.length === 1 && cm[0].p === "/comment/item/3403696490/" && /Chain of custody sent to MPL \(ohlwa@mpl\.com\.au\)/.test(cm[0].payload.value) && /jerico@envss\.com\.au/.test(cm[0].payload.value) && /16 samples/.test(cm[0].payload.value) && /0019158-DMIRS-SRS-001/.test(cm[0].payload.value) && /AWST/.test(cm[0].payload.value) && /lab@envss\.com\.au/.test(cm[0].payload.value), cm[0] && cm[0].payload.value);
-  check("v48.28: the email went out BEFORE the first Podio call", w.order.indexOf("gmail-send") === 0 && w.order.indexOf("podio-auth") > w.order.indexOf("gmail-send"), w.order.join(","));
-  check("v48.28: the row records podio done with item id, both file ids, comment id and time; status stays sent", r.status === "sent" && r.podio_status === "done" && r.podio_item_id === "3403696490" && r.podio_file_ids.length === 2 && r.podio_file_ids.every(f => f.attached) && r.podio_comment_id === 777 && !!r.podio_at, JSON.stringify(r));
-  w.run(); check("v48.28: running again changes nothing (no second email, no second Podio upload or comment)", w.sent.length === 1 && w.podio.filter(x => x.p === "/file/").length === 2 && w.podio.filter(x => /^\/comment\//.test(x.p)).length === 1); }
-{ const w = world({ podio: true, podioFail: "upload" }); const r0 = podioRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
-  check("v48.28: Podio upload fails: the email is still sent and stays sent, podio_status failed with a short message", w.sent.length === 1 && r.status === "sent" && r.podio_status === "failed" && /HTTP 500/.test(r.podio_message) && r.podio_tries === 1, JSON.stringify(r)); }
-{ const w = world({ podio: true, podioFail: "upload", podioFailTimes: 1 }); const r0 = podioRow(); w.add(r0, filesFor(r0)); w.run(); const t1 = w.rows.get("cs_1").podio_status; w.run(); const t2 = w.rows.get("cs_1").podio_status; age(w, "cs_1"); w.run(); const r = w.rows.get("cs_1");
-  check("v48.28: a failed copy is not retried straight away (waits a few minutes), then is retried on the next run (no second email) and ends done with one comment", t1 === "failed" && t2 === "failed" && w.sent.length === 1 && r.podio_status === "done" && r.podio_tries === 2 && w.podio.filter(x => /^\/comment\//.test(x.p)).length === 1, JSON.stringify(r)); }
-{ const w = world({ podio: true, podioFail: "comment", podioFailTimes: 1 }); const r0 = podioRow(); w.add(r0, filesFor(r0)); w.run(); const a = w.rows.get("cs_1").podio_status; age(w, "cs_1"); w.run(); const r = w.rows.get("cs_1");
-  check("v48.28: comment fails after the files are attached: the retry does NOT upload or attach again, and posts the comment once", a === "failed" && r.podio_status === "done" && w.podio.filter(x => x.p === "/file/").length === 2 && w.podio.filter(x => /attach$/.test(x.p)).length === 2 && w.podio.filter(x => /^\/comment\//.test(x.p)).length === 2 /* 1 failed + 1 ok */ && r.podio_comment_id === 777, JSON.stringify(w.podio.map(x => x.m + x.p))); }
-{ const w = world({ podio: true, podioFail: "upload" }); const r0 = podioRow(); w.add(r0, filesFor(r0)); for (let i = 0; i < 6; i++) { w.run(); age(w, "cs_1"); } const r = w.rows.get("cs_1");
-  check("v48.28: a Podio copy that keeps failing stops after 3 tries (no endless retries)", w.sent.length === 1 && r.podio_status === "failed" && r.podio_tries === 3, JSON.stringify(r)); }
-{ const w = world({ podio: true, podioAuthFails: true }); const r0 = podioRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
-  check("v48.28: Podio sign-in fails: email sent, podio failed, the message says sign-in failed and carries no credential", w.sent.length === 1 && r.status === "sent" && r.podio_status === "failed" && /sign-in failed/.test(r.podio_message) && !/podio-secret|PODIO-ACCESS/.test(r.podio_message + w.logs.join("|")), JSON.stringify(r)); }
-{ const w = world(); const r0 = podioRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
-  check("v48.28: Podio credentials not set: email sent, copy recorded as skipped, no Podio call", w.sent.length === 1 && r.podio_status === "skipped" && /not set/.test(r.podio_message) && w.podio.length === 0, JSON.stringify(r)); }
-{ const w = world({ podio: true }); const r0 = podioRow({ project_id: null }); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
-  check("v48.28: event with no Podio project id: email sent, copy skipped, no Podio call", w.sent.length === 1 && r.podio_status === "skipped" && /no Podio project/.test(r.podio_message) && w.podio.length === 0, JSON.stringify(r)); }
-{ const w = world({ podio: true }); const r0 = podioRow({ project_id: "podio-3403696490/../x" }); w.add(r0, filesFor(r0)); w.run(); check("v48.28: a malformed project id never reaches Podio", w.sent.length === 1 && w.podio.length === 0 && w.rows.get("cs_1").podio_status === "skipped"); }
-{ const w = world({ podio: true }); const a = sendRow({ id: "al_9", kind: "alert", to_addr: "john@envss.com.au", project_id: PID, attachments: [att("p.pdf", "application/pdf")] }); w.add(a, filesFor(a)); const t = sendRow({ id: "ts_9", kind: "test", to_addr: "fieldapp@envss.com.au", project_id: PID, attachments: [] }); w.add(t, []); w.run();
-  check("v48.28: alert and test rows never touch Podio", w.sent.length === 2 && w.podio.length === 0 && w.rows.get("al_9").podio_status === undefined); }
-{ const w = world({ podio: true }); const r0 = podioRow({ resend_of: "cs_0" }); w.add(r0, filesFor(r0)); w.run(); const cm = w.podio.filter(x => /^\/comment\//.test(x.p))[0];
-  check("v48.28: an amended send says AMENDED in the Podio comment", !!cm && /^AMENDED chain of custody sent/.test(cm.payload.value), cm && cm.payload.value); }
-{ const w = world({ podio: true, noPodioCols: true }); const r0 = podioRow(); w.add(r0, filesFor(r0)); w.run(); w.run(); const r = w.rows.get("cs_1");
-  check("v48.28: DB migration not applied yet (podio_ columns missing): the email is still sent and marked sent, only once", w.sent.length === 1 && r.status === "sent" && r.gmail_message_id === "msg1"); }
-{ const w = world({ podio: true }); const r0 = podioRow(); w.add(r0, filesFor(r0)); w.run(); const dump = w.logs.join("|") + JSON.stringify(w.rows.get("cs_1")) + JSON.stringify(w.podio);
-  check("v48.28: no key or token appears in the logs, the row or the recorded Podio requests", !/test-secret|podio-secret|PODIO-ACCESS-TOKEN/.test(dump), dump.slice(0, 200)); }
-{ check("v48.28: worker has no Podio delete call and never touches item field values", !/podioCall_\("(delete|put)"/i.test(src) && !/\/item\/[^"]*"\s*,\s*\{[^}]*fields/.test(src) && !/method:\s*"(put|delete)"/i.test(src)); }
+
+/* ---- v48.28 (t1395u): Cc the Podio EVENT item's generic Email-to-item address ---- */
+const ccLine = (raw) => ((raw.match(/^Cc: (.*)$/m) || [])[1] || "").trim();
+const EV = "e-podio-3403697215", PODIO_EV = "ev182-abc123@some-weird-host.podio.com", PODIO_AFM = "afm3339-xyz789@other-host.podio.com";
+const evRow = (o) => podioRow(Object.assign({ event_id: EV }, o || {}));
+const mailGets = (w) => w.podio.filter(x => /^\/email\/contact\//.test(x.p));
+{ const w = world({ podio: true }); const r0 = evRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1"), raw = w.sent[0] || "";
+  check("v48.28 Podio: hygiene event (0019158 event 182): Cc is lab@ plus the event item's generic address (lower-cased)", w.sent.length === 1 && ccLine(raw) === "lab@envss.com.au, " + PODIO_EV, ccLine(raw));
+  check("v48.28 Podio: To stays the lab, From fieldapp@, Reply-To lab@, no Bcc", /^To: ohlwa@mpl\.com\.au\r?$/m.test(raw) && /From: ENVSS Field App <fieldapp@envss\.com\.au>/.test(raw) && /^Reply-To: lab@envss\.com\.au\r?$/m.test(raw) && !/^Bcc:/m.test(raw));
+  check("v48.28 Podio: the generic address is read with GET /email/contact/item_comment_app/item/3403697215 (never the personal item_comment_user address)", mailGets(w).length === 1 && mailGets(w)[0].m === "get" && mailGets(w)[0].p === "/email/contact/item_comment_app/item/3403697215", JSON.stringify(mailGets(w)));
+  check("v48.28 Podio: the Podio lookups happen BEFORE the email goes out", w.order.indexOf("podio-mail") >= 0 && w.order.indexOf("podio-mail") < w.order.indexOf("gmail-send"), w.order.join(","));
+  check("v48.28 Podio: only read calls to Podio (no upload, attach, comment or field change)", w.podio.every(x => x.m === "get" || x.p === "/oauth/token"), JSON.stringify(w.podio.map(x => x.m + " " + x.p)));
+  check("v48.28 Podio: the row records cc_added, the event item id and the address used; status sent; stored cc_addr stays lab@", r.status === "sent" && r.podio_status === "cc_added" && r.podio_item_id === "3403697215" && r.podio_cc_addr === PODIO_EV && r.cc_addr === "lab@envss.com.au", JSON.stringify(r));
+  check("v48.28 Podio: both attachments still on the email", /filename="a\.xlsx"/.test(raw) && /filename="a\.pdf"/.test(raw));
+  w.run(); check("v48.28 Podio: running again sends nothing more", w.sent.length === 1); }
+{ const w = world({ podio: true }); const r0 = evRow({ event_id: "e-podio-3403697215-HAV" }); w.add(r0, filesFor(r0)); w.run();
+  check("v48.28 Podio: a split event id (e-podio-<item>-HAV) resolves to the same Podio item", ccLine(w.sent[0] || "") === "lab@envss.com.au, " + PODIO_EV, ccLine(w.sent[0] || "")); }
+{ const w = world({ podio: true, events: { "elqprfsp": { id: "elqprfsp", payload: { type: "fibre", podioAfmItemId: "3405460936" } } } }); const r0 = evRow({ event_id: "elqprfsp", event_code: "TEST-AFM" }); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: AFM event with a local id: Podio item read from envss_events payload.podioAfmItemId, Cc gets the AFM event address", ccLine(w.sent[0] || "") === "lab@envss.com.au, " + PODIO_AFM && r.podio_item_id === "3405460936" && r.podio_status === "cc_added", ccLine(w.sent[0] || "") + " " + JSON.stringify(r));
+  check("v48.28 Podio: AFM item not readable with the hygiene token, read with the AFM app token (app 21120412)", w.podio.some(x => x.p === "/oauth/token" && x.app === "21120412"), JSON.stringify(w.podio.filter(x => x.p === "/oauth/token"))); }
+{ const w = world({ podio: true, events: { "efvkz9zl": { id: "efvkz9zl", payload: { type: "hygiene", podioItemId: "3403697215" } } } }); const r0 = evRow({ event_id: "efvkz9zl" }); w.add(r0, filesFor(r0)); w.run();
+  check("v48.28 Podio: older hygiene event with a local id: Podio item read from payload.podioItemId", ccLine(w.sent[0] || "") === "lab@envss.com.au, " + PODIO_EV, ccLine(w.sent[0] || "")); }
+{ const w = world({ podio: true, events: { "eaukk9ii": { id: "eaukk9ii", payload: { type: "hygiene" } } } }); const r0 = evRow({ event_id: "eaukk9ii" }); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: event never linked to Podio: email sent with Cc lab@ only, recorded skipped, no Podio call", w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && r.status === "sent" && r.podio_status === "skipped" && /not linked/.test(r.podio_message) && w.podio.length === 0, JSON.stringify(r)); }
+{ const w = world({ podio: true, eventsFail: true }); const r0 = evRow({ event_id: "elqprfsp" }); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: envss_events not readable: email still sent with Cc lab@ only, skipped", w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && r.status === "sent" && r.podio_status === "skipped", JSON.stringify(r)); }
+{ const w = world(); const r0 = evRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: Podio credentials not set: email sent with Cc lab@ only, skipped with a clear message", w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && r.podio_status === "skipped" && /not set/.test(r.podio_message) && w.podio.length === 0, JSON.stringify(r)); }
+{ const w = world({ podio: true, podioAuthFails: true }); const r0 = evRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: Podio sign-in fails: email sent with Cc lab@ only, failed recorded, message has no credential", w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && r.status === "sent" && r.podio_status === "failed" && /sign-in failed/.test(r.podio_message) && !/podio-secret/.test(r.podio_message), JSON.stringify(r)); }
+for (const bad of ["evil@example.com", "x1234@podio.com.evil.com", "a b@host.podio.com", "ok1234@host.podio.com, evil@example.com", "abc@podio.com", "<x1234@host.podio.com>", ""]) {
+  const w = world({ podio: true, podioMail: bad }); const r0 = evRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: an address that fails the tight Podio pattern is never Cc'd: " + JSON.stringify(bad), w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && r.podio_status === "failed" && /not a Podio/.test(r.podio_message), ccLine(w.sent[0]) + " " + JSON.stringify(r.podio_message)); }
+{ const w = world({ podio: true, podioMailHttp: 500 }); const r0 = evRow(); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: address read fails (HTTP 500): email sent with Cc lab@ only, failed recorded", w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && r.podio_status === "failed" && /HTTP 500/.test(r.podio_message), JSON.stringify(r)); }
+{ const w = world({ podio: true }); const r0 = evRow({ event_id: "e-podio-3400000001" }); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: an item in another app (e.g. noise event) is not copied: Cc lab@ only, skipped", w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && r.podio_status === "skipped" && /not a hygiene or AFM/.test(r.podio_message) && mailGets(w).length === 0, JSON.stringify(r)); }
+{ const w = world({ podio: true }); const r0 = evRow({ event_id: "e-podio-3403696490" }); w.add(r0, filesFor(r0)); w.run();
+  check("v48.28 Podio: the project item (Occ Hygiene) is never used as the copy target", ccLine(w.sent[0] || "") === "lab@envss.com.au" && mailGets(w).length === 0); }
+{ const w = world({ podio: true }); const r0 = evRow({ event_id: "e-podio-3499999999" }); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: deleted / unknown event item: email sent with Cc lab@ only, failed recorded", w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && r.podio_status === "failed", JSON.stringify(r)); }
+{ const w = world({ podio: true }); const r0 = evRow({ event_id: "e-podio-3403697215/../1" }); w.add(r0, filesFor(r0)); w.run();
+  check("v48.28 Podio: a malformed event id never reaches Podio", w.sent.length === 1 && ccLine(w.sent[0]) === "lab@envss.com.au" && !w.podio.some(x => /\/item\/|contact/.test(x.p)), JSON.stringify(w.podio)); }
+{ const w = world({ podio: true }); const r0 = podioRow({ event_id: EV, cc_addr: null }); w.add(r0, filesFor(r0)); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: a send row with no Cc (queued before v48.28) is sent as before, no Podio copy, skipped", w.sent.length === 1 && !/^Cc:/m.test(w.sent[0]) && r.podio_status === "skipped" && w.podio.length === 0, JSON.stringify(r)); }
+{ const w = world({ podio: true }); const a = sendRow({ id: "al_9", kind: "alert", to_addr: "john@envss.com.au", event_id: EV, attachments: [] }); w.add(a, []); const t = sendRow({ id: "ts_9", kind: "test", to_addr: "fieldapp@envss.com.au", event_id: EV, attachments: [] }); w.add(t, []); w.run();
+  check("v48.28 Podio: alert and test rows never look up or Cc Podio", w.sent.length === 2 && w.podio.length === 0 && w.sent.every(x => !/^Cc:/m.test(x) && !/podio\.com/.test(x))); }
+{ const w = world({ podio: true, noPodioCols: true }); const r0 = evRow(); w.add(r0, filesFor(r0)); w.run(); w.run(); const r = w.rows.get("cs_1");
+  check("v48.28 Podio: DB migration not applied yet (podio_ columns missing): email sent once, marked sent, Cc includes the event address", w.sent.length === 1 && r.status === "sent" && ccLine(w.sent[0]) === "lab@envss.com.au, " + PODIO_EV); }
+{ const w = world({ podio: true }); const r0 = evRow(); w.add(r0, filesFor(r0)); w.run(); const dump = w.logs.join("|") + JSON.stringify(w.rows.get("cs_1")) + JSON.stringify(w.podio);
+  check("v48.28 Podio: no key or token appears in the logs, the row or the recorded Podio requests", !/test-secret|podio-secret|PODIO-ACCESS-TOKEN/.test(dump), dump.slice(0, 200)); }
+{ check("v48.28 Podio: worker makes no Podio write, upload, comment or delete call", !/podio\.com" \+ "\/file|"\/file\/|"\/comment\/|method:\s*"(put|post|delete)"/i.test(src.replace(/UrlFetchApp\.fetch\(PODIO_API \+ "\/oauth\/token", \{ method: "post"/, "")) && !/podioCall_/.test(src)); }
+{ const w = world({ podio: true }); const out = vm.runInContext("checkPodio()", w.ctx); void out;
+  check("v48.28 Podio: checkPodio() only reads (no email, no row change)", w.sent.length === 0 && w.podio.every(x => x.m === "get" || x.p === "/oauth/token") && w.logs.some(l => /address ok/.test(l)), w.logs.join("|")); }
+
 const f = results.filter(r => !r.ok); console.log("\n" + (results.length - f.length) + " passed, " + f.length + " failed"); process.exit(f.length ? 1 : 0);

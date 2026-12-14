@@ -5,6 +5,13 @@
    v48.25.0: rows are read through the column "ref" (= id). Staff may read every column except "id", so versions before 48.25 (which read "id")
    get "permission denied" and never show the Send card; only 48.25+ can send. A permission-denied reply now also turns the card off (rollback). */
 (function () {
+
+  /* v48.28 (John t1395u): true when this field event is linked to a Podio event item (HYG Assessment Events or AFM Event). The sender adds that item's Email-to-item address to Cc. */
+  function podioEventLinked(ev) {
+    if (!ev) return false;
+    if (/^e-podio-\d{5,12}(?:-[A-Za-z0-9-]+)?$/.test(String(ev.id || ""))) return true;
+    return /^\d{5,12}$/.test(String(ev.podioItemId || "")) || /^\d{5,12}$/.test(String(ev.podioAfmItemId || ""));
+  }
   "use strict";
   const C = window.ENVSS_COC;
   if (!C) { console.warn("coc-send-core.js did not load"); return; }
@@ -331,7 +338,7 @@
           <li>Tick <b>I have checked the CoC</b>, then tap <b>Send</b>. Nothing is sent until you tap Send.</li>
         </ol>
         <p class="cs-help" style="margin:6px 0 0">The CoC is made from your samples. You can't type on it. If it is wrong, fix the sample in the app, or use <b>Something looks wrong</b> at the bottom to tell John.</p></div>
-      <div class="cs-card"><div class="cs-to"><b>From</b><span>${e9(k.fromAddress)}</span><b>To</b><span id="csTo">${e9(k.labTo)} <span class="muted">(Envirolab / MPL Perth)</span></span>${(k.labCc || []).length ? '<b>Cc</b><span id="csCc">' + e9((k.labCc || []).join(", ")) + '</span>' : ""}<b>Results</b><span>ESDAT format, to ${e9(k.resultsTo)}</span><b>Invoice</b><span>${e9(k.invoiceTo)}</span><b>Event</b><span>${e9(ev.code)}</span></div></div>
+      <div class="cs-card"><div class="cs-to"><b>From</b><span>${e9(k.fromAddress)}</span><b>To</b><span id="csTo">${e9(k.labTo)} <span class="muted">(Envirolab / MPL Perth)</span></span>${(k.labCc || []).length ? '<b>Cc</b><span id="csCc">' + e9((k.labCc || []).join(", ")) + (podioEventLinked(ev) ? ', <span id="csCcPodio">the Podio event (added by the sender when the email goes out)</span>' : "") + '</span>' : ""}<b>Results</b><span>ESDAT format, to ${e9(k.resultsTo)}</span><b>Invoice</b><span>${e9(k.invoiceTo)}</span><b>Event</b><span>${e9(ev.code)}</span></div></div>
       <div class="cs-step">Step 1 · Checks</div><div id="csChecks" class="cs-card"><span class="cs-spin">Checking the samples and building the CoC…</span></div>
       <div class="cs-step">Step 2 · When and where should the lab collect?</div>
       <div class="cs-card" id="csCollect"><label for="csTat" style="margin-top:0">Date results required (lab turnaround)</label><select id="csTat" style="width:100%;font-size:16px">${(window.COC_TAT_OPTS || [["standard", "Standard"]]).map(o => `<option value="${e9(o[0])}" ${o[0] === (ev.turnaround || "standard") ? "selected" : ""}>${e9(o[1])}</option>`).join("")}</select>

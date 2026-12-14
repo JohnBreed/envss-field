@@ -107,6 +107,7 @@ async function run(vp) {
   check(L("ticking 'I have checked the CoC' enables Send"), (await dis(page, "#csGo")) === false);
   await shot(page, "06-ready-to-send");
   check(L("v48.28: the review screen shows Cc lab@envss.com.au next to the To line"), (await page.evaluate(() => (document.getElementById("csCc") || {}).textContent || "")) === "lab@envss.com.au");
+  check(L("v48.28 Podio: an event not linked to Podio shows no Podio copy on the Cc line"), (await page.evaluate(() => !document.getElementById("csCcPodio"))));
   const nBefore = tbl(page, "envss_coc_sends").length;
   await page.evaluate(() => document.getElementById("csGo").click()); await sleep(1800);
   const sends = tbl(page, "envss_coc_sends");
@@ -135,6 +136,14 @@ async function run(vp) {
   await page.evaluate(() => openEvent("eC")); await sleep(500);
   check(L("event card shows 'Sent … to ohlwa@mpl.com.au' and the collection"), /Sent .* to ohlwa@mpl\.com\.au/.test(await txt(page, "#cocSendCard")) && /Collection:/.test(await txt(page, "#cocSendCard")), await txt(page, "#cocSendCard"));
   await shot(page, "08-event-card-sent");
+  await page.evaluate(() => { db.events.find(x => x.id === "eC").podioItemId = "3403697215"; });
+  await page.evaluate(() => window.cocSend.open("eC")); await sleep(1500);
+  { const ccTxt = await page.evaluate(() => (document.getElementById("csCc") || {}).textContent || "");
+    check(L("v48.28 Podio: an event linked to a Podio event shows the Podio event copy on the Cc line next to lab@"), /^lab@envss\.com\.au, the Podio event/.test(ccTxt), ccTxt); }
+  await shot(page, "08b-review-cc-podio");
+  await page.evaluate(() => document.getElementById("csClose").click()); await sleep(300);
+  await page.evaluate(() => { delete db.events.find(x => x.id === "eC").podioItemId; });
+  await page.evaluate(() => openEvent("eC")); await sleep(400);
   await page.click("#cocSendOpen"); await waitChecks(page);
   check(L("duplicate guard: same CoC again says 'already sent' and Send stays disabled"), /already sent/i.test(await txt(page, "#csSendInfo")) && (await dis(page, "#csGo")) === true && (await dis(page, "#csTick")) === true, await txt(page, "#csSendInfo"));
   await setVal(page, "#csDate", TOMORROW); await fillCollection(page);

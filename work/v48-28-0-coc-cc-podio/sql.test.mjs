@@ -62,24 +62,29 @@ x = await as("service_role", SVC, "update public.envss_coc_sends set cc_addr='la
 check("after: the Cc of an already-queued row cannot be changed afterwards (not even by the worker)", !x.ok && /only status/.test(x.err), x.err);
 
 /* Podio columns */
-q = ins({ id: "cs_99999999-2222-4333-8444-555555555555", content_hash: "p1", podio_status: "done" }); x = await as("authenticated", STAFF, q.sql, q.params);
+q = ins({ id: "cs_99999999-2222-4333-8444-555555555555", content_hash: "p1", podio_status: "cc_added" }); x = await as("authenticated", STAFF, q.sql, q.params);
 check("staff cannot write podio_status (no grant)", !x.ok && /permission denied/.test(x.err), x.err);
 x = await as("authenticated", STAFF, "select podio_status from public.envss_coc_sends"); check("staff cannot read the podio columns (no select grant, unchanged staff grants)", !x.ok && /permission denied/.test(x.err), x.err);
 x = await as("authenticated", STAFF, "select ref, cc_addr, status from public.envss_coc_sends"); check("staff can still read the v48.25 columns including cc_addr", x.ok && x.rows.length >= 3, x.err);
-x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='pending', podio_item_id='3403696490', podio_tries=1 where id='cs_bbbbbbbb-2222-4333-8444-555555555555'");
+x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='failed', podio_item_id='3403697215' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'");
 check("podio_status cannot be set on a row that is not sent yet", !x.ok && /only recorded on a sent row/.test(x.err), x.err);
 await as("service_role", SVC, "update public.envss_coc_sends set status='sending', claimed_at=now(), tries=1 where id='cs_bbbbbbbb-2222-4333-8444-555555555555' and status='queued'");
 x = await as("service_role", SVC, "update public.envss_coc_sends set status='sent', sent_at=now(), gmail_message_id='m2' where id='cs_bbbbbbbb-2222-4333-8444-555555555555' returning status");
 check("the email's own sent update does not touch podio columns and works (deploy-order safe)", x.ok && x.rows[0].status === "sent", x.err);
-x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='pending', podio_item_id='3403696490', podio_tries=1 where id='cs_bbbbbbbb-2222-4333-8444-555555555555' returning podio_status");
-check("worker can mark the Podio copy pending on a sent row", x.ok && x.rows[0].podio_status === "pending", x.err);
-x = await as("service_role", SVC, "update public.envss_coc_sends set podio_file_ids='[{\"name\":\"a.pdf\",\"file_id\":101,\"attached\":true}]'::jsonb, podio_comment_id=777 where id='cs_bbbbbbbb-2222-4333-8444-555555555555'");
-check("worker can record file ids and the comment id", x.ok, x.err);
-x = await as("service_role", SVC, "update public.envss_coc_sends set podio_file_ids='{}'::jsonb where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("podio_file_ids must be an array", !x.ok && /podio_files_ok/.test(x.err), x.err);
-x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='bogus' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("podio_status only takes pending / done / failed / skipped", !x.ok && /podio_status_ok/.test(x.err), x.err);
-x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='done', podio_at=now() where id='cs_bbbbbbbb-2222-4333-8444-555555555555' returning podio_status");
-check("worker can mark the Podio copy done", x.ok && x.rows[0].podio_status === "done", x.err);
-x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='failed' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("a done Podio copy never goes back to failed", !x.ok && /stays done/.test(x.err), x.err);
+x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='failed', podio_item_id='3403697215', podio_message='Podio sign-in failed' where id='cs_bbbbbbbb-2222-4333-8444-555555555555' returning podio_status");
+check("worker can record a failed Podio copy on a sent row", x.ok && x.rows[0].podio_status === "failed", x.err);
+x = await as("service_role", SVC, "update public.envss_coc_sends set podio_cc_addr='ev182-abc@host.podio.com' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'");
+check("a Podio address can only be recorded together with cc_added", !x.ok && /podio_cc_ok/.test(x.err), x.err);
+x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='bogus' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("podio_status only takes cc_added / failed / skipped", !x.ok && /podio_status_ok/.test(x.err), x.err);
+x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='done' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("the old upload status 'done' is no longer accepted", !x.ok && /podio_status_ok/.test(x.err), x.err);
+x = await as("service_role", SVC, "update public.envss_coc_sends set podio_item_id='3403697215/../x' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("podio_item_id must be digits", !x.ok && /podio_item_ok/.test(x.err), x.err);
+for (const bad of ["evil@example.com", "x1234@podio.com.evil.com", "a b@host.podio.com", "abc@podio.com"]) {
+  x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='cc_added', podio_cc_addr=$1 where id='cs_bbbbbbbb-2222-4333-8444-555555555555'", [bad]);
+  check("recorded Podio address must match the tight Podio pattern: " + JSON.stringify(bad), !x.ok && /podio_cc_ok/.test(x.err), x.err); }
+x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='cc_added', podio_cc_addr='ev182-abc123@some-weird-host.podio.com', podio_message='', podio_at=now() where id='cs_bbbbbbbb-2222-4333-8444-555555555555' returning podio_status, podio_cc_addr");
+check("worker can record cc_added with the event item's Podio address", x.ok && x.rows[0].podio_status === "cc_added" && x.rows[0].podio_cc_addr === "ev182-abc123@some-weird-host.podio.com", x.err);
+x = await as("service_role", SVC, "update public.envss_coc_sends set podio_status='failed' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("a recorded cc_added never goes back to failed", !x.ok && /stays recorded/.test(x.err), x.err);
+x = await as("authenticated", STAFF, "select podio_cc_addr from public.envss_coc_sends"); check("staff cannot read podio_cc_addr (the item address stays off staff screens)", !x.ok && /permission denied/.test(x.err), x.err);
 x = await as("service_role", SVC, "update public.envss_coc_sends set status='queued' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("a sent row still stays sent (v48.25 rule kept)", !x.ok && /stays sent/.test(x.err), x.err);
 x = await as("service_role", SVC, "update public.envss_coc_sends set to_addr='x@example.com' where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("recipient still cannot change after queueing (v48.25 rule kept)", !x.ok, x.err);
 x = await as("service_role", SVC, "delete from public.envss_coc_sends"); check("still no deletes for the worker key", !x.ok && /permission denied/.test(x.err), x.err);
@@ -93,7 +98,7 @@ check("staff column grants unchanged: SELECT 36, INSERT 27", JSON.stringify(r.ro
 r = await db.query("select count(*)::int n from public.envss_coc_sends"); const nBefore = r.rows[0].n;
 await db.exec(rb); await db.exec(rb);
 r = await db.query("select count(*)::int n from public.envss_coc_sends"); check("rollback keeps every row (and runs twice)", r.rows[0].n === nBefore);
-r = await db.query("select podio_status, podio_comment_id::int c from public.envss_coc_sends where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("rollback keeps the podio columns and values", r.rows[0].podio_status === "done" && r.rows[0].c === 777, JSON.stringify(r.rows));
+r = await db.query("select podio_status, podio_cc_addr from public.envss_coc_sends where id='cs_bbbbbbbb-2222-4333-8444-555555555555'"); check("rollback keeps the podio columns and values", r.rows[0].podio_status === "cc_added" && r.rows[0].podio_cc_addr === "ev182-abc123@some-weird-host.podio.com", JSON.stringify(r.rows));
 q = ins({ id: "cs_56565656-2222-4333-8444-555555555555", content_hash: "rb1", cc_addr: "lab@envss.com.au" }); x = await as("authenticated", STAFF, q.sql, q.params); check("after rollback: Cc refused again for new rows", !x.ok && /cc_addr_check/.test(x.err), x.err);
 q = ins({ id: "cs_78787878-2222-4333-8444-555555555555", content_hash: "rb2" }); x = await as("authenticated", STAFF, q.sql, q.params);
 r = await db.query("select cc_addr from public.envss_coc_sends where id='cs_78787878-2222-4333-8444-555555555555'"); check("after rollback: a send with no Cc stays without one (no auto fill)", x.ok && r.rows[0].cc_addr === null, x.err);
