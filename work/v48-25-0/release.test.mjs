@@ -17,10 +17,10 @@ const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
 /* ---------- static ---------- */
 const rd = f => fs.readFileSync(path.join(root, f), "utf8");
 const html = rd("field.html"), sw = rd("sw-field.js"), nz = rd("noise.js"), core = rd("coc-send-core.js"), cs = rd("coc-send.js"), gs = rd("work/coc-send-worker/Code.gs"), lab = rd("lab-status.js");
-check("APP_VERSION / title / header are 48.27.0 (storage hotfix on top of v48.25.0)", /const APP_VERSION = "48\.27\.0";/.test(html) && /<title>ENVSS Field v48\.27\.0<\/title>/.test(html) && /id="appVersion">v48\.27\.0</.test(html));
-check("every ?v= script param is 48.27.0", !/\?v=48\.(1\d|2[0-5]\.0)"/.test(html) && (html.match(/\?v=48\.27\.0"/g) || []).length >= 10);
-check("sw-field.js is v48.25.0 with cache envss-field-v48-25-0", /const VERSION = "48\.27\.0";/.test(sw) && /const CACHE = "envss-field-v48-27-0";/.test(sw));
-check("noise.js and lab-status.js report 48.25.0", /const NOISE_VERSION = "48\.27\.0";/.test(nz) && /var VERSION = "48\.27\.0";/.test(lab));
+check("APP_VERSION / title / header are 48.28.0 (storage hotfix on top of v48.25.0)", /const APP_VERSION = "48\.28\.0";/.test(html) && /<title>ENVSS Field v48\.28\.0<\/title>/.test(html) && /id="appVersion">v48\.28\.0</.test(html));
+check("every ?v= script param is 48.28.0", !/\?v=48\.(1\d|2[0-5]\.0)"/.test(html) && (html.match(/\?v=48\.28\.0"/g) || []).length >= 10);
+check("sw-field.js is v48.25.0 with cache envss-field-v48-25-0", /const VERSION = "48\.28\.0";/.test(sw) && /const CACHE = "envss-field-v48-28-0";/.test(sw));
+check("noise.js and lab-status.js report 48.25.0", /const NOISE_VERSION = "48\.28\.0";/.test(nz) && /var VERSION = "48\.28\.0";/.test(lab));
 check("changelog: v48.25.0 header comment and APP_VERSION note", /<!-- ENVSS Field v48\.25\.1 \(13 Dec 2026 AWST\): v48\.25\.1 = v48\.25\.0 \+ storage fix \(#62\)[\s\S]*v48\.25\.0 \(12 Dec 2026 AWST\): v48\.25\.0 = v48\.24\.0 /.test(html) && /chain of custody check-and-send switched on/.test(html) && /v48\.25\.0 = v48\.24\.0 \+ 9 Dec team field fixes/.test(html));
 check("a: CoC sender is fieldapp@, Reply-To and results stay lab@", /fromAddress: "fieldapp@envss\.com\.au"/.test(core) && /replyTo: "lab@envss\.com\.au"/.test(core) && /resultsTo: "lab@envss\.com\.au"/.test(core));
 check("a: the app reads envss_coc_sends through ref, never id", /envss_coc_sends\?select=ref&limit=1/.test(cs) && /envss_coc_sends\?select=ref,kind,status/.test(cs) && !/envss_coc_sends\?select=id/.test(cs));
