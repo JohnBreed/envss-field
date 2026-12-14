@@ -1,0 +1,257 @@
+{
+ "viewport": "chromebook",
+ "passed": 50,
+ "failed": 0,
+ "results": [
+  {
+   "name": "running v48.29.0 with rpd.js loaded",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sw-field precaches rpd.js",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "card on a hygiene event with airborne samples",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "card on an ACA + NSED event",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no card on a noise-only event",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no card on an AFM (fibre) event",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "card sits with the HPD card position: after sample filters is not required, but it is inside the event page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Add respirator creates one blank entry",
+   "ok": true,
+   "detail": "{\"v\":1,\"status\":\"\",\"items\":[{\"id\":\"rmxn2x9ky5da1a\",\"type\":\"\",\"make\":\"\",\"model\":\"\",\"size\":\"\",\"filters\":[],\"filterOther\":\"\",\"filterPart\":\"\",\"appliesTo\":[],\"note\":\"\",\"addedAt\":\"2026-12-14T09:37:40.546Z\",\"addedBy\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}],\"updatedAt\":\"2026-12-14T09:37:40.546Z\",\"by\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}"
+  },
+  {
+   "name": "blank entry shows no filter block until a type is chosen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "seven type buttons",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "half-face reusable shows the filter block with every group",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "make / model / size typed and saved on the event",
+   "ok": true,
+   "detail": "{\"id\":\"rmxn2x9ky5da1a\",\"type\":\"half_face\",\"make\":\"3M\",\"model\":\"6000 series\",\"size\":\"M\",\"filters\":[\"A1\",\"P2\",\"ABEK1P3\"],\"filterOther\":\"\",\"filterPart\":\"\",\"appliesTo\":[],\"note\":\"\",\"addedAt\":\"2026-12-14T09:37:40.546Z\",\"addedBy\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}"
+  },
+  {
+   "name": "several filters can be ticked at once (A1, P2, ABEK1P3)",
+   "ok": true,
+   "detail": "[\"A1\",\"P2\",\"ABEK1P3\"]"
+  },
+  {
+   "name": "tapping a ticked filter unticks it",
+   "ok": true,
+   "detail": "[\"A1\",\"P2\"]"
+  },
+  {
+   "name": "'Other filter' text is kept",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "fitted line shows the filters live",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "top chip says 1 respirator, nothing to complete",
+   "ok": true,
+   "detail": "1 respirator"
+  },
+  {
+   "name": "disposable P2 shows no filter block",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "switching to PAPR shows filters",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "PAPR with no filter is flagged 'to complete' on the chip",
+   "ok": true,
+   "detail": "2 respirators · 1 to complete"
+  },
+  {
+   "name": "filters chosen on PAPR are ignored when the type goes back to disposable (text, not stored as used)",
+   "ok": true,
+   "detail": "{\"id\":\"rmxn2xb3nlfx3i\",\"type\":\"disp_p2\",\"make\":\"3M\",\"model\":\"8210\",\"size\":\"\",\"filters\":[\"P3\"],\"filterOther\":\"\",\"filterPart\":\"\",\"appliesTo\":[],\"note\":\"\",\"addedAt\":\"2026-12-14T09:37:42.515Z\",\"addedBy\":\"V46 Test <field.test@envss.com.au> · Chromebook\"}"
+  },
+  {
+   "name": "four entries with the expected types",
+   "ok": true,
+   "detail": "[\"half_face\",\"disp_p2\",\"full_face\",\"supplied_air\"]"
+  },
+  {
+   "name": "full-face has Hg-P3 and ABEK1",
+   "ok": true,
+   "detail": "[\"Hg-P3\",\"ABEK1\"]"
+  },
+  {
+   "name": "supplied air shows no filters",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "worn-by tick saved against the sample id; only airborne personal samples listed (not static)",
+   "ok": true,
+   "detail": "[\"tz87ag3z\"]"
+  },
+  {
+   "name": "every change is in the event audit log (field rpd)",
+   "ok": true,
+   "detail": "25"
+  },
+  {
+   "name": "RPD list survives a reload (device store)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "event payload sent to Supabase carries ev.rpd (no SQL needed)",
+   "ok": true,
+   "detail": "[\"id\",\"projectId\",\"code\",\"type\",\"podioJobTypes\",\"date\",\"stage\",\"audit\",\"rpd\"]"
+  },
+  {
+   "name": "sample screen shows 'Pick from the onsite RPD list' above Brand / model",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pick list has the four respirators, with the ticked one first and marked",
+   "ok": true,
+   "detail": "[\"Choose…\",\"3M 6000 series (half-face reusable, size M, filters A1 + P2 + 3M 6099 spare) (ticked for this person)\",\"3M 8210 (disposable P2)\",\"Sundström SR 200 (full-face reusable, filters Hg-P3 + ABEK1)\",\"Supplied air / airline\"]"
+  },
+  {
+   "name": "picking fills the existing Respirator brand / model box and saves it on the sample",
+   "ok": true,
+   "detail": "{\"worn\":\"yes\",\"model\":\"3M 6000 series (half-face reusable, size M, filters A1 + P2 + 3M 6099 spare)\",\"shaven\":\"\",\"fit\":\"\"}"
+  },
+  {
+   "name": "the change is audited like a typed answer",
+   "ok": true,
+   "detail": "[{\"at\":\"2026-12-14T09:37:52.056Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Respirator worn?\",\"field\":\"rpdAsked\",\"from\":\"\",\"to\":\"yes\",\"detail\":\"(empty) → yes\"},{\"at\":\"2026-12-14T09:37:52.803Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Sex picked\",\"field\":\"person.sexSet\",\"from\":\"true\",\"to\":\"\",\"detail\":\"true → (empty)\"},{\"at\":\"2026-12-14T09:37:52.803Z\",\"who\":\"V46 Test <field.test@envss.com.au> · Chromebook\",\"action\":\"Changed Respirator brand / model\",\"field\":\"rpd.model\",\"from\":\"\",\"to\":\"3M 6000 series (half-face reusable, size M, filters A1 + P2 + 3M 6099 spare)\",\"detail\":\"(empty) → 3M 6000 series (half-face reusable, size M, filters A1 + P2 + 3M 6099 spare)\"}]"
+  },
+  {
+   "name": "the box can still be edited by hand afterwards",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "hand edit saved",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "another person's sample lists all four (nothing ticked for them)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "STOP opens the respirator question",
+   "ok": true,
+   "detail": "air"
+  },
+  {
+   "name": "STOP question shows 'Pick from the onsite RPD list' inside the Yes block",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "STOP: the pick fills Brand / model",
+   "ok": true,
+   "detail": "Sundström SR 200 (full-face reusable, filters Hg-P3 + ABEK1)"
+  },
+  {
+   "name": "STOP: respirator answer saved exactly as before (Yes, model, shaven, fit) and audited",
+   "ok": true,
+   "detail": "{\"worn\":\"yes\",\"model\":\"Sundström SR 200 (full-face reusable, filters Hg-P3 + ABEK1)\",\"shaven\":\"yes\",\"fit\":\"yes\"}"
+  },
+  {
+   "name": "None onsite is a valid answer",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Undo brings the list back",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no picker on a sample whose event has no RPD list (box works as before)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "answerItems (the completion gate) is identical with an incomplete RPD entry on the event",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rpd.js is not read anywhere in field.html except the script tag",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "card present before the kill switch",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ENVSS_CONFIG.rpdOnsite = false removes the card",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "... and the sample picker",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "switching it back on restores the card with the data",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nothing left the box (only local + mocked Supabase)",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

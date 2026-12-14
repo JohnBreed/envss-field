@@ -1,0 +1,276 @@
+{
+ "passed": 54,
+ "failed": 0,
+ "results": [
+  {
+   "name": "version is 48.29.0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "seven RPD types in the agreed order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "only half-face, full-face and PAPR take filters",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "needsFilters",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter codes unique",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has P1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has P2",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has P3",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has A1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has A2",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has B1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has E1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has K1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has AX",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has Hg",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has ABEK1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has A1P2",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has ABEK1P3",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filter list has Hg-P3",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "every filter has a plain description",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "groups are particulate, gas / vapour, combination",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filterText joins several filters",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "modelText for a half-face with two filters and a size",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "modelText adds the free-text filter",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "disposable ignores filters even if some are stored",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "unknown filter codes are ignored",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "modelText with only a type",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "modelText with only a name",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "gaps: new empty item",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "gaps: reusable without filters",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "gaps: reusable with only a typed filter is complete",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "gaps: disposable needs no filters",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "summary not recorded",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "summary none onsite",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "summary counts respirators and those to complete",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "summary singular, complete",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: hygiene event with an airborne sample",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: planned hygiene event, no samples yet, no job types",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: ACA + NSED event with only noise samples so far",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: noise-only Podio event",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: noise job types, noise samples",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: not AFM / fibre",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: not a fit-test event",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: not a vent survey",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: an event with RPD data keeps showing it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: AFM with stray RPD data still hidden",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "appliesTo: static airborne counts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pick list drops empty items",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pick list puts the ticked respirator first",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pick list labels are the text for the brand / model box",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pick list with no event data is empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "new item shape",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "new state shape",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "state survives JSON",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
