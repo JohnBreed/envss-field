@@ -106,11 +106,13 @@ async function run(vp) {
   await page.evaluate(() => document.getElementById("csTick").click()); await sleep(200);
   check(L("ticking 'I have checked the CoC' enables Send"), (await dis(page, "#csGo")) === false);
   await shot(page, "06-ready-to-send");
+  check(L("v48.28: the review screen shows Cc lab@envss.com.au next to the To line"), (await page.evaluate(() => (document.getElementById("csCc") || {}).textContent || "")) === "lab@envss.com.au");
   const nBefore = tbl(page, "envss_coc_sends").length;
   await page.evaluate(() => document.getElementById("csGo").click()); await sleep(1800);
   const sends = tbl(page, "envss_coc_sends");
   check(L("Send queues exactly one send row (mock; nothing emailed)"), nBefore === 0 && sends.length === 1, "rows=" + sends.length);
   const row = sends[0] || {};
+  check(L("v48.28: row Cc is exactly lab@envss.com.au (To stays the lab, reply-to lab@)"), row.cc_addr === "lab@envss.com.au" && row.to_addr === "ohlwa@mpl.com.au" && row.reply_to === "lab@envss.com.au", JSON.stringify([row.cc_addr, row.to_addr, row.reply_to]));
   check(L("row: kind send, from fieldapp@ (v48.25.0), reply-to lab@, to ohlwa@mpl.com.au, queued, job + event, who + when"), row.kind === "send" && row.from_addr === "fieldapp@envss.com.au" && row.reply_to === "lab@envss.com.au" && row.to_addr === "ohlwa@mpl.com.au" && row.status === "queued" && row.job_number === "0019358" && row.event_code === "0019358-001" && /tester|field\.test|@/i.test(row.requested_by || "") && !!row.requested_at, JSON.stringify(row).slice(0, 400));
   check(L("row: collection day/time/location stored (office address default)"), row.collection && row.collection.date === TOMORROW && row.collection.from === "09:00" && row.collection.to === "12:00" && /Bermondsey/.test(row.collection.location), JSON.stringify(row.collection));
   check(L("row: CoC xlsx + PDF attached, files uploaded to field-exports under g/<job>/<event>/coc-send/"), (row.attachments || []).length === 2 && row.attachments.some(a => /\.xlsx$/.test(a.name)) && row.attachments.some(a => /\.pdf$/.test(a.name)) && page.mlog.filter(l => /^POST \/storage\/v1\/object\/field-exports\/g\/0019358\/0019358-001\/coc-send\//.test(l)).length >= 2, JSON.stringify(row.attachments) + " " + page.mlog.filter(l => /storage/.test(l)).join(" | "));

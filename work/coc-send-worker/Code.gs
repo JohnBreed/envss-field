@@ -21,6 +21,15 @@ var FROM_ADDR = "fieldapp@envss.com.au";   /* v48.25.0 (John t1120u); was lab@ *
 var FROM_NAME = "ENVSS Field App";
 var REPLY_TO = "lab@envss.com.au";          /* lab replies and receipts keep going to lab@ */
 var ALLOWED_TO = { send: "ohlwa@mpl.com.au", alert: "john@envss.com.au", test: "fieldapp@envss.com.au" };
+/* v48.28 (John t1394u, 14 Dec 2026): the CoC to the lab is also Cc'd to lab@. That is the ONLY Cc ever allowed (send rows only); alert and test rows never carry one. */
+var ALLOWED_CC = { send: "lab@envss.com.au" };
+/* v48.28: after a successful send, a copy of the CoC (xlsx + PDF) goes to the event's Podio project item. Podio "app" sign-in (Script Properties, never in code):
+ *   podio-client-id, podio-client-secret, podio-occ-hygiene-app-token  (app id below). Missing properties = the copy is skipped and recorded, the email is unaffected. */
+var PODIO_API = "https://api.podio.com";
+var PODIO_APP_ID = "21851342";   /* Occ Hygiene: the project items (job numbers) live here */
+var PODIO_MAX_TRIES = 3;
+var PODIO_RETRY_HOURS = 24;
+var PODIO_RETRY_WAIT_MIN = 3;
 var MAX_TRIES = 5;
 var STUCK_MIN = 15;
 var MAX_BYTES = 20 * 1024 * 1024;
@@ -101,7 +110,7 @@ function sendOne_(row) {
   /* checks that cannot be fixed by retrying */
   if (String(row.from_addr).toLowerCase() !== FROM_ADDR) { failRow_(row, "from address is not " + FROM_ADDR); return "failed"; }
   if (String(row.to_addr).toLowerCase() !== ALLOWED_TO[row.kind]) { failRow_(row, "recipient not allowed for kind " + row.kind); return "failed"; }
-  if (row.cc_addr) { failRow_(row, "cc is not allowed"); return "failed"; }
+  if (row.cc_addr && String(row.cc_addr).toLowerCase() !== ALLOWED_CC[row.kind]) { failRow_(row, "cc is not allowed (only " + (ALLOWED_CC[row.kind] || "nobody") + " for kind " + row.kind + ")"); return "failed"; }
   var files, total = 0;
   try {
     files = (row.attachments || []).map(fetchFile_);
@@ -127,6 +136,8 @@ function sendOne_(row) {
   }
   var u = patch_(row.id, { status: "sent", sent_at: new Date().toISOString(), gmail_message_id: sent && sent.id || null, gmail_thread_id: sent && sent.threadId || null, message: "" });
   if (u.code >= 300) Logger.log("SENT but could not mark row " + row.id + ": " + u.code + " " + u.text);
+  /* v48.28: the Podio copy runs only after the email is sent and marked sent, in its own try/catch and its own updates: it can never undo or delay the send's status. */
+  if (u.code < 300 && row.kind === "send") { try { podioCopy_(Object.assign({}, row, { sent_at: new Date().toISOString() }), files); } catch (e) { Logger.log("podio copy " + row.id + ": " + String(e && e.message || e).slice(0, 200)); } }
   return "sent";
 }
 
@@ -147,7 +158,93 @@ function processCocQueue() {
     (res.json || []).forEach(function (row) {
       try { sendOne_(row); } catch (e) { Logger.log("row " + row.id + ": " + (e && e.message || e)); }
     });
+    try { retryPodio_(); } catch (e) { Logger.log("podio retry: " + String(e && e.message || e).slice(0, 200)); }
   } finally { lock.releaseLock(); }
+}
+
+/* ---------------- v48.28: copy of the sent CoC to the Podio project item ---------------- */
+var podioTokenCache_ = null;
+function podioProp_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ""; }
+function podioConfigured_() { return !!(podioProp_("podio-client-id") && podioProp_("podio-client-secret") && podioProp_("podio-occ-hygiene-app-token")); }
+/* Podio "app" sign-in for the Occ Hygiene app. The access token is held in memory for this run only and never logged. */
+function podioToken_() {
+  if (podioTokenCache_) return podioTokenCache_;
+  var res = UrlFetchApp.fetch(PODIO_API + "/oauth/token", { method: "post", muteHttpExceptions: true,
+    payload: { grant_type: "app", app_id: PODIO_APP_ID, app_token: podioProp_("podio-occ-hygiene-app-token"), client_id: podioProp_("podio-client-id"), client_secret: podioProp_("podio-client-secret") } });
+  var j = null; try { j = JSON.parse(res.getContentText() || "{}"); } catch (e) { j = null; }
+  if (res.getResponseCode() !== 200 || !j || !j.access_token) throw new Error("Podio sign-in failed (HTTP " + res.getResponseCode() + ")");
+  podioTokenCache_ = j.access_token;
+  return podioTokenCache_;
+}
+function podioCall_(method, path, payload, json) {
+  var o = { method: method, headers: { Authorization: "OAuth2 " + podioToken_() }, muteHttpExceptions: true };
+  if (payload != null) { if (json) { o.contentType = "application/json"; o.payload = JSON.stringify(payload); } else o.payload = payload; }
+  var res = UrlFetchApp.fetch(PODIO_API + path, o), text = res.getContentText() || "", body = null;
+  try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+  if (res.getResponseCode() >= 300) throw new Error("Podio " + method.toUpperCase() + " " + path.replace(/\d+/g, "#") + " HTTP " + res.getResponseCode() + " " + String((body && (body.error_description || body.error)) || "").slice(0, 120));
+  return body;
+}
+function podioItemId_(row) { var m = String(row.project_id || "").match(/^podio-(\d{5,12})$/); return m ? m[1] : ""; }
+function podioStamp_(iso) { return Utilities.formatDate(new Date(iso), "Australia/Perth", "dd/MM/yyyy HH:mm") + " AWST"; }
+function podioComment_(row) {
+  var who = row.requested_by || "the field app", n = row.sample_count != null ? row.sample_count + " samples, " : "";
+  return (row.resend_of ? "AMENDED chain of custody sent" : "Chain of custody sent") + " to MPL (" + row.to_addr + "), copy to " + (row.cc_addr || ALLOWED_CC.send) + ", " + podioStamp_(row.sent_at || new Date().toISOString())
+    + " by " + who + ", " + n + "event " + row.event_code + ". Form 302 (xlsx and PDF) attached to this project.";
+}
+function podioPatch_(row, f) { var r = patch_(row.id, f); if (r.code >= 300) Logger.log("podio status not recorded for " + row.id + ": HTTP " + r.code); return r; }
+
+/** Uploads the row's attachments to Podio, attaches them to the project item, adds the comment. Each stage is saved on the row, so a retry resumes
+ *  where it stopped (a file is never uploaded or attached twice, the comment is never posted twice). Never throws; records done / failed / skipped. */
+function podioCopy_(row, files) {
+  var itemId = podioItemId_(row);
+  if (!itemId) { podioPatch_(row, { podio_status: "skipped", podio_message: "event has no Podio project id" }); return "skipped"; }
+  if (!podioConfigured_()) { podioPatch_(row, { podio_status: "skipped", podio_message: "Podio credentials are not set in the worker's Script Properties" }); return "skipped"; }
+  var st = { files: (row.podio_file_ids || []).slice(), comment: row.podio_comment_id || null, tries: (row.podio_tries || 0) + 1 };
+  podioPatch_(row, { podio_status: "pending", podio_item_id: itemId, podio_tries: st.tries });
+  try {
+    files = files || (row.attachments || []).map(fetchFile_);
+    files.forEach(function (f) {
+      var rec = st.files.filter(function (x) { return x.name === f.name; })[0];
+      if (!rec) {
+        var up = podioCall_("post", "/file/", { source: Utilities.newBlob(f.bytes, f.mime, f.name), filename: f.name }, false);
+        if (!up || !up.file_id) throw new Error("Podio upload of " + f.name + " returned no file id");
+        rec = { name: f.name, file_id: up.file_id, attached: false }; st.files.push(rec);
+        podioPatch_(row, { podio_file_ids: st.files });
+      }
+      if (!rec.attached) {
+        podioCall_("post", "/file/" + rec.file_id + "/attach", { ref_type: "item", ref_id: Number(itemId) }, true);
+        rec.attached = true;
+        podioPatch_(row, { podio_file_ids: st.files });
+      }
+    });
+    if (!st.comment) {
+      var c = podioCall_("post", "/comment/item/" + itemId + "/", { value: podioComment_(row) }, true);
+      st.comment = c && c.comment_id || 0;
+      podioPatch_(row, { podio_comment_id: st.comment });
+    }
+    podioPatch_(row, { podio_status: "done", podio_at: new Date().toISOString(), podio_message: "" });
+    return "done";
+  } catch (e) {
+    podioPatch_(row, { podio_status: "failed", podio_message: String(e && e.message || e).slice(0, 300) });
+    return "failed";
+  }
+}
+
+/** Picks up Podio copies that failed or were interrupted (sent rows only, last 24 h, at most 3 tries each, 3 per run). */
+function retryPodio_() {
+  if (!podioConfigured_()) return;
+  var since = new Date(Date.now() - PODIO_RETRY_HOURS * 3600000).toISOString(), settled = new Date(Date.now() - PODIO_RETRY_WAIT_MIN * 60000).toISOString();
+  /* only rows whose last update is at least PODIO_RETRY_WAIT_MIN old: a copy that has just failed (or is mid-way) waits a few minutes before the next try */
+  var res = sb_("get", "/rest/v1/envss_coc_sends?kind=eq.send&status=eq.sent&podio_status=in.(pending,failed)&podio_tries=lt." + PODIO_MAX_TRIES + "&sent_at=gte." + encodeURIComponent(since) + "&updated_at=lte." + encodeURIComponent(settled) + "&order=sent_at.asc&limit=3");
+  if (res.code >= 300) return;   /* e.g. the v48.28 columns are not there yet: nothing to retry */
+  (res.json || []).forEach(function (row) { try { podioCopy_(row, null); } catch (e) { Logger.log("podio retry " + row.id + ": " + String(e && e.message || e).slice(0, 200)); } });
+}
+
+/** Run from the editor after the Script Properties are set. Sends nothing and writes nothing: signs in to Podio and reads one item. */
+function checkPodio() {
+  Logger.log("podio properties set: " + podioConfigured_());
+  var it = podioCall_("get", "/item/3403696490");   /* a project item in the Occ Hygiene app (0019158): read only */
+  Logger.log("podio read ok, item " + (it && it.item_id));
 }
 
 function installTrigger() {

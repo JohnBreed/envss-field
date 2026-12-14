@@ -10,7 +10,7 @@
   const DEFAULTS = {
     fromAddress: "fieldapp@envss.com.au",     /* v48.25.0: the ENVSS Field App address (a verified Gmail "Send as" on the worker account); was lab@ */
     labTo: "ohlwa@mpl.com.au",                /* Envirolab / MPL Perth OH */
-    labCc: [],                                /* nobody is copied: the tech's own address must never reach the lab */
+    labCc: ["lab@envss.com.au"],              /* v48.28 (John t1394u): the lab copy is also Cc'd to lab@ and nobody else. The table and the worker allow only this address; the tech's own address must never reach the lab */
     resultsTo: "lab@envss.com.au",            /* results and reports */
     invoiceTo: "accounts@envss.com.au",
     alertTo: "john@envss.com.au",             /* CoC error reports */

@@ -331,7 +331,7 @@
           <li>Tick <b>I have checked the CoC</b>, then tap <b>Send</b>. Nothing is sent until you tap Send.</li>
         </ol>
         <p class="cs-help" style="margin:6px 0 0">The CoC is made from your samples. You can't type on it. If it is wrong, fix the sample in the app, or use <b>Something looks wrong</b> at the bottom to tell John.</p></div>
-      <div class="cs-card"><div class="cs-to"><b>From</b><span>${e9(k.fromAddress)}</span><b>To</b><span id="csTo">${e9(k.labTo)} <span class="muted">(Envirolab / MPL Perth)</span></span><b>Results</b><span>ESDAT format, to ${e9(k.resultsTo)}</span><b>Invoice</b><span>${e9(k.invoiceTo)}</span><b>Event</b><span>${e9(ev.code)}</span></div></div>
+      <div class="cs-card"><div class="cs-to"><b>From</b><span>${e9(k.fromAddress)}</span><b>To</b><span id="csTo">${e9(k.labTo)} <span class="muted">(Envirolab / MPL Perth)</span></span>${(k.labCc || []).length ? '<b>Cc</b><span id="csCc">' + e9((k.labCc || []).join(", ")) + '</span>' : ""}<b>Results</b><span>ESDAT format, to ${e9(k.resultsTo)}</span><b>Invoice</b><span>${e9(k.invoiceTo)}</span><b>Event</b><span>${e9(ev.code)}</span></div></div>
       <div class="cs-step">Step 1 · Checks</div><div id="csChecks" class="cs-card"><span class="cs-spin">Checking the samples and building the CoC…</span></div>
       <div class="cs-step">Step 2 · When and where should the lab collect?</div>
       <div class="cs-card" id="csCollect"><label for="csTat" style="margin-top:0">Date results required (lab turnaround)</label><select id="csTat" style="width:100%;font-size:16px">${(window.COC_TAT_OPTS || [["standard", "Standard"]]).map(o => `<option value="${e9(o[0])}" ${o[0] === (ev.turnaround || "standard") ? "selected" : ""}>${e9(o[1])}</option>`).join("")}</select>
