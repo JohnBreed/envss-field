@@ -69,7 +69,7 @@ for (const vp of vps) {
   /* event page: push card */
   await page.evaluate(() => { view.page = "event"; render(); }); await sleep(400);
   const card = await page.evaluate(() => { const c = document.getElementById("afmPushCard"); return c ? { off: !!document.getElementById("afmPushOff"), bad: !!document.getElementById("afmGateBad"), dry: !!document.getElementById("btnAfmDry"), txt: c.textContent.slice(0, 400) } : null; });
-  check(L("Podio push card on the AFM event; gate blocks (other pumps not run); push switched ON by default in v48.26.0 (afmSampleWrite true)"), card && !card.off && card.bad && card.dry, card);
+  check(L("Podio push card on the AFM event; gate blocks (other pumps not run); push switched ON by default since v48.26.0 (afmSampleWrite true)"), card && !card.off && card.bad && card.dry, card);
   check(L("config.js ships afmSampleWrite: true"), await page.evaluate(() => window.ENVSS_CONFIG && ENVSS_CONFIG.afmSampleWrite === true));
   await page.evaluate(() => { window.ENVSS_CONFIG.afmSampleWrite = false; render(); }); await sleep(300);
   const cardOff = await page.evaluate(() => ({ off: !!document.getElementById("afmPushOff"), dry: !!document.getElementById("btnAfmDry") }));

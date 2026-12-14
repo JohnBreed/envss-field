@@ -1,0 +1,68 @@
+PASS  chromebook: 1 hygiene airborne personal sample: Scan button beside the Sample head input
+PASS  chromebook: 1 Scan button on the Cassette / filter / tube field (cassette scanning hold lifted 14 Dec 1:44 PM; covered by pump-cassette.test.mjs)
+PASS  chromebook: 1 hygiene static airborne sample shows the head Scan button
+PASS  chromebook: 1 running hygiene sample shows the head Scan button
+PASS  chromebook: 1 field blank: no head Scan button
+PASS  chromebook: 1 noise sample: no head Scan button
+PASS  chromebook: 1 passive badge: no head Scan button
+PASS  chromebook: 1 AFM sample: no head Scan button
+PASS  chromebook: 1 AFM field blank: no head Scan button
+PASS  chromebook: 1 button survives a re-render (still exactly one)
+PASS  chromebook: no page errors
+PASS  chromebook: 2 Scan opens the live viewfinder in head mode (rear camera, no pump/cowl chips)
+PASS  chromebook: 2 live scan 'iess01' is normalised to IESS01, saved on the sample and in the input, camera stopped, modal closed
+PASS  chromebook: 2 audit entry 'Changed Sample head': Head IESS01 scanned in Scan
+PASS  chromebook: 2 typed ' ress 5 ' -> RESS5 (upper-case, spaces removed), audited as typed, was IESS01
+PASS  chromebook: 2 cassette / filter / tube field untouched by a head scan
+PASS  chromebook: 2 Scan from photo reads DP003 and saves it
+PASS  chromebook: 2 typing directly in the Sample head input still works (upper-cased)
+PASS  chromebook: no page errors
+PASS  chromebook: 2 no camera: modal says so and typed entry still saves the head
+PASS  chromebook: 2 typed R010 with no camera saved
+PASS  chromebook: 3 live https://eq.envss.com.au/ENVSS-CYC-R002 -> head R002 (mapped from ENVSS-CYC-R002), audited with its asset code
+PASS  chromebook: 3 typed ENVSS-CYC-DP005 -> head DP005 (mapped from ENVSS-CYC-DP005), audited with its asset code
+PASS  chromebook: 3 typed ENVSS-IOM-I003 -> head I003 (mapped from ENVSS-IOM-I003), audited with its asset code
+PASS  chromebook: 3 typed eq.envss.com.au/ENVSS-FCH-FC004/ -> head FC004 (mapped from ENVSS-FCH-FC004), audited with its asset code
+PASS  chromebook: 3 typed http://eq.envss.com.au/envss-cyc-r011?x=1 -> head R011 (mapped from ENVSS-CYC-R011), audited with its asset code
+PASS  chromebook: 3 ENVSS-CYC-SCC110-1 is refused clearly (not guessed): head stays KEEP1, modal stays open
+PASS  chromebook: 3 ENVSS-CYC-PM10SCC-21 is refused clearly (not guessed): head stays KEEP1, modal stays open
+PASS  chromebook: 3 ENVSS-PMP-84274 is refused clearly (not guessed): head stays KEEP1, modal stays open
+PASS  chromebook: 3 ENVSS-DST-00123 is refused clearly (not guessed): head stays KEEP1, modal stays open
+PASS  chromebook: 3 ENVSS-CYC-XYZ is refused clearly (not guessed): head stays KEEP1, modal stays open
+PASS  chromebook: 3 DU962561 is refused clearly (not guessed): head stays KEEP1, modal stays open
+PASS  chromebook: 3 84274 is refused clearly (not guessed): head stays KEEP1, modal stays open
+PASS  chromebook: 3 ENVSS:COWL:13917 is refused clearly (not guessed): head stays KEEP1, modal stays open
+PASS  chromebook: 3 mapping table: CYC/IOM/FCH asset serials are the head IDs; SCC/HYG/other refused; unusual bare text kept but flagged
+PASS  chromebook: no page errors
+PASS  chromebook: 4 head already on a running sample in the same event -> warning naming that sample; Cancel keeps the old value
+PASS  chromebook: 4 cancelled duplicate says Not saved and offers Scan again (modal stays open)
+PASS  chromebook: 4 OK overrides: R001 saved on TH1, audit says already on the other sample, confirmed
+PASS  chromebook: 4 head on an ENDED sample in the same event -> no warning
+PASS  chromebook: 4 head running in a different event -> no warning (scope is the same event)
+PASS  chromebook: 4 re-scanning the head already on this sample -> no warning
+PASS  chromebook: no page errors
+PASS  chromebook: 5 home Scan modal has a Sampling head chip and the existing Pump / Cowl / Rotameter chips
+PASS  chromebook: 5 typed r001 (auto) -> head on one RUNNING sample -> opens that sample (TH2)
+PASS  chromebook: 5 I001 on two open samples (two events) -> chooser, most recent first, labelled head
+PASS  chromebook: 5 chooser Open goes to the chosen sample
+PASS  chromebook: 5 RUNNING sorts before PLANNED for heads
+PASS  chromebook: 5 IESS77 only on a completed job -> 'isn't on an open sample yet (last used on ...)' + only the open hygiene event that still has a sample waiting for a head (not HYG-002: all headed; no AFM / completed events), no single-use cowl warning
+PASS  chromebook: 5 assign list = not-started airborne samples with no head (TH1, TH4); not running, headed, ended, blank, noise, passive
+PASS  chromebook: 5 Put head here saves IESS77 on TH4, audited (typed in Scan), opens it
+PASS  chromebook: 5 the newly assigned head now scans straight to its sample
+PASS  chromebook: 5 ENVSS-IOM-I099 asset card -> Find in field samples -> looks up head I099 (kind switched to Sampling head)
+PASS  chromebook: 5 Sampling head chip + R001 -> opens the running sample
+PASS  chromebook: 5 head on a running static sample opens it (TH3)
+PASS  chromebook: 5 home ENVSS-CYC-SCC110-1 card says it is not a hygiene sample head ID
+PASS  chromebook: 5 home ENVSS-CYC-R001 card shows 'Sample head ID: R001' and keeps the equipment-page link
+PASS  chromebook: 5 Find in field samples on ENVSS-CYC-R001 -> opens R001's running sample (TH2)
+PASS  chromebook: no page errors
+PASS  chromebook: 6 pump 84274 (running on TH2) still opens its sample
+PASS  chromebook: 6 pump asset code still shows its equipment card, with no head line
+PASS  chromebook: 6 pump asset 'Find in field samples' still looks up the pump
+PASS  chromebook: 6 unknown 5-digit code behaves as before (pump-or-cowl wording, not head)
+PASS  chromebook: 6 bare rotameter 3338 still recognised as rotameter
+PASS  chromebook: 6 rotameter Scan button still works beside the head Scan button
+PASS  chromebook: 6 sample-row DU scan unchanged
+PASS  chromebook: no page errors
+ALL PASS 67
