@@ -212,6 +212,7 @@ async function run(vp) {
 
   /* 11. noise STOP is unchanged (no prompt) */
   await open(page, "n2");
+  await page.evaluate(() => document.getElementById("btnStop").scrollIntoView({ block: "center" }));   /* v48.30.0: the AFM case / stand field makes the previous (AFM) sample taller, so the scroll position carried over left STOP under the sticky header */
   await page.click("#btnStop"); await sleep(500);
   /* v48.19c: a noise STOP first asks for LAeq, LCpeak and hearing protection (no flow prompt) */
   for (let i = 0; i < 4; i++) {

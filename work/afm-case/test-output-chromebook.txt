@@ -1,0 +1,119 @@
+PASS  chromebook: A1 'https://eq.envss.com.au/ENVSS-AFM-C001' -> ENVSS-AFM-C001 (case)
+PASS  chromebook: A1 'http://eq.envss.com.au/ENVSS-AFM-C030/' -> ENVSS-AFM-C030 (case)
+PASS  chromebook: A1 'eq.envss.com.au/ENVSS-AFM-S001?x=1' -> ENVSS-AFM-S001 (stand)
+PASS  chromebook: A1 'ENVSS-AFM-S010' -> ENVSS-AFM-S010 (stand)
+PASS  chromebook: A1 '  envss-afm-s010 ' -> ENVSS-AFM-S010 (stand)
+PASS  chromebook: A1 'C005' -> ENVSS-AFM-C005 (case)
+PASS  chromebook: A1 's012' -> ENVSS-AFM-S012 (stand)
+PASS  chromebook: A1 'AFM-C003' -> ENVSS-AFM-C003 (case)
+PASS  chromebook: A1 'ENVSS-AFM-S019' -> ENVSS-AFM-S019 (stand)
+PASS  chromebook: A1 'field.html#scan=https%3A%2F%2Feq.envss.com.au%2FENVSS-AFM-C002' -> ENVSS-AFM-C002 (case)
+PASS  chromebook: A1 'https://eq.envss.com.au/ENVSS-AFM-S027#top' -> ENVSS-AFM-S027 (stand)
+PASS  chromebook: A2 'ENVSS-PMP-84274' refused: /Sampling Pump, not an AFM case/
+PASS  chromebook: A2 '84274' refused: /cowl number or a pump serial/
+PASS  chromebook: A2 '13917' refused: /cowl number or a pump serial/
+PASS  chromebook: A2 'DU962561' refused: /not an AFM case/
+PASS  chromebook: A2 'IESS01' refused: /not an AFM case/
+PASS  chromebook: A2 'ENVSS-ROT-0935' refused: /Rotameter, not an AFM case/
+PASS  chromebook: A2 'ENVSS-STN-S05' refused: /Station, not an AFM case/
+PASS  chromebook: A2 'S01' refused: /not an AFM case/
+PASS  chromebook: A2 'C0012' refused: /not an AFM case/
+PASS  chromebook: A2 'ENVSS-AFM-X001' refused: /not an AFM case \(C###\) or stand \(S###\)/
+PASS  chromebook: A2 'ENVSS-AFM-C01' refused: /not an AFM case \(C###\)/
+PASS  chromebook: A2 'ENVSS-AFM-C001-X' refused: /not an AFM case \(C###\)/
+PASS  chromebook: A2 '' refused: /Type or scan/
+PASS  chromebook: A2 'https://eq.envss.com.au/' refused: /Type or scan/
+PASS  chromebook: A2 'ENVSS:PUMP:84279' refused: /not an AFM case/
+PASS  chromebook: A2 'R001' refused: /not an AFM case/
+PASS  chromebook: A2 'A038169' refused: /not an AFM case/
+PASS  chromebook: A3 the type code is one config constant (PREFIX AFM) and the field is optional by default
+PASS  chromebook: A3 ENVSS-AFM asset code is now a known asset type 'AFM Case / Stand' (home Scan card)
+PASS  chromebook: A no page errors
+PASS  chromebook: B1 static pumped hygiene sample: 'AFM case / stand' field with a Scan button beside it
+PASS  chromebook: B1 help says one pumped sample per case / stand (room for one pump)
+PASS  chromebook: B2 static passive badge: field + Scan, help says it may share the pumped sample's case / stand
+PASS  chromebook: B3 AFM pump sample: field + Scan beside it (next to the pump Scan)
+PASS  chromebook: B4 personal pumped sample: no AFM case / stand field
+PASS  chromebook: B4 hygiene field blank sample: no AFM case / stand field
+PASS  chromebook: B4 noise sample: no AFM case / stand field
+PASS  chromebook: B4 AFM field blank sample: no AFM case / stand field
+PASS  chromebook: B5 still exactly one case Scan button after re-render
+PASS  chromebook: B6 existing pump Scan button on the static sample is unchanged
+PASS  chromebook: B no page errors
+PASS  chromebook: C1 case Scan opens the single-purpose 'Scan AFM case / stand' live viewfinder (rear camera, no chips)
+PASS  chromebook: C2 live QR https://eq.envss.com.au/ENVSS-AFM-C001 saved as ENVSS-AFM-C001 in the sample and the input; camera stopped; modal closed
+PASS  chromebook: C2 exactly one audit entry: Changed AFM case / stand, AFM case C001 scanned in Scan
+PASS  chromebook: C3 typed ' s010 ' in Scan -> ENVSS-AFM-S010 (stand), audited 'AFM stand S010 typed in Scan; was ENVSS-AFM-C001'
+PASS  chromebook: C4 typing c002 in the field and tabbing out normalises to ENVSS-AFM-C002, saves and audits once
+PASS  chromebook: C5 Scan from photo reads ENVSS-AFM-S011 and saves it
+PASS  chromebook: C6 case scan refuses ENVSS-PMP-84274: message, case stays S011, no audit, modal stays open
+PASS  chromebook: C6 case scan refuses 84274: message, case stays S011, no audit, modal stays open
+PASS  chromebook: C6 case scan refuses 13917: message, case stays S011, no audit, modal stays open
+PASS  chromebook: C6 case scan refuses DU962561: message, case stays S011, no audit, modal stays open
+PASS  chromebook: C6 case scan refuses IESS01: message, case stays S011, no audit, modal stays open
+PASS  chromebook: C6 case scan refuses ENVSS-ROT-0935: message, case stays S011, no audit, modal stays open
+PASS  chromebook: C6 case scan refuses ENVSS-STN-S05: message, case stays S011, no audit, modal stays open
+PASS  chromebook: C6 case scan refuses S01: message, case stays S011, no audit, modal stays open
+PASS  chromebook: C7 clearing the field removes the case / stand and audits 'Cleared AFM case / stand'
+PASS  chromebook: C8 the case / stand is in the synced sample payload (envss_trains.payload.afmCase = ENVSS-AFM-C001); no database change needed
+PASS  chromebook: C9 after a reload the sample still has ENVSS-AFM-C001 in the record and the field
+PASS  chromebook: C no page errors
+PASS  chromebook: D1 first pumped sample takes C001
+PASS  chromebook: D2 second pumped sample, same event + shift / day: refused in Scan ('Not saved', names the other sample), no override, nothing saved
+PASS  chromebook: D2 the refusal offers only 'Scan again' (no confirm / override button)
+PASS  chromebook: D3 typed in the field: refused, field reverts, visible warning under the field
+PASS  chromebook: D4 same case on a pumped sample in ANOTHER event on the same day is refused too (HS3 in EH2)
+PASS  chromebook: D5 a different stand (S001) is fine: HS2 takes S001 (clash is on the exact code)
+PASS  chromebook: D6 same case on a pumped sample on the NIGHT shift (no overlapping times) is allowed
+PASS  chromebook: D7 same case on a pumped sample on the PREVIOUS day is allowed
+PASS  chromebook: D8 overlapping start / stop times clash even across shifts (same rule as the pump clash)
+PASS  chromebook: D9 a static PASSIVE badge may take C001 (same case as the pumped sample HS1): saved, no warning
+PASS  chromebook: D10 a second passive badge may share it too
+PASS  chromebook: D11 passive badges on C001 do not change the rule: HS2 (pumped) is still refused C001 because HS1 (pumped) holds it
+PASS  chromebook: D12 a case held only by a passive badge (C002) can be taken by one pumped sample
+PASS  chromebook: D13 a rejected sample no longer holds its case: HS1 can take C005
+PASS  chromebook: D14 a deleted sample no longer holds its case (HS2 takes C005)
+PASS  chromebook: D15 AFM sample A1 takes C010
+PASS  chromebook: D16 second AFM pump sample in the same event refused C010
+PASS  chromebook: D17 AFM pump sample in another AFM event the same day refused C010
+PASS  chromebook: D18 AFM sample A2 takes stand S010 (kind stand is fine)
+PASS  chromebook: D19 a hygiene static pumped sample cannot take a case already on an AFM pump sample the same day (HS2 stays on C005)
+PASS  chromebook: D no page errors
+PASS  chromebook: E1 two AFM pump samples on one case (e.g. two devices picked it): AFM event check dup_afm_case is HARD and names both samples
+PASS  chromebook: E2 Create COC is blocked for that AFM event until it is fixed (afmCocBlocked)
+PASS  chromebook: E3 START gap on both clashing samples; none on the third sample or on the passive badge
+PASS  chromebook: E4 once one is cleared the block and the gap go away
+PASS  chromebook: E5 the 'needed before START' bar lists the case / stand clash
+PASS  chromebook: E6 START is refused with the case / stand listed, nothing started
+PASS  chromebook: E7 with the clash gone START works (running)
+PASS  chromebook: E8 (default) no case / stand is needed to START: a static sample with no case still starts (field is optional)
+PASS  chromebook: E no page errors
+PASS  chromebook: F1 pump scan refuses the case / stand code ENVSS-AFM-C001 (message, field untouched)
+PASS  chromebook: F1 pump field unchanged after ENVSS-AFM-C001
+PASS  chromebook: F1 pump scan refuses the case / stand code ENVSS-AFM-S010 (message, field untouched)
+PASS  chromebook: F1 pump field unchanged after ENVSS-AFM-S010
+PASS  chromebook: F1 pump scan refuses the case / stand code C001 (message, field untouched)
+PASS  chromebook: F1 pump field unchanged after C001
+PASS  chromebook: F1 pump scan refuses the case / stand code S010 (message, field untouched)
+PASS  chromebook: F1 pump field unchanged after S010
+PASS  chromebook: F1 head scan refuses the case / stand code ENVSS-AFM-C001 (message, field untouched)
+PASS  chromebook: F1 head field unchanged after ENVSS-AFM-C001
+PASS  chromebook: F1 head scan refuses the case / stand code C001 (message, field untouched)
+PASS  chromebook: F1 head field unchanged after C001
+PASS  chromebook: F1 media scan refuses the case / stand code ENVSS-AFM-C001 (message, field untouched)
+PASS  chromebook: F1 media field unchanged after ENVSS-AFM-C001
+PASS  chromebook: F1 media scan refuses the case / stand code S010 (message, field untouched)
+PASS  chromebook: F1 media field unchanged after S010
+PASS  chromebook: F1 cowl scan refuses the case / stand code ENVSS-AFM-C001 (message, field untouched)
+PASS  chromebook: F1 cowl field unchanged after ENVSS-AFM-C001
+PASS  chromebook: F1 cowl scan refuses the case / stand code C001 (message, field untouched)
+PASS  chromebook: F1 cowl field unchanged after C001
+PASS  chromebook: F2 home Scan of ENVSS-AFM-C001 shows an asset card 'AFM Case / Stand' (not a pump / cowl / head)
+PASS  chromebook: F3 stopped sample: the case / stand is locked like the other answers and its Scan button is disabled
+PASS  chromebook: F4 field-sheet samples.csv: afm_case_stand is the LAST column (existing columns unmoved); rows carry the code (static pumped + passive)
+PASS  chromebook: F5 per-event CSV (Export CSV): afm_case_stand last column with the code
+PASS  chromebook: F6 AFM event samples.csv carries the stand S012 on the AFM pump sample
+PASS  chromebook: F7 the noise sheet is unchanged (no afm_case_stand column)
+PASS  chromebook: F8 row summaries show 'case/stand C003' on static pumped + passive and 'case/stand S012' on the AFM sample; nothing extra when unset
+PASS  chromebook: F no page errors
+ALL PASS 118
