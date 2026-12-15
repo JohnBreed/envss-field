@@ -1,0 +1,53 @@
+PASS  chromebook: 1 head Scan modal placeholder now offers GS001 / ENVSS-CYC-GS001
+PASS  chromebook: 1 typed GS001 is accepted as a cyclone head: saved on the sample and in the input, modal closed, no dialog
+PASS  chromebook: 1 typed GS001: audit 'Changed Sample head', not flagged as an unusual head format
+PASS  chromebook: 1 typed GS001 on a respirable sample: no warning text on the sample screen
+PASS  chromebook: 1 live scan of the fleet QR https://eq.envss.com.au/ENVSS-CYC-GS003 saves GS003 (camera stopped, modal closed)
+PASS  chromebook: 1 audit says GS003 scanned in Scan (from ENVSS-CYC-GS003)
+PASS  chromebook: 1 ENVSS-CYC-GS010 -> GS010, bare 'gs 003' -> GS003 (both normal head IDs, not 'loose')
+PASS  chromebook: 1 headLike recognises GS001 / gs010
+PASS  chromebook: 1 ambient cyclone ENVSS-CYC-SCC110-1 is still refused (not guessed)
+PASS  chromebook: 1 ENVSS-CYC-DP003 -> DP003 and ENVSS-CYC-R018 -> R018 (R### / DP### unchanged)
+PASS  chromebook: 1 ENVSS-FCH-FC004 -> FC004, flagged as an FC holder
+PASS  chromebook: no page errors
+PASS  chromebook: 2 home Scan lookup finds the running DP sample by its GS002 cyclone and by its FC002 holder; R001 lookup unchanged
+PASS  chromebook: 3 DP sample shows 'Filter holder (FC)' with its own Scan button, beside Sample head
+PASS  chromebook: 3 DP help text: FC holder = SKC 225-1, GS-1 cyclone = SKC 225-105, DP### = SKC 225-8
+PASS  chromebook: 3 DP sample: ENVSS-FCH-FC003 scanned beside Sample head lands in Filter holder (Sample head left empty)
+PASS  chromebook: 3 audit 'Changed Filter holder: FC holder FC003 scanned in Scan (from ENVSS-FCH-FC003)'
+PASS  chromebook: 3 toast names the part: 'FC holder FC003 saved (SKC 225-1 FC filter holder)'
+PASS  chromebook: 3 then ENVSS-CYC-GS004 goes to Sample head; the FC holder stays (both kept)
+PASS  chromebook: 3 toast for the cyclone: 'Sample head GS004 saved (SKC GS-1 single-inlet 10 mm cyclone, Cat. 225-105)'
+PASS  chromebook: 3 no confirm dialog, no warning text anywhere on the sample screen for FC holder + GS cyclone
+PASS  chromebook: 3 START checklist for the DP sample never asks for or objects to the holder / cyclone pair
+PASS  chromebook: 3 typing fc005 in Filter holder is upper-cased and kept; Sample head untouched
+PASS  chromebook: 3 collectTrain (save / START path) reads the Filter holder box
+PASS  chromebook: 3 survives a re-render: holder FC006 and head GS004 shown, exactly one holder block
+PASS  chromebook: 3 holder FC006 persisted in the saved app data
+INFO  holder reached the mocked envss_trains sync: true
+PASS  chromebook: 3 holder Scan modal says 'Scan FC filter holder' with an FC placeholder
+PASS  chromebook: 3 GS005 typed in the holder Scan is refused (it is a cyclone: use Sample head), nothing changed
+PASS  chromebook: 3 FC007 typed in the holder Scan is saved to Filter holder
+PASS  chromebook: 3 the sample card / summary line shows the holder
+PASS  chromebook: no page errors
+PASS  chromebook: 4 FC002 is already on running sample TD3: confirm names the FC holder; cancelling saves nothing
+PASS  chromebook: 4 GS002 is already on TD3: confirm says Sample head (cyclone), nothing saved on cancel
+PASS  chromebook: 4 OK overrides the FC holder duplicate: saved and audited as confirmed
+PASS  chromebook: no page errors
+PASS  chromebook: 5 DP003 scanned on a DP sample: toast says SKC 225-8 diesel particulate cyclone
+PASS  chromebook: 5 DP003 text never says 225-105
+PASS  chromebook: 5 no DP### text on the sample screen mentions 225-105
+PASS  chromebook: 5 head-type table: DP = 225-8, GS = 225-105, FC = 225-1 (and DP is not 225-105)
+PASS  chromebook: 5 no source line equates DP### with 225-105
+PASS  chromebook: no page errors
+PASS  chromebook: 6 respirable sample: no Filter holder box
+PASS  chromebook: 6 inhalable static sample: no Filter holder box
+PASS  chromebook: 6 respirable head modal title/label unchanged ('Scan sampling head' / 'Or type the sampling head ID')
+PASS  chromebook: 6 R001 already running on TR3: same confirm as before (Sample head R001 ... Use it here anyway?), cancel saves nothing
+PASS  chromebook: 6 R010 saved to Sample head; toast has no extra type text; audit unchanged
+PASS  chromebook: 6 FC009 on a respirable sample still goes to Sample head (unchanged), no holder box appears
+PASS  chromebook: 6 sample with no analysis yet shows 'Add analysis' and no Filter holder box
+PASS  chromebook: 6 adding the DP analysis shows the Filter holder box straight away; removing it hides the (empty) box again
+PASS  chromebook: 6 pump scan unchanged: pump ok; a GS001 head / ENVSS-CYC-GS001 are still refused as 'not a pump'
+PASS  chromebook: no page errors
+ALL PASS 51
