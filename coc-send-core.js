@@ -181,6 +181,7 @@
         if (r.mins != null && r.mins > 0 && r.mins < 30) add("warn", "tech", "run_short", L + " ran only " + Math.round(r.mins) + " min. Check the times.", has(r.mins));
       }
       if (s.dateSampled && inp.eventDateDmy && s.dateSampled !== inp.eventDateDmy && Math.abs(inp.dayDiff ? inp.dayDiff(s.dateSampled) : 0) > 1) add("warn", "tech", "sample_date_off", L + " is dated " + s.dateSampled + ", which is more than a day from the event date (" + inp.eventDateDmy + ").", has(s.dateSampled, inp.eventDateDmy));
+      if (s.dpKit && !s.rejected && !s.blank) add("warn", "tech", "dp_kit_missing", L + ": " + s.dpKit + " It does not stop the CoC.", has(""));   /* v48.31.0: warning only, never blocks */
       if (!s.location && !s.rejected) add("warn", "tech", "location_missing", L + " has no location recorded.", has(""));
     });
     Object.keys(idSeen).forEach(i => { if (idSeen[i].length > 1) add("block", "tech", "id_dup", "Duplicate sample ID \"" + i.toUpperCase() + "\" on " + idSeen[i].join(" and ") + ".", { value: i }); });

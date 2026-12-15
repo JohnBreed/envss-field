@@ -50,4 +50,34 @@ PASS  chromebook: 6 sample with no analysis yet shows 'Add analysis' and no Filt
 PASS  chromebook: 6 adding the DP analysis shows the Filter holder box straight away; removing it hides the (empty) box again
 PASS  chromebook: 6 pump scan unchanged: pump ok; a GS001 head / ENVSS-CYC-GS001 are still refused as 'not a pump'
 PASS  chromebook: no page errors
-ALL PASS 51
+PASS  chromebook: 7 DP sample with neither part: START gaps list BOTH, with the exact wording
+PASS  chromebook: 7 GS cyclone but no FC holder: only 'Filter holder (FC)' is missing
+PASS  chromebook: 7 FC holder but no head: only the GS-1 cyclone line is missing
+PASS  chromebook: 7 DP003 in Sample head: gap says a GS-1 cyclone is needed and names DP003 as a DP### cyclone (SKC 225-8)
+PASS  chromebook: 7 R001 in Sample head: gap says a GS-1 cyclone is needed, R001 is not one
+PASS  chromebook: 7 an FC code in Sample head: gap tells them to use Filter holder and scan a GS-1 cyclone
+PASS  chromebook: 7 a GS code in Filter holder: gap says GS005 is not an FC holder (FC###)
+PASS  chromebook: 7 GS003 + FC003: no gaps (kit complete, person + pump + cassette + flow filled)
+PASS  chromebook: 7 field blank DP: no kit needed
+PASS  chromebook: 7 static pumped DP sample: kit required too (head + holder lines)
+PASS  chromebook: 7 respirable (non-DP) sample with a RESS head: unchanged, no kit lines
+PASS  chromebook: 7 non-DP sample with no head: still just 'Sample head' (unchanged wording)
+PASS  chromebook: 7 pre-START checklist button lists both DP lines: '2 of N needed before START: Sample head: GS-1 cyclone (GS###) for diesel particulate, Filter holder (FC)'
+PASS  chromebook: 7 both boxes carry the amber 'Needs answer' tag
+PASS  chromebook: 7 START with neither: alert 'Cannot start until these are filled' lists both lines; not started
+PASS  chromebook: 7 typed (unsaved) GS004 only: alert now lists only 'Filter holder (FC)'; not started
+PASS  chromebook: 7 typed DP003 + FC004: alert says a GS-1 cyclone is needed for DP and DP003 is a DP### (SKC 225-8)
+PASS  chromebook: 7 typed R002: alert says R002 is not a GS-1 cyclone
+PASS  chromebook: 7 OFFLINE: START is still blocked without the Filter holder
+PASS  chromebook: 7 OFFLINE: typed (unsaved) GS004 + FC004 starts the sample; both values were saved by START
+PASS  chromebook: 7 running DP sample started with DP001 and no holder (old app version): warning shown on the sample, not an error
+PASS  chromebook: 7 running DP sample WITH GS011 + FC011: no warning
+PASS  chromebook: 7 event-check text: running KO1 and ENDED KO2 flagged; KO3 (complete), a field blank and a respirable sample are not
+PASS  chromebook: 7 CoC gather marks the kit-less DP samples (KO1 = Sample 19, KO2 = Sample 20) and nothing else
+PASS  chromebook: 7 CoC check dp_kit_missing is level 'warn' (never 'block') and says it does not stop the CoC
+PASS  chromebook: 7 plain START on a DP sample offers 'Also start' only for a sibling whose kit is complete
+PASS  chromebook: 7 both complete DP samples start together (linked START)
+PASS  chromebook: 7 forced 'Also start': a sibling that lost its Filter holder before the tap is NOT started (the first one is)
+PASS  chromebook: 7 a DP sibling with no Filter holder is not offered under 'Also start'; the first sample starts alone
+PASS  chromebook: no page errors
+ALL PASS 81
