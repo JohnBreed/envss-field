@@ -2875,7 +2875,10 @@ function bind() {
       if (isStoppedTrain(t)) { alert("This sample has been stopped. Edit the start/stop times below if they were wrong."); return; }
       collectTrain(t);
       const gaps = startGaps(t);
-      if (gaps.length) { alert("Cannot start until these are filled:\n• " + gaps.join("\n• ")); return; }
+      if (gaps.length) {
+        let hint = ""; try { if (window.envssAfmCase && gaps.some(g => /^AFM case \/ stand/.test(g))) hint = envssAfmCase.startHint(t); } catch (e) {}
+        alert("Cannot start until these are filled:\n• " + gaps.join("\n• ") + (hint ? "\n\n" + hint : "")); return;
+      }
       const prev = t.startAt;
       t.startAt = nowIso();
       t.status = "running";
@@ -5292,7 +5295,7 @@ if (typeof render === "function") render();
   function notStarted(t) { return t && t.status !== "running" && !t.startAt && !t.endAt && t.status !== "rejected" && t.status !== "fault"; }
   function requiredLabels(t) {
     const c = JSON.parse(JSON.stringify(t));
-    Object.assign(c, { contaminantId: t.contaminantId === "NOISE" ? "NOISE" : "", analyses: [], pumpSerial: "", headId: "", mediaId: "", startFlow: "", location: "", dosimeterSerial: "", cowlNo: "" });
+    Object.assign(c, { contaminantId: t.contaminantId === "NOISE" ? "NOISE" : "", analyses: [], pumpSerial: "", headId: "", mediaId: "", startFlow: "", location: "", dosimeterSerial: "", cowlNo: "", afmCase: "" });
     c.badgeId = "";
     c.person = Object.assign({}, c.person, { first: "", last: "", occupation: "" });
     try { return startGaps(c); } catch (e) { return []; }
@@ -5300,6 +5303,7 @@ if (typeof render === "function") render();
   function elFor(label) { for (const id of FIELD[label] || []) { const e = document.getElementById(id); if (e) return e; } return null; }
   function filled(label, t, el) {
     if (label === "Contaminant") return !!(t.contaminantId || (t.analyses || []).length || (el && el.id === "contam" && el.value.trim()));
+    if (label === "AFM case / stand") { const v = String((el && el.value) || "").trim(); return !!v && (!window.envssAfmCase || (!!envssAfmCase.parse(v).code && !envssAfmCase.clashHits(t, envssAfmCase.parse(v).code).length)); }
     return !!(el && String(el.value || "").trim());
   }
   function labelOf(el) {
@@ -5333,7 +5337,7 @@ if (typeof render === "function") render();
       row.insertAdjacentElement("beforebegin", b);
     }
     b.classList.toggle("ok", !missing.length);
-    b.textContent = missing.length ? missing.length + " of " + req.length + " needed before START: " + missing.map(m => m.label).join(", ") : "Ready to start ✓";
+    b.textContent = missing.length ? missing.length + " of " + req.length + " needed before START: " + missing.map(m => { if (m.label !== "AFM case / stand") return m.label; try { return startGaps(t).find(g => /^AFM case \/ stand \(/.test(g)) || m.label; } catch (e) { return m.label; } }).join(", ") : "Ready to start ✓";
     return missing;
   }
   /* v40 / v48: equipment clash is a soft warning only, never blocks.
@@ -11959,6 +11963,14 @@ function fixOpen(ts) {
         fix: fixOpen(g) + " Create COC is blocked until this is fixed." });
     });
 
+    /* v48.30.0: a pumped static / AFM sample that was started without a case / stand (an old cached app version or a device that had not updated). START is blocked for these now; this is a warning only so an old run is not locked out. */
+    if (window.envssAfmCase && envssAfmCase.REQUIRED) {
+      const noCase = active.filter(t => envssAfmCase.pumped(t) && (t.startAt || t.status === "running" || t.status === "ended") && !String(t.afmCase || "").trim());
+      if (noCase.length) items.push({ code: "missing_afm_case", severity: "warn", sampleIds: noCase.map(x => x.id), samples: noCase,
+        text: "AFM case / stand is missing on " + listLabels(noCase) + ". It is required before START; this sample was started without one.",
+        fix: fixOpen(noCase) + " Open the sample, use Change an answer… and scan or type the AFM case / stand." });
+    }
+
     /* Field blank: exactly one sample 0 / blank. */
     const blanks = shown.filter(t => isBlank(t) || sampleNoOf(t) === 0);
     if (blanks.length === 0) {
@@ -15451,7 +15463,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
       if (Date.now() > until) return clearInterval(iv);
       if (!t.startAt || document.querySelector(".g19-modal")) return;
       clearInterval(iv);
-      chosen.filter(notStarted).forEach(x => { x.startAt = t.startAt; x.status = "running"; audit(x, "START pressed", "started with " + displayNo(t) + " (same worker, Also start)"); if (t.startLoc) { x.startLoc = t.startLoc; audit(x, "Start location", "same as " + displayNo(t)); } });
+      chosen.filter(x => notStarted(x) && !startGaps(x).length).forEach(x => { x.startAt = t.startAt; x.status = "running"; audit(x, "START pressed", "started with " + displayNo(t) + " (same worker, Also start)"); if (t.startLoc) { x.startLoc = t.startLoc; audit(x, "Start location", "same as " + displayNo(t)); } });
       save();
     }, 200);
   }
@@ -16145,7 +16157,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
    No "same stand for all". Stored on the sample record (t.afmCase), so it syncs in envss_trains.payload like the other equipment fields (no database change). ===== */
 (function () {
   const AFM_CASE_PREFIX = "AFM";        /* ENVSS-<AFM_CASE_PREFIX>-<serial>: type code of the AFM static case / stand labels (equipment_assets.prefix = 'AFM') */
-  const AFM_CASE_REQUIRED = false;       /* true = a pumped static / AFM sample needs a case / stand before START; John has not asked for that, so off */
+  const AFM_CASE_REQUIRED = true;        /* John, 15 Dec 2026: a pumped static ACA / AFM event sample needs a case / stand before START (field blanks and static passive badges are exempt) */
   const SERIAL_RE = /^([CS])(\d{3})$/;   /* C### = AFM static case, S### = AFM static stand */
   const DEAD = ["rejected", "fault", "void", "not_used"];
   const art = c => (/^[AEIOU]/i.test(c) ? "an " : "a ") + c;
@@ -16250,7 +16262,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     const p = pumped(t), v = String(t.afmCase || ""), hits = v ? clashHits(t, v) : [];
     return '<label for="afmCase">AFM case / stand</label>'
       + '<input id="afmCase" value="' + esc(v) + '" data-orig="' + esc(v) + '" placeholder="ENVSS-AFM-C001 or S010" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="afmCaseHelp afmCaseMsg">'
-      + '<p class="help" id="afmCaseHelp">' + (p ? "Scan the ENVSS label on the AFM case / stand, or type its code (C001, S010 ...). One pumped sample per case / stand: it has room for one pump." : "Optional. A passive badge may go on the same AFM case / stand as the pumped sample.") + "</p>"
+      + '<p class="help" id="afmCaseHelp">' + (p ? (AFM_CASE_REQUIRED ? "Required before START. " : "") + "Scan the ENVSS label on the AFM case / stand, or type its code (C001, S010 ...). One pumped sample per case / stand: it has room for one pump." : "Optional. A passive badge may go on the same AFM case / stand as the pumped sample.") + "</p>"
       + '<div id="afmCaseMsg" class="pump-warn clash-warn" role="alert" style="' + (hits.length ? "" : "display:none") + '">' + (hits.length ? esc(clashText(v, hits)) : "") + "</div>";
   }
   /* typed entry: normalise (C005 -> ENVSS-AFM-C005), refuse a clash, audit, save */
@@ -16289,16 +16301,23 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
       try {
         if (Array.isArray(miss) && t && pumped(t)) {
           const code = String(t.afmCase || "").trim().toUpperCase();
-          if (!code) { if (AFM_CASE_REQUIRED) miss.push("AFM case / stand"); }
+          if (!code || !parse(code).code) { if (AFM_CASE_REQUIRED) miss.push("AFM case / stand"); }
           else { const hits = clashHits(t, code); if (hits.length) miss.push("AFM case / stand (" + code + " is already on " + hits.map(nameOf).join(", ") + " this shift)"); }
         }
       } catch (e) { console.warn("afm case gaps", e); }
       return miss;
     };
   }
+  /* extra line for the START alert when the case / stand is what is holding START back */
+  function startHint(t) {
+    if (!pumped(t)) return "";
+    const v = String(t.afmCase || "").trim();
+    if (!v || !parse(v).code) return "AFM case / stand is required before START. Scan the ENVSS label on the AFM case or stand (Scan button next to the field), or type its code (C001, S010 ...). It has room for one pump, so each pumped sample needs its own. Static passive badges and field blanks do not need one.";
+    return "";
+  }
   window.afmCaseFieldHtml = fieldHtml;
   window.afmCaseShort = shortOf;
-  window.envssAfmCase = { PREFIX: AFM_CASE_PREFIX, REQUIRED: AFM_CASE_REQUIRED, parse, applies, pumped, clashHits, clashText, apply, shortOf, fieldHtml };
+  window.envssAfmCase = { PREFIX: AFM_CASE_PREFIX, REQUIRED: AFM_CASE_REQUIRED, parse, applies, pumped, clashHits, clashText, apply, shortOf, fieldHtml, startHint };
 })();
 </script>
 <script>

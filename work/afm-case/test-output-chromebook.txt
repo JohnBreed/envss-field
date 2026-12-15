@@ -26,7 +26,7 @@ PASS  chromebook: A2 'https://eq.envss.com.au/' refused: /Type or scan/
 PASS  chromebook: A2 'ENVSS:PUMP:84279' refused: /not an AFM case/
 PASS  chromebook: A2 'R001' refused: /not an AFM case/
 PASS  chromebook: A2 'A038169' refused: /not an AFM case/
-PASS  chromebook: A3 the type code is one config constant (PREFIX AFM) and the field is optional by default
+PASS  chromebook: A3 the type code is one config constant (PREFIX AFM) and the field is REQUIRED before START (John, 15 Dec 2026)
 PASS  chromebook: A3 ENVSS-AFM asset code is now a known asset type 'AFM Case / Stand' (home Scan card)
 PASS  chromebook: A no page errors
 PASS  chromebook: B1 static pumped hygiene sample: 'AFM case / stand' field with a Scan button beside it
@@ -81,12 +81,12 @@ PASS  chromebook: D19 a hygiene static pumped sample cannot take a case already 
 PASS  chromebook: D no page errors
 PASS  chromebook: E1 two AFM pump samples on one case (e.g. two devices picked it): AFM event check dup_afm_case is HARD and names both samples
 PASS  chromebook: E2 Create COC is blocked for that AFM event until it is fixed (afmCocBlocked)
-PASS  chromebook: E3 START gap on both clashing samples; none on the third sample or on the passive badge
+PASS  chromebook: E3 START gap on both clashing samples (naming the other sample); the third pump sample has the plain required gap; none on the passive badge
 PASS  chromebook: E4 once one is cleared the block and the gap go away
 PASS  chromebook: E5 the 'needed before START' bar lists the case / stand clash
 PASS  chromebook: E6 START is refused with the case / stand listed, nothing started
 PASS  chromebook: E7 with the clash gone START works (running)
-PASS  chromebook: E8 (default) no case / stand is needed to START: a static sample with no case still starts (field is optional)
+PASS  chromebook: E8 (required) a pumped static sample with no case / stand has the START gap 'AFM case / stand'
 PASS  chromebook: E no page errors
 PASS  chromebook: F1 pump scan refuses the case / stand code ENVSS-AFM-C001 (message, field untouched)
 PASS  chromebook: F1 pump field unchanged after ENVSS-AFM-C001
@@ -116,4 +116,27 @@ PASS  chromebook: F6 AFM event samples.csv carries the stand S012 on the AFM pum
 PASS  chromebook: F7 the noise sheet is unchanged (no afm_case_stand column)
 PASS  chromebook: F8 row summaries show 'case/stand C003' on static pumped + passive and 'case/stand S012' on the AFM sample; nothing extra when unset
 PASS  chromebook: F no page errors
-ALL PASS 118
+PASS  chromebook: G1 pumped static ACA sample with no case / stand: START gap 'AFM case / stand'
+PASS  chromebook: G1 AFM event pump sample with no case / stand: START gap
+PASS  chromebook: G1 AFM event pump sample, other fields complete: the case / stand is the only gap
+PASS  chromebook: G2 field blanks are exempt (hygiene blank HBL and AFM blank A0 have no case / stand gap)
+PASS  chromebook: G2 static passive badge stays optional (no gap; badge + person filled)
+PASS  chromebook: G2 personal pumped sample (not static / AFM) and noise are not asked
+PASS  chromebook: G3 a stored value that is not a valid case / stand code counts as missing
+PASS  chromebook: G4 the 'needed before START' bar names the case / stand, the field is marked 'Needs answer'
+PASS  chromebook: G4 help text on the field says it is required before START
+PASS  chromebook: G4 START with no case / stand is refused: alert lists 'AFM case / stand' and tells the user to scan the label or type C001 / S010
+PASS  chromebook: G5 a case / stand typed in the open sample (no blur / change yet) is read by START, saved normalised, and the sample starts
+PASS  chromebook: G6 field emptied on screen with no blur, then START: refused, nothing started, case cleared with an audit line
+PASS  chromebook: G7 OFFLINE: START with no case / stand is refused the same way
+PASS  chromebook: G7 OFFLINE: with the case / stand typed, START works and the code is saved on the sample
+PASS  chromebook: G8 AFM event pump sample: START refused without a case / stand
+PASS  chromebook: G8 AFM event pump sample: starts once a case / stand is entered
+PASS  chromebook: G9 required + clash: C041 is already on a running pumped sample today, HS1 cannot take it or start
+PASS  chromebook: G10 static / AFM pumped samples are never person-linked siblings of a personal sample (so linked / start-all cannot carry them)
+PASS  chromebook: G10 'Start all on this person' does not start a static / AFM pumped sample that has no case / stand
+PASS  chromebook: G10 linked START ('Also start') cannot be forced onto a pumped sample with no case / stand
+PASS  chromebook: G11 a pumped sample that is running with no case / stand (started by an old app version) raises a WARNING in the AFM event checks; it does not block Create COC
+PASS  chromebook: G12 reload keeps the started samples and their case / stand
+PASS  chromebook: G no page errors
+ALL PASS 141

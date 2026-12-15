@@ -18,6 +18,6 @@ The type code is the single constant AFM_CASE_PREFIX in the "v48.30.0 AFM case /
 * Passive badges never clash and never count as the holder.
 * Pump / head / cassette / cowl scans refuse a case / stand code; the case scan refuses pump, cowl, DU, head, rotameter and other asset codes.
 * Shown on: sample card, sample row summaries, kit line, both CSV exports (afm_case_stand is the last column; existing columns unmoved; noise sheet unchanged).
-* Config: AFM_CASE_REQUIRED = false (field optional; set true to make a pumped static / AFM sample need one before START).
+* Config: AFM_CASE_REQUIRED = true (John, 15 Dec 2026): a pumped static ACA sample or AFM event pump sample cannot START without a valid case / stand. Field blanks and static passive badges are exempt. Every START path (START, Also start, Start all, late link) goes through startGaps. A started-without-case sample (old cached app) raises a warning, not a block, in the AFM event checks.
 
 Tests: work/afm-case/afm-case.test.mjs (Chromebook viewport, Supabase mocked).

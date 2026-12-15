@@ -12,7 +12,7 @@ const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
 const perthHM = d => new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Perth", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
 const person = (first, last, company) => ({ first, last, sex: "male", sexSet: true, dob: "1985-03-04", dobD: "04", dobM: "03", dobY: "1985", occupation: "Fitter", company: company || "", hours: "12", daysOn: "8", daysOff: "6" });
 const H = (id, ev, n, extra) => Object.assign({ id, eventId: ev, trainKind: "airborne_static", mode: "static", sampleNo: n, pouch: String(n), contaminantId: "INH", pumpSerial: "7700" + n + id, headId: "IESS-" + id, mediaId: "C-" + id,
-  startFlow: "2.0", endFlow: "", rotameter: "FR4A40BNBN-NL-02", shiftDate: TODAY, shiftKind: "day", status: "prepped", startAt: "", endAt: "", comments: "", location: "Bay " + n,
+  startFlow: "2.0", afmCase: "ENVSS-AFM-C" + String(100 + n), endFlow: "", rotameter: "FR4A40BNBN-NL-02", shiftDate: TODAY, shiftKind: "day", status: "prepped", startAt: "", endAt: "", comments: "", location: "Bay " + n,
   person: { first: "", last: "", sex: "", dob: "", occupation: "", company: "", hours: "", daysOn: "", daysOff: "" }, rpd: {}, hpd: {}, audit: [] }, extra || {});
 const NZ = (id, ev, n, extra) => Object.assign({ id, eventId: ev, trainKind: "noise_personal", mode: "personal", sampleNo: n, pouch: String(n), contaminantId: "NOISE", dosimeterSerial: "D-" + id, fieldCalibrator: "59311", shiftDate: TODAY, status: "prepped", startAt: "", endAt: "", location: "Workshop", person: person("Noel", "Test" + id, "Acme Mining"), rpd: {}, hpd: {}, audit: [] }, extra || {});
 function fixture() {

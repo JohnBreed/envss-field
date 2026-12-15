@@ -96,7 +96,7 @@ const C = n => "ENVSS-AFM-C" + String(n).padStart(3, "0"), S = n => "ENVSS-AFM-S
     ["ENVSS-ROT-0935", /Rotameter, not an AFM case/], ["ENVSS-STN-S05", /Station, not an AFM case/], ["S01", /not an AFM case/], ["C0012", /not an AFM case/], ["ENVSS-AFM-X001", /not an AFM case \(C###\) or stand \(S###\)/],
     ["ENVSS-AFM-C01", /not an AFM case \(C###\)/], ["ENVSS-AFM-C001-X", /not an AFM case \(C###\)/], ["", /Type or scan/], ["https://eq.envss.com.au/", /Type or scan/], ["ENVSS:PUMP:84279", /not an AFM case/], ["R001", /not an AFM case/], ["A038169", /not an AFM case/]];
   for (const [raw, re] of refuse) { const x = await P(raw); check(L("A2 '" + raw + "' refused: " + re), !x.code && re.test(x.err), x); }
-  check(L("A3 the type code is one config constant (PREFIX AFM) and the field is optional by default"), await page.evaluate(() => envssAfmCase.PREFIX === "AFM" && envssAfmCase.REQUIRED === false));
+  check(L("A3 the type code is one config constant (PREFIX AFM) and the field is REQUIRED before START (John, 15 Dec 2026)"), await page.evaluate(() => envssAfmCase.PREFIX === "AFM" && envssAfmCase.REQUIRED === true));
   check(L("A3 ENVSS-AFM asset code is now a known asset type 'AFM Case / Stand' (home Scan card)"), await page.evaluate(() => envssScan.parseAsset("ENVSS-AFM-C001").category === "AFM Case / Stand"));
   check(L("A no page errors"), page.errs.length === 0, page.errs);
   await ctx.close();
@@ -109,7 +109,7 @@ const C = n => "ENVSS-AFM-C" + String(n).padStart(3, "0"), S = n => "ENVSS-AFM-S
     i.scrollIntoView({ block: "center" }); const lab = document.querySelector('label[for="afmCase"]'); const bb = b && b.getBoundingClientRect(), ib = i.getBoundingClientRect();
     return { field: true, btn: !!b, n: document.querySelectorAll("#btnCaseScan").length, label: lab && lab.textContent, text: b && b.textContent, beside: !!b && Math.abs(bb.top - ib.top) < 40 && bb.left >= ib.right - 2, vis: ib.width > 100, help: (document.getElementById("afmCaseHelp") || {}).innerText || "", pumpBtn: !!document.getElementById("btnPumpScan") }; }); };
   let b = await probe("HS1");
-  check(L("B1 static pumped hygiene sample: 'AFM case / stand' field with a Scan button beside it"), b.field && b.label === "AFM case / stand" && b.btn && b.text === "Scan" && b.beside && b.vis && b.n === 1, b);
+  check(L("B1 static pumped hygiene sample: 'AFM case / stand' field with a Scan button beside it"), b.field && /^AFM case \/ stand(Needs answer)?$/.test(b.label) && b.btn && b.text === "Scan" && b.beside && b.vis && b.n === 1, b);
   check(L("B1 help says one pumped sample per case / stand (room for one pump)"), /One pumped sample per case \/ stand/.test(b.help) && /room for one pump/.test(b.help), b.help);
   await page.screenshot({ path: path.join(SHOTS, vp + "-case-1-static-sample.png") });
   b = await probe("HPASS"); check(L("B2 static passive badge: field + Scan, help says it may share the pumped sample's case / stand"), b.field && b.btn && /passive badge may go on the same/.test(b.help) && !b.pumpBtn, b);
@@ -249,7 +249,7 @@ const C = n => "ENVSS-AFM-C" + String(n).padStart(3, "0"), S = n => "ENVSS-AFM-S
     return { n: items.length, sev: items[0] && items[0].severity, text: items[0] && items[0].text, ids: items[0] && items[0].sampleIds, blocked: afmCocBlocked(ev), a1: g("A1"), a2: g("A2"), a3: g("A3"), pass: g("HPASS") }; });
   check(L("E1 two AFM pump samples on one case (e.g. two devices picked it): AFM event check dup_afm_case is HARD and names both samples"), info.n === 1 && info.sev === "hard" && /C010/.test(info.text) && /room for one pump/.test(info.text) && info.ids.length === 2, info);
   check(L("E2 Create COC is blocked for that AFM event until it is fixed (afmCocBlocked)"), info.blocked === true, info);
-  check(L("E3 START gap on both clashing samples; none on the third sample or on the passive badge"), info.a1.length === 1 && info.a2.length === 1 && /already on/.test(info.a1[0]) && info.a3.length === 0 && info.pass.length === 0, info);
+  check(L("E3 START gap on both clashing samples (naming the other sample); the third pump sample has the plain required gap; none on the passive badge"), info.a1.length === 1 && info.a2.length === 1 && /already on/.test(info.a1[0]) && info.a3.length === 1 && info.a3[0] === "AFM case / stand" && info.pass.length === 0, info);
   await page.evaluate(() => { db.trains.find(x => x.id === "A2").afmCase = ""; persist(); });
   const info2 = await page.evaluate(() => ({ blocked: afmCocBlocked(eventById("EA")), a1: startGaps(db.trains.find(x => x.id === "A1")).filter(x => /AFM case/.test(x)).length }));
   check(L("E4 once one is cleared the block and the gap go away"), info2.blocked === false && info2.a1 === 0, info2);
@@ -268,7 +268,7 @@ const C = n => "ENVSS-AFM-C" + String(n).padStart(3, "0"), S = n => "ENVSS-AFM-S
   for (let k = 0; k < 3; k++) { if (await page.evaluate(() => !!document.getElementById("g19Yes"))) { await page.click("#g19Yes"); await sleep(900); } }   /* Chromebook: "Not at the pump?" laptop START confirm */
   st1 = await rec(page, "HFULL");
   check(L("E7 with the clash gone START works (running)"), st1.started && st1.status === "running" && page.dialogs.length === 0, { st1, d: page.dialogs });
-  check(L("E8 (default) no case / stand is needed to START: a static sample with no case still starts (field is optional)"), await page.evaluate(() => { const t = db.trains.find(x => x.id === "HFULL"); return !startGaps(Object.assign({}, t, { afmCase: "", status: "prepped", startAt: "" })).some(x => /AFM case/.test(x)); }));
+  check(L("E8 (required) a pumped static sample with no case / stand has the START gap 'AFM case / stand'"), await page.evaluate(() => { const t = db.trains.find(x => x.id === "HFULL"); return startGaps(Object.assign({}, t, { afmCase: "", status: "prepped", startAt: "" })).some(x => x === "AFM case / stand"); }));
   check(L("E no page errors"), page.errs.length === 0, page.errs);
   await ctx.close();
 }
@@ -316,6 +316,106 @@ const C = n => "ENVSS-AFM-C" + String(n).padStart(3, "0"), S = n => "ENVSS-AFM-S
   const tl = await page.evaluate(() => ({ s: titleLine(db.trains.find(x => x.id === "HS1")), p: titleLine(db.trains.find(x => x.id === "HPASS")), a: titleLine(db.trains.find(x => x.id === "A1")), none: titleLine(db.trains.find(x => x.id === "HS2")) }));
   check(L("F8 row summaries show 'case/stand C003' on static pumped + passive and 'case/stand S012' on the AFM sample; nothing extra when unset"), /case\/stand C003/.test(tl.s) && /case\/stand C003/.test(tl.p) && /case\/stand S012/.test(tl.a) && !/case\/stand/.test(tl.none), tl);
   check(L("F no page errors"), page.errs.length === 0, page.errs);
+  await ctx.close();
+}
+
+/* ---------- G. REQUIRED before START (John, 15 Dec 2026) ---------- */
+{
+  const { page, ctx } = await open();
+  const gapsOf = id => page.evaluate(i => startGaps(db.trains.find(x => x.id === i)).filter(x => /^AFM case/.test(x)), id);
+  const fillStatic = id => page.evaluate(i => { const t = db.trains.find(x => x.id === i); Object.assign(t, { pumpSerial: "84274", headId: "IESS01", mediaId: "IESS01A", startFlow: "2.0", location: "Site gate", contaminantId: "RES", afmCase: "" }); persist(); }, id);
+  const fillAfm = id => page.evaluate(i => { const t = db.trains.find(x => x.id === i); Object.assign(t, { pumpSerial: "84275", location: "Gate", startFlow: "2.0", afmCase: "" }); persist(); }, id);
+  const goStart = async () => { page.dialogs.length = 0; await page.click("#btnStart"); await sleep(700); for (let k = 0; k < 3; k++) { if (await page.evaluate(() => !!document.getElementById("g19Yes"))) { await page.click("#g19Yes"); await sleep(900); } } };
+  /* G1 which samples are held back */
+  await fillStatic("HFULL"); await fillStatic("HS2"); await fillAfm("A1");
+  await page.evaluate(() => { const p = db.trains.find(x => x.id === "HPASS"); p.person = { first: "Pat", occupation: "Fitter" }; persist(); });
+  check(L("G1 pumped static ACA sample with no case / stand: START gap 'AFM case / stand'"), (await gapsOf("HFULL")).length === 1 && (await gapsOf("HFULL"))[0] === "AFM case / stand");
+  check(L("G1 AFM event pump sample with no case / stand: START gap"), (await gapsOf("A1")).length === 1);
+  check(L("G1 AFM event pump sample, other fields complete: the case / stand is the only gap"), await page.evaluate(() => startGaps(db.trains.find(x => x.id === "A1")).join("|") === "AFM case / stand"));
+  check(L("G2 field blanks are exempt (hygiene blank HBL and AFM blank A0 have no case / stand gap)"), (await gapsOf("HBL")).length === 0 && (await gapsOf("A0")).length === 0);
+  check(L("G2 static passive badge stays optional (no gap; badge + person filled)"), (await gapsOf("HPASS")).length === 0 && await page.evaluate(() => startGaps(db.trains.find(x => x.id === "HPASS")).length === 0));
+  check(L("G2 personal pumped sample (not static / AFM) and noise are not asked"), (await gapsOf("HP1")).length === 0 && (await gapsOf("HNO")).length === 0);
+  await page.evaluate(() => { db.trains.find(x => x.id === "HFULL").afmCase = "garbage"; });
+  check(L("G3 a stored value that is not a valid case / stand code counts as missing"), (await gapsOf("HFULL")).length === 1);
+  await page.evaluate(() => { db.trains.find(x => x.id === "HFULL").afmCase = ""; });
+  /* G4 the real START button, message the user sees */
+  await openSample(page, "HFULL");
+  const pre = await page.evaluate(() => ({ bar: (document.getElementById("preStart") || {}).textContent || "", need: !!(document.getElementById("afmCase") || { classList: { contains: () => false } }).classList.contains("pf-need"), help: (document.getElementById("afmCaseHelp") || {}).textContent || "" }));
+  check(L("G4 the 'needed before START' bar names the case / stand, the field is marked 'Needs answer'"), /1 of \d+ needed before START: AFM case \/ stand/.test(pre.bar) && pre.need, pre);
+  check(L("G4 help text on the field says it is required before START"), /^Required before START\./.test(pre.help), pre.help);
+  await page.screenshot({ path: path.join(SHOTS, vp + "-case-9-required-missing.png") });
+  await goStart();
+  let r1 = await rec(page, "HFULL");
+  const msg = page.dialogs.find(d => /Cannot start until/.test(d)) || "";
+  check(L("G4 START with no case / stand is refused: alert lists 'AFM case / stand' and tells the user to scan the label or type C001 / S010"), !r1.started && r1.status !== "running" && /• AFM case \/ stand\b/.test(msg) && /required before START/.test(msg) && /Scan the ENVSS label/.test(msg) && /C001, S010/.test(msg), { r1, msg });
+  /* G5 draft: typed but never committed (no change / blur event) is picked up by START */
+  await page.evaluate(() => { const i = document.getElementById("afmCase"); i.value = "c041"; });
+  await goStart();
+  r1 = await rec(page, "HFULL");
+  check(L("G5 a case / stand typed in the open sample (no blur / change yet) is read by START, saved normalised, and the sample starts"), r1.started && r1.status === "running" && r1.code === C(41), r1);
+  /* G6 a typed code cleared on screen before START: blocked */
+  await openSample(page, "HS2");
+  await page.evaluate(() => { const t = db.trains.find(x => x.id === "HS2"); t.afmCase = "ENVSS-AFM-C042"; persist(); });
+  await openSample(page, "HS2");
+  await page.evaluate(() => { document.getElementById("afmCase").value = ""; });
+  await goStart();
+  r1 = await rec(page, "HS2");
+  check(L("G6 field emptied on screen with no blur, then START: refused, nothing started, case cleared with an audit line"), !r1.started && r1.code === "" && page.dialogs.some(d => /AFM case \/ stand/.test(d)) && r1.aud.some(a => /^Cleared AFM case/.test(a)), { r1, d: page.dialogs });
+  /* G7 offline */
+  await page.setOfflineMode(true); await sleep(300);
+  await openSample(page, "HS2");
+  await goStart();
+  r1 = await rec(page, "HS2");
+  check(L("G7 OFFLINE: START with no case / stand is refused the same way"), !r1.started && page.dialogs.some(d => /Cannot start until/.test(d) && /AFM case \/ stand/.test(d)), { r1, d: page.dialogs });
+  await page.evaluate(() => { const i = document.getElementById("afmCase"); i.value = "S043"; });
+  await goStart();
+  r1 = await rec(page, "HS2");
+  check(L("G7 OFFLINE: with the case / stand typed, START works and the code is saved on the sample"), r1.started && r1.status === "running" && r1.code === S(43), r1);
+  await page.setOfflineMode(false); await sleep(200);
+  /* G8 AFM event START */
+  await openSample(page, "A1");
+  await goStart();
+  r1 = await rec(page, "A1");
+  check(L("G8 AFM event pump sample: START refused without a case / stand"), !r1.started && page.dialogs.some(d => /AFM case \/ stand/.test(d)), { r1, d: page.dialogs });
+  await page.evaluate(() => { document.getElementById("afmCase").value = "ENVSS-AFM-C044"; });
+  await goStart();
+  r1 = await rec(page, "A1");
+  check(L("G8 AFM event pump sample: starts once a case / stand is entered"), r1.started && r1.status === "running" && r1.code === C(44), r1);
+  /* G9 clash rule still applies when the field is required */
+  await fillStatic("HS1");
+  await openSample(page, "HS1");
+  await page.evaluate(() => { document.getElementById("afmCase").value = "C041"; });
+  await goStart();
+  r1 = await rec(page, "HS1");
+  check(L("G9 required + clash: C041 is already on a running pumped sample today, HS1 cannot take it or start"), !r1.started && r1.code === "" && page.dialogs.some(d => /Cannot start until/.test(d) && /AFM case \/ stand/.test(d)), { r1, d: page.dialogs });
+  /* G10 multi-sample / linked starts */
+  const link = await page.evaluate(() => {
+    const hp1 = db.trains.find(x => x.id === "HP1"), hs3 = db.trains.find(x => x.id === "HS3");
+    hp1.personTag = "G"; hp1.person = { first: "Lee", last: "Test", occupation: "Fitter" }; hp1.pumpSerial = "84280"; hp1.headId = "IESS02"; hp1.mediaId = "IESS02A"; hp1.startFlow = "2.0"; hp1.contaminantId = "RES";
+    persist();
+    return { sibs: (v46.siblings(hp1) || []).map(x => x.id), gapHs1: startGaps(db.trains.find(x => x.id === "HS1")).includes("AFM case / stand") };
+  });
+  check(L("G10 static / AFM pumped samples are never person-linked siblings of a personal sample (so linked / start-all cannot carry them)"), !link.sibs.includes("HS1") && !link.sibs.includes("A2") && link.gapHs1, link);
+  const lk = await page.evaluate(async () => {
+    const hs1 = db.trains.find(x => x.id === "HS1"), a2 = db.trains.find(x => x.id === "A2");
+    hs1.personTag = "G"; a2.personTag = "G"; hs1.afmCase = ""; a2.afmCase = ""; Object.assign(a2, { pumpSerial: "84276", location: "Gate", startFlow: "2.0" });
+    const hp1 = db.trains.find(x => x.id === "HP1");
+    const n = await v46StartAll(hp1).catch(() => -1);   /* needs the confirm modal: auto-answer */
+    return { n, hs1: !!hs1.startAt, a2: !!a2.startAt };
+  }).catch(e => ({ err: String(e) }));
+  await sleep(300);
+  await page.evaluate(() => { const y = document.getElementById("v46Yes"); if (y) y.click(); }); await sleep(500);
+  const afterAll = await page.evaluate(() => ({ hs1: !!db.trains.find(x => x.id === "HS1").startAt, a2: !!db.trains.find(x => x.id === "A2").startAt }));
+  check(L("G10 'Start all on this person' does not start a static / AFM pumped sample that has no case / stand"), !afterAll.hs1 && !afterAll.a2, { lk, afterAll });
+  const forced = await page.evaluate(() => { const hp1 = db.trains.find(x => x.id === "HP1"); const hs1 = db.trains.find(x => x.id === "HS1"); hp1.status = "prepped"; hp1.startAt = ""; try { v4820StartWith(hp1, [hs1]); } catch (e) {} return true; });
+  await sleep(1500); await page.evaluate(() => { const y = document.getElementById("g19Yes"); if (y) y.click(); }); await sleep(1200);
+  const afterLinked = await page.evaluate(() => ({ hs1: !!db.trains.find(x => x.id === "HS1").startAt, st: db.trains.find(x => x.id === "HS1").status }));
+  check(L("G10 linked START ('Also start') cannot be forced onto a pumped sample with no case / stand"), !afterLinked.hs1 && afterLinked.st !== "running", afterLinked);
+  /* G11 event check: a sample started without a case (old cached app) is a warning, never blocks, never hides */
+  const w = await page.evaluate(() => { const t = db.trains.find(x => x.id === "A3"); Object.assign(t, { status: "running", startAt: new Date().toISOString(), afmCase: "" }); persist(); const ev = eventById("EA"); const it = afmEventChecks(ev).filter(i => i.code === "missing_afm_case"); return { n: it.length, sev: it[0] && it[0].severity, text: it[0] && it[0].text, blocked: afmCocBlocked(ev) }; });
+  check(L("G11 a pumped sample that is running with no case / stand (started by an old app version) raises a WARNING in the AFM event checks; it does not block Create COC"), w.n === 1 && w.sev === "warn" && /A?\w* ?.*missing/i.test(w.text) && w.blocked === false, w);
+  check(L("G12 reload keeps the started samples and their case / stand"), await (async () => { await page.reload({ waitUntil: "networkidle0" }); await sleep(1500); return page.evaluate(() => ["HFULL", "HS2", "A1"].map(i => db.trains.find(x => x.id === i)).map(t => t.status + ":" + t.afmCase).join(",")); })().then(v => v === "running:" + C(41) + ",running:" + S(43) + ",running:" + C(44), e => false));
+  check(L("G no page errors"), page.errs.length === 0, page.errs);
   await ctx.close();
 }
 

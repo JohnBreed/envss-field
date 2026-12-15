@@ -30,7 +30,7 @@ const ids = {};
 for (const k of kinds) { ids[k] = await ev(k => { addTrain("etest", k); return view.trainId; }, k); await sleep(150); }
 const expect = {
   airborne_personal: ["Contaminant", "Pump serial", "Sample head", "Cassette / filter / tube", "Start flow", "First name", "Last name", "Occupation"],
-  airborne_static: ["Contaminant", "Pump serial", "Sample head", "Cassette / filter / tube", "Start flow", "Location"],
+  airborne_static: ["Contaminant", "Pump serial", "Sample head", "Cassette / filter / tube", "Start flow", "Location", "AFM case / stand"],   /* v48.30.0: required before START */
   airborne_passive: ["Badge ID", "First name", "Last name", "Occupation"],
   noise_personal: ["Dosimeter serial", "First name", "Last name", "Occupation"],
   noise_static: ["Dosimeter serial", "Location"],
