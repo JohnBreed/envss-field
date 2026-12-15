@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ENVSS Field v48.23.12 (8 Dec 2026 AWST): v48.23.12 = v48.23.11 + Create COC never blocks (more than 15 analytes or 58 samples run onto continuation pages of the one CoC, #54), voided / rejected / not-used samples get no X and blank run time and volume (#53), gas-monitor readings left off, Page x of y footer.  Previously: v48.23.11 (6 Dec 2026 AWST): v48.23.11 = v48.23.10 + Mark event complete greyed out on completed events (#49), project-level lab status roll-up (#51), AFM cards keyed by Podio project item id with Podio AFM status and awaiting-lab flag, short labels (#50; read-only view v_field_afm_status, write-back OFF: afmStatusWrite false). v48.23.10.1 = v48.23.10 + project-level lab status (least-advanced stage across the project's events and samples, with counts) on the home list cards, the Awaiting lab / report group and the Project events header; read-only, DOM only, kill switch ENVSS_CONFIG.labProjectChips = false. v48.23.10 = v48.23.9 + lab-stage chip beside each sample's field badge (lab-status.js: At lab · batch · due, Results received, event CoC created / Report drafted / Report issued; read-only from envss_lab_status / envss_lab_events written by the Lab-Sync runner; Envirolab / MPL only; field badge and sync unchanged; fails open until the SQL is applied). v48.23.9: hide in-app New project (and keep manual event creation hidden); the only way to create an event is from a planned Podio event on a Podio project (Start fieldwork / Start AFM from Podio). Flags ALLOW_MANUAL_PROJECTS / ALLOW_MANUAL_EVENTS (or window.ENVSS_ALLOW_MANUAL_PROJECTS / ENVSS_ALLOW_MANUAL_EVENTS before load) bring the entry points back. Add sample and other in-event actions stay. Storage early warning (70%) only asks to Tap Sync now when something is waiting to upload. -->
-<!-- ENVSS Field v48.31.0 (15 Dec 2026 AWST): v48.31.0 = v48.27.0 + SKC GS-1 single-inlet 10 mm cyclones (Cat. 225-105, ENVSS-CYC-GS001..GS010) accepted as sampling heads (scan or type GS001); diesel particulate (DP) samples take an optional "Filter holder (FC)" next to Sample head so an SKC 225-1 FC holder (ENVSS-FCH-FC###) and a GS-1 cyclone are both kept with no warning; DP### cyclones are labelled SKC 225-8 (not 225-105). Branch feature/gs1-cyclone off main v48.27.0; NOT published; rebases after v48.28.0 (CoC lab@), v48.29.0 (RPD) and v48.30.0 (AFM case). -->
+<!-- ENVSS Field v48.31.0 (15 Dec 2026 AWST): v48.31.0 = v48.27.0 + SKC GS-1 single-inlet 10 mm cyclones (Cat. 225-105, ENVSS-CYC-GS001..GS010) accepted as sampling heads (scan or type GS001); diesel particulate (DP) samples take a "Filter holder (FC)" next to Sample head so an SKC 225-1 FC holder (ENVSS-FCH-FC###) and a GS-1 cyclone are both kept with no warning, and (John, 15 Dec 2026, 8:37 PM) BOTH are required before START on a pumped DP sample (field blanks exempt; a DP sample already running without them only gets a warning, CoC is not blocked); DP### cyclones are labelled SKC 225-8 (not 225-105). Branch feature/gs1-cyclone off main v48.27.0; NOT published; rebases after v48.28.0 (CoC lab@), v48.29.0 (RPD) and v48.30.0 (AFM case). -->
 <!-- ENVSS Field v48.27.0 (14 Dec 2026 AWST): v48.27.0 = v48.26.0 + sampling head scan on hygiene (ACA / airborne) samples: Scan button beside Sample head (live camera, photo, typed; bare head IDs and ENVSS-CYC / IOM / FCH fleet QR codes map to the head ID; ambient cyclones and other asset types are refused, never guessed), duplicate-head warning with override, audited as Changed Sample head, home Scan finds a head on its sample and can put a scanned head on a not-yet-started sample. Also pump scan: Scan button beside Pump serial on pumped samples (hygiene airborne personal / static and AFM pump samples; not blanks, passive badges or noise), single-purpose Scan pump mode, bare serial or ENVSS-PMP-<ID> QR (bare serial filled), heads / rotameters / cyclones / cassettes / other asset codes refused, warning with OK when the pump is already running on another sample in the event, audited as Changed Pump serial. Also cassette scan (hold lifted): Scan button beside Cassette / filter / tube on hygiene airborne samples and field blanks, and beside the AFM Cowl number (existing DU Scan kept), warning with OK when the cassette or cowl is already on another sample in the event, pump / head / rotameter / asset codes refused, audited. -->
 <!-- ENVSS Field v48.26.0 (13 Dec 2026 AWST): v48.26.0 = v48.25.1 + AFM outbound sync (#63): Podio push card on Podio-linked AFM events (cowl, location with its read-only prefix, pump, rotameter, times, flows, Sampled By, Sample Failed?), refused once a CoC is generated; AFM start flow locked to 0.5 L/min steps (at least 1.0). -->
 <!-- ENVSS Field v48.25.1 (13 Dec 2026 AWST): v48.25.1 = v48.25.0 + storage fix (#62): IndexedDB is the main device copy and the localStorage quick copy is capped at 2.5 M characters, so "Quick device storage is full" no longer shows with the full team history; unsynced edits are never left out of the quick copy; red banner only if IndexedDB itself fails; trimmed records edited after a reload no longer get a false "Merged with a newer copy" line.  v48.25.0 (12 Dec 2026 AWST): v48.25.0 = v48.24.0 (Scan to open + eq.envss.com.au fleet QR asset codes) + 9 Dec team field fixes (Minah / Marisabel / Ben: reminders and deep links stay in your own job, Podio titles never flip or read "Invalid date", linked samples share empty fields both ways, HPD on airborne samples, location after STOP, respirator Later blocks Mark complete, SLM LAeq / revive / hand-arm vibration, calibration merge + no future-day cal; end-flow pre-fill held) + chain of custody check-and-send switched on (From fieldapp@, read via ref), neutral flowmeter / rotameter end-flow confirm, SRS / DMIRS codes only counted on mining jobs. -->
@@ -5283,7 +5283,8 @@ if (typeof render === "function") render();
 (function () {
   const FIELD = { "Contaminant": ["contam", "addAnalysis"], "Pump serial": ["pump"], "Sample head": ["head"], "Cassette / filter / tube": ["media"],
     "Start flow": ["startFlow"], "Location": ["location"], "First name": ["first"], "Last name": ["last"], "Dosimeter serial": ["dosimeter"], "Cowl number": ["cowlNo"],
-    "Occupation": ["occupation", "occSearch"], "Badge ID": ["badgeId"] };   /* v46 B10 */
+    "Occupation": ["occupation", "occSearch"], "Badge ID": ["badgeId"],   /* v46 B10 */
+    "Sample head: GS-1 cyclone (GS###) for diesel particulate": ["head"], "Filter holder (FC)": ["holder"] };   /* v48.31.0: DP kit */
   function curTrain() { return view.page === "train" ? db.trains.find(x => x.id === view.trainId) : null; }
   function notStarted(t) { return t && t.status !== "running" && !t.startAt && !t.endAt && t.status !== "rejected" && t.status !== "fault"; }
   function requiredLabels(t) {
@@ -5291,11 +5292,17 @@ if (typeof render === "function") render();
     Object.assign(c, { contaminantId: t.contaminantId === "NOISE" ? "NOISE" : "", analyses: [], pumpSerial: "", headId: "", mediaId: "", startFlow: "", location: "", dosimeterSerial: "", cowlNo: "" });
     c.badgeId = "";
     c.person = Object.assign({}, c.person, { first: "", last: "", occupation: "" });
-    try { return startGaps(c); } catch (e) { return []; }
+    let list; try { list = startGaps(c); } catch (e) { return []; }
+    try {   /* v48.31.0: the clone above is no longer DP (analyses cleared), so a DP sample lists its kit gaps here */
+      const G = window.envssGs1;
+      if (G && G.applies(t)) { list = list.map(g => g === "Sample head" ? G.HEAD_LABEL : g); if (list.indexOf(G.HOLDER_LABEL) < 0) { const i = list.indexOf(G.HEAD_LABEL); list.splice(i < 0 ? list.length : i + 1, 0, G.HOLDER_LABEL); } }
+    } catch (e) {}
+    return list;
   }
   function elFor(label) { for (const id of FIELD[label] || []) { const e = document.getElementById(id); if (e) return e; } return null; }
   function filled(label, t, el) {
     if (label === "Contaminant") return !!(t.contaminantId || (t.analyses || []).length || (el && el.id === "contam" && el.value.trim()));
+    if (window.envssGs1 && (label === envssGs1.HEAD_LABEL || label === envssGs1.HOLDER_LABEL)) return envssGs1.fieldOk(label, el ? el.value : "");   /* v48.31.0 */
     return !!(el && String(el.value || "").trim());
   }
   function labelOf(el) {
@@ -5329,7 +5336,7 @@ if (typeof render === "function") render();
       row.insertAdjacentElement("beforebegin", b);
     }
     b.classList.toggle("ok", !missing.length);
-    b.textContent = missing.length ? missing.length + " of " + req.length + " needed before START: " + missing.map(m => m.label).join(", ") : "Ready to start ✓";
+    b.textContent = missing.length ? missing.length + " of " + req.length + " needed before START: " + missing.map(m => { try { return window.envssGs1 ? envssGs1.shown(t, m.label) : m.label; } catch (e) { return m.label; } }).join(", ") : "Ready to start ✓";
     return missing;
   }
   /* v40 / v48: equipment clash is a soft warning only, never blocks.
@@ -15430,7 +15437,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
       if (Date.now() > until) return clearInterval(iv);
       if (!t.startAt || document.querySelector(".g19-modal")) return;
       clearInterval(iv);
-      chosen.filter(notStarted).forEach(x => { x.startAt = t.startAt; x.status = "running"; audit(x, "START pressed", "started with " + displayNo(t) + " (same worker, Also start)"); if (t.startLoc) { x.startLoc = t.startLoc; audit(x, "Start location", "same as " + displayNo(t)); } });
+      chosen.filter(x => notStarted(x) && !startGaps(x).length).forEach(x => { x.startAt = t.startAt; x.status = "running"; audit(x, "START pressed", "started with " + displayNo(t) + " (same worker, Also start)"); if (t.startLoc) { x.startLoc = t.startLoc; audit(x, "Start location", "same as " + displayNo(t)); } });
       save();
     }, 200);
   }
@@ -16330,6 +16337,8 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
      and every other asset prefix are NOT hygiene heads and are never filled in. Cassette / filter / tube (mediaId) scanning is not part of this. */
   const HEAD_RE = /^(?:IESS|RESS|DP|FC|GS|IOM|[IRT])\d{1,5}[A-Z]?$/;
   const HEAD_ASSET = { CYC: "cyclone", IOM: "inhalable (IOM) head", FCH: "filter cassette head" };
+  const DP_KIT_REQUIRED = true;   /* John, 15 Dec 2026: a pumped diesel particulate (DP) sample needs BOTH an FC holder (Filter holder, FC###) and a GS-1 cyclone (Sample head, GS###) before START; field blanks are exempt */
+  const HEAD_LABEL = "Sample head: GS-1 cyclone (GS###) for diesel particulate", HOLDER_LABEL = "Filter holder (FC)";
   /* v48.31.0 head types (Equipment Bot, 15 Dec 2026): DP### = SKC 225-8 DPM cyclone (NOT 225-105); GS### = SKC GS-1 225-105; FC### = SKC 225-1 FC holder. R### / I### / IESS / RESS unchanged (no type text). */
   const HEAD_TYPES = [
     { re: /^DP\d/, kind: "cyclone", text: "SKC 225-8 diesel particulate cyclone" },
@@ -16345,6 +16354,43 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
       return isDp(t.contaminantId) || (Array.isArray(t.analyses) && t.analyses.some(a => a && isDp(a.code)));
     } catch (e) { return false; }
   }
+  /* the rule applies to pumped hygiene airborne DP samples (personal or static); not field blanks, passive badges, noise or AFM */
+  function dpApplies(t) { try { return !!t && DP_KIT_REQUIRED && isDpSample(t) && !trainIsFibre(t) && !(typeof isBlank === "function" && isBlank(t)) && !(typeof isPassive === "function" && isPassive(t)) && !(typeof isNoise === "function" && isNoise(t)); } catch (e) { return false; } }
+  function headGap(t) {
+    const id = norm(t.headId);
+    if (!id) return HEAD_LABEL;
+    if (/^GS\d/.test(id)) return "";
+    const ty = headType(id);
+    const why = /^DP\d/.test(id) ? id + " is a DP### cyclone (SKC 225-8), not a GS-1" : ty && ty.kind === "holder" ? id + " is an FC holder: put it in Filter holder (FC) and scan a GS-1 cyclone here" : id + " is not a GS-1 cyclone";
+    return "Sample head: GS-1 cyclone (GS###) needed for diesel particulate; " + why;
+  }
+  function holderGap(t) {
+    const id = norm(t.holderId);
+    if (!id) return HOLDER_LABEL;
+    return isHolderId(id) ? "" : "Filter holder (FC): " + id + " is not an FC holder (FC###)";
+  }
+  function dpKitGaps(t) { if (!dpApplies(t)) return []; return [headGap(t), holderGap(t)].filter(Boolean); }
+  function fieldOk(label, v) { v = norm(v); return label === HEAD_LABEL ? /^GS\d/.test(v) : label === HOLDER_LABEL ? isHolderId(v) : true; }
+  /* text for the pre-START checklist: the live gap (names the wrong code) when there is one, else the plain label */
+  function shown(t, label) { try { const pre = label === HEAD_LABEL ? "Sample head:" : label === HOLDER_LABEL ? "Filter holder (FC)" : ""; if (!pre) return label; return (startGaps(t) || []).find(g => g.indexOf(pre) === 0) || label; } catch (e) { return label; } }
+  /* a DP sample that is already running / ended without the kit (older app version): warning only, never blocks START / STOP / CoC */
+  function dpStartedGap(t) { try { if (!dpApplies(t) || !(t.startAt || t.status === "running" || t.status === "ended") || ["rejected", "fault", "void", "not_used"].indexOf(t.status) >= 0) return ""; const g = dpKitGaps(t); return g.length ? "Diesel particulate sample started without the required kit: " + g.join("; ") + ". An FC filter holder (FC###) and a GS-1 cyclone (GS###) are required before START; this is a warning only." : ""; } catch (e) { return ""; } }
+  if (typeof startGaps === "function") {
+    const _gapsDp = startGaps;
+    startGaps = function (t) {
+      const miss = _gapsDp.apply(this, arguments);
+      try {
+        if (Array.isArray(miss) && dpApplies(t)) {
+          const hg = headGap(t), fg = holderGap(t), i = miss.indexOf("Sample head");
+          if (i >= 0) miss.splice(i, 1);
+          const add = [hg, fg].filter(Boolean);
+          if (i >= 0) miss.splice.apply(miss, [i, 0].concat(add)); else add.forEach(g => miss.push(g));
+        }
+      } catch (e) { console.warn("gs1 dp kit gaps", e); }
+      return miss;
+    };
+  }
+  window.envssGs1 = { REQUIRED: DP_KIT_REQUIRED, HEAD_LABEL, HOLDER_LABEL, applies: dpApplies, gaps: dpKitGaps, fieldOk, shown, startedGap: dpStartedGap, headType };
   function trainIsFibre(t) { return typeof isFibreTrain === "function" && isFibreTrain(t); }
   function headLike(v) {
     const code = norm(v); if (!code) return false;
@@ -16732,7 +16778,7 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     if (input) input.value = r.id;
     saveQuiet();
     close();
-    try { if (typeof toast === "function") toast(what + " " + r.id + " saved" + (r.type && (isDpSample(t) || toHolder) ? " (" + r.type + ")" : "") + (r.loose ? " (not a usual head ID format)" : "")); } catch (e) {}
+    try { if (typeof toast === "function") toast(what + " " + r.id + " saved" + (r.type && (isDpSample(t) || toHolder) ? " (" + r.type + ")" : "") + (!toHolder && dpApplies(t) && !/^GS\d/.test(r.id) ? ". START needs a GS-1 cyclone (GS###) for diesel particulate" : "") + (r.loose ? " (not a usual head ID format)" : "")); } catch (e) {}
   }
   function openHead(t, input, field) { open({ head: { id: t.id, input, field: field || "head" } }); }
 
@@ -17067,15 +17113,16 @@ window.addEventListener("click", e => { if (typeof window.v4820LinkedStart === "
     const inp = document.getElementById("head"); if (!inp) return;
     const dp = isDpSample(t);
     if (!dp && !String(t.holderId || "").trim()) { if (old) old.remove(); return; }
-    if (old) return;
+    if (old) { const w = document.getElementById("holderStartedWarn"); if (w) { const m = dpStartedGap(t); w.textContent = m; w.style.display = m ? "" : "none"; } return; }
     const anchor = inp.closest(".scn-head-row") || inp.closest(".combo") || inp;
     anchor.insertAdjacentHTML("afterend", '<div id="holderBlock"><label for="holder">Filter holder (FC)</label><div class="row scn-field-row" style="gap:8px;align-items:center"><input id="holder" style="flex:1" value="' + E(t.holderId || "") + '" placeholder="FC001" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="btn mid" id="btnHolderScan" aria-label="Scan FC filter holder">Scan</button></div>'
-      + '<p class="help">Diesel particulate: the kit is an SKC 225-1 FC holder (FC###, here) with a GS-1 cyclone (GS###, SKC 225-105) in Sample head. DP### cyclones are SKC 225-8, a different type. Optional.</p></div>');
+      + '<p class="help" id="holderHelp">Required before START, together with a GS-1 cyclone in Sample head. Diesel particulate kit: SKC 225-1 FC holder (FC###, here) and GS-1 cyclone (GS###, SKC 225-105). DP### cyclones are SKC 225-8, a different type, and are not accepted for diesel particulate START.</p><div id="holderStartedWarn" class="pump-warn clash-warn" role="alert" style="' + (dpStartedGap(t) ? "" : "display:none") + '">' + E(dpStartedGap(t)) + '</div></div>');
     const hi = document.getElementById("holder"), hb = document.getElementById("btnHolderScan");
     const locked = !!t.endAt && !!String(t.holderId || "").trim();
     if (locked) { hi.readOnly = true; hb.disabled = true; hb.title = "Stopped sample: use Change an answer… first"; }
     hi.addEventListener("change", () => { const v = String(hi.value || "").trim().toUpperCase(); hi.value = v; if (t.holderId !== v) { t.holderId = v; t.updatedAt = nowIso(); saveQuiet(); } });
     hb.onclick = () => openHead(t, document.getElementById("holder") || hi, "holder");
+    try { hi.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}   /* the pre-START checklist (v40) painted before this box existed: repaint it so it gets its Needs answer tag */
   }
 
   function rowScanButton(id, label, anchor, onclick) {
