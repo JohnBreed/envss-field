@@ -49,7 +49,7 @@ for (const vp of vps) {
   await page.evaluate(() => { const t = db.trains.find(x => x.id === view.trainId); t.startFlow = "2.0"; render(); }); await sleep(200);
   check(L("D1 start flow 2.0 passes the step rule"), !(await page.evaluate(() => startGaps(db.trains.find(x => x.id === view.trainId)))).some(g => /0.5|1.0/.test(g)));
   await page.evaluate(() => { const set = (id, v) => { const i = document.getElementById(id); if (i) { i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); } };
-    set("cowlNo", "99901"); set("pump", "101597"); set("location", "North gate"); set("startFlow", "2.0"); }); await sleep(400);
+    set("cowlNo", "99901"); set("afmCase", "C050"); set("pump", "101597"); set("location", "North gate"); set("startFlow", "2.0"); }); await sleep(400);
   await page.evaluate(() => { const b = document.getElementById("btnStart"); if (b) b.click(); }); await sleep(800);
   for (let i = 0; i < 4; i++) { const more = await page.evaluate(() => { const b = Array.from(document.querySelectorAll("button")).find(x => x.offsetParent && /^(Press START anyway|START anyway|Start anyway|Yes, start|Continue|OK)$/i.test(x.textContent.trim())); if (b) { b.click(); return true; } return false; }); if (!more) break; await sleep(500); }
   if (process.env.DBG) console.log(await page.evaluate(() => ({ gaps: startGaps(db.trains.find(x => x.id === view.trainId)), btns: Array.from(document.querySelectorAll("button")).filter(x => x.offsetParent).map(x => x.id + ":" + x.textContent.trim().slice(0, 40)).slice(-15), modal: Array.from(document.querySelectorAll("[role=dialog],.modal,.sheet")).map(x => x.textContent.slice(0, 300)) })));
