@@ -1,0 +1,19 @@
+PASS  chromebook: running v48.32.0 (APP_VERSION, title, header)
+PASS  chromebook: exactly the five suites with 9 / 32 / 78 / 93 / 10 analytes
+PASS  chromebook: suite names
+PASS  chromebook: 'Carbon Tetrachloride (TCM)' kept exactly as the lab has it
+PASS  chromebook: aliases in brackets present (e.g. 'Methyl Ethyl Ketone (MEK)')
+PASS  chromebook: searching 'styrene' suggests the VOC suites that contain it
+PASS  chromebook: suite picker lists all five suites
+PASS  chromebook: no prices in the picker
+PASS  chromebook: VOC Air Suite 3 sub-menu shows its 78 analytes
+PASS  chromebook: tick Benzene, Toluene, Styrene, Hexane
+PASS  chromebook: sample 1 shows the suite and its ticked analytes in the app
+PASS  chromebook: searching 'alcohol' offers E29600 Alcohols - Full Suite
+PASS  chromebook: tick Methanol, Ethanol, Isopropyl Alcohol
+PASS  chromebook: suites stored in t.analyses, ticked analytes in t.labSuites
+PASS  chromebook: CoC (Form 302) columns are the suite names only
+PASS  chromebook: ticked analytes are NOT on the CoC
+PASS  chromebook: no page errors
+PASS  chromebook: no external requests beyond mocked Supabase and the existing CoC/font libraries
+ALL PASS
