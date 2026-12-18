@@ -106,14 +106,14 @@ async function run(vp) {
   await page.evaluate(() => document.getElementById("csTick").click()); await sleep(200);
   check(L("ticking 'I have checked the CoC' enables Send"), (await dis(page, "#csGo")) === false);
   await shot(page, "06-ready-to-send");
-  check(L("v48.28: the review screen shows Cc lab@envss.com.au next to the To line"), (await page.evaluate(() => (document.getElementById("csCc") || {}).textContent || "")) === "lab@envss.com.au");
+  check(L("v48.28: the review screen shows Cc lab@envss.com.au next to the To line"), (await page.evaluate(() => (document.getElementById("csCc") || {}).textContent || "")) === "lab@envss.com.au, perth@envirolab.com.au");   /* v48.32.2: Cc lab@ + perth@envirolab.com.au (John, 18 Dec 2026) */
   check(L("v48.28: the Cc line shows only lab@ (no Podio text)"), (await page.evaluate(() => !document.getElementById("csCcPodio"))));
   const nBefore = tbl(page, "envss_coc_sends").length;
   await page.evaluate(() => document.getElementById("csGo").click()); await sleep(1800);
   const sends = tbl(page, "envss_coc_sends");
   check(L("Send queues exactly one send row (mock; nothing emailed)"), nBefore === 0 && sends.length === 1, "rows=" + sends.length);
   const row = sends[0] || {};
-  check(L("v48.28: row Cc is exactly lab@envss.com.au (To stays the lab, reply-to lab@)"), row.cc_addr === "lab@envss.com.au" && row.to_addr === "ohlwa@mpl.com.au" && row.reply_to === "lab@envss.com.au", JSON.stringify([row.cc_addr, row.to_addr, row.reply_to]));
+  check(L("v48.28: row Cc is exactly lab@envss.com.au (To stays the lab, reply-to lab@)"), row.cc_addr === "lab@envss.com.au,perth@envirolab.com.au" && row.to_addr === "ohlwa@mpl.com.au" && row.reply_to === "lab@envss.com.au", JSON.stringify([row.cc_addr, row.to_addr, row.reply_to]));
   check(L("row: kind send, from fieldapp@ (v48.25.0), reply-to lab@, to ohlwa@mpl.com.au, queued, job + event, who + when"), row.kind === "send" && row.from_addr === "fieldapp@envss.com.au" && row.reply_to === "lab@envss.com.au" && row.to_addr === "ohlwa@mpl.com.au" && row.status === "queued" && row.job_number === "0019358" && row.event_code === "0019358-001" && /tester|field\.test|@/i.test(row.requested_by || "") && !!row.requested_at, JSON.stringify(row).slice(0, 400));
   check(L("row: collection day/time/location stored (office address default)"), row.collection && row.collection.date === TOMORROW && row.collection.from === "09:00" && row.collection.to === "12:00" && /Bermondsey/.test(row.collection.location), JSON.stringify(row.collection));
   check(L("row: CoC xlsx + PDF attached, files uploaded to field-exports under g/<job>/<event>/coc-send/"), (row.attachments || []).length === 2 && row.attachments.some(a => /\.xlsx$/.test(a.name)) && row.attachments.some(a => /\.pdf$/.test(a.name)) && page.mlog.filter(l => /^POST \/storage\/v1\/object\/field-exports\/g\/0019358\/0019358-001\/coc-send\//.test(l)).length >= 2, JSON.stringify(row.attachments) + " " + page.mlog.filter(l => /storage/.test(l)).join(" | "));
@@ -139,7 +139,7 @@ async function run(vp) {
   await page.evaluate(() => { db.events.find(x => x.id === "eC").podioItemId = "3403697215"; });
   await page.evaluate(() => window.cocSend.open("eC")); await sleep(1500);
   { const ccTxt = await page.evaluate(() => (document.getElementById("csCc") || {}).textContent || "");
-    check(L("v48.28: an event linked to a Podio event still shows only lab@ on the Cc line"), ccTxt === "lab@envss.com.au", ccTxt); }
+    check(L("v48.28: an event linked to a Podio event still shows only lab@ on the Cc line"), ccTxt === "lab@envss.com.au, perth@envirolab.com.au", ccTxt); }
   await page.evaluate(() => document.getElementById("csClose").click()); await sleep(300);
   await page.evaluate(() => { delete db.events.find(x => x.id === "eC").podioItemId; });
   await page.evaluate(() => openEvent("eC")); await sleep(400);
@@ -257,7 +257,7 @@ async function appFailureScenario(vp) {
   const a = al[0] || {};
   check(L("tech's flag + comment are at the TOP of the email and stored in tech_flag"), /^TECH FLAG: SOMETHING LOOKS WRONG/.test(a.body_text) && a.body_text.indexOf(msg) > 0 && a.body_text.indexOf(msg) < a.body_text.indexOf("JOB / EVENT") && a.tech_flag && a.tech_flag.comment === msg && a.tech_flag.raised === true && a.tech_flag.manual === false, (a.body_text || "").slice(0, 400));
   const bt = a.body_text || "";
-  check(L("error email has job, event, every sample, failing checks with values, app version, device, tech user, time"), /Job number: 0019358/.test(bt) && /Event: 0019358-001/.test(bt) && /C-101/.test(bt) && /C-BLANK/.test(bt) && /vol_mismatch/.test(bt) && /value=/.test(bt) && /App version: 48\.32\.1/.test(bt) && /Device \/ browser: Mozilla/.test(bt) && /Raised by: .*@/.test(bt) && /Time \(AWST\)/.test(bt) && /FAILING CHECKS/.test(bt) && /GENERATED SPREADSHEET ROWS/.test(bt), bt.slice(0, 1500));
+  check(L("error email has job, event, every sample, failing checks with values, app version, device, tech user, time"), /Job number: 0019358/.test(bt) && /Event: 0019358-001/.test(bt) && /C-101/.test(bt) && /C-BLANK/.test(bt) && /vol_mismatch/.test(bt) && /value=/.test(bt) && /App version: 48\.32\.2/.test(bt) && /Device \/ browser: Mozilla/.test(bt) && /Raised by: .*@/.test(bt) && /Time \(AWST\)/.test(bt) && /FAILING CHECKS/.test(bt) && /GENERATED SPREADSHEET ROWS/.test(bt), bt.slice(0, 1500));
   check(L("error email subject names the event and the failing check"), /CoC error report 0019358-001/.test(a.subject) && /vol_mismatch/.test(a.subject), a.subject);
   const names = (a.attachments || []).map(x => x.name);
   check(L("error email attaches the CoC PDF, the page image(s) and the spreadsheet"), names.some(n => /\.pdf$/.test(n)) && names.some(n => /_CoC_page1\.png$/.test(n)) && names.some(n => /\.xlsx$/.test(n)) && page.mlog.filter(l => /POST \/storage\/v1\/object\/field-exports\/.*coc-send\/al_/.test(l)).length >= 3, JSON.stringify(names));

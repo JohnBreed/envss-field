@@ -4,13 +4,13 @@
    the generated Form 302 drawn as a page (one drawing list for the PDF and the on-screen image), the lab email, the error-report email, CSV. */
 (function (root) {
   "use strict";
-  const VERSION = "48.25-coc2";   /* v48.25.0: sent From fieldapp@ (John t1120u); Reply-To and results stay lab@ */
+  const VERSION = "48.32.2-coc";   /* v48.32.2 (John, 18 Dec 2026 12:12 PM AWST): Cc lab@ + perth@envirolab.com.au.  v48.25.0: sent From fieldapp@ (John t1120u); Reply-To and results stay lab@ */
 
   /* ---------- config (public, non-secret). Override any key with window.ENVSS_CONFIG.cocSend ---------- */
   const DEFAULTS = {
     fromAddress: "fieldapp@envss.com.au",     /* v48.25.0: the ENVSS Field App address (a verified Gmail "Send as" on the worker account); was lab@ */
     labTo: "ohlwa@mpl.com.au",                /* Envirolab / MPL Perth OH */
-    labCc: ["lab@envss.com.au"],              /* v48.28 (John t1394u): the lab copy is also Cc'd to lab@ and nobody else. The table and the worker allow only this address; the tech's own address must never reach the lab */
+    labCc: ["lab@envss.com.au", "perth@envirolab.com.au"],   /* v48.32.2 (John, 18 Dec 2026 12:12 PM AWST): "Add Perth@envirolab.com.au as a Cc alongside lab@envss.com.au". v48.28 (John t1394u) Cc'd lab@ only. The table and the worker allow lab@ alone or exactly lab@,perth@envirolab.com.au on send rows; the tech's own address must never reach the lab */
     resultsTo: "lab@envss.com.au",            /* results and reports */
     invoiceTo: "accounts@envss.com.au",
     alertTo: "john@envss.com.au",             /* CoC error reports */

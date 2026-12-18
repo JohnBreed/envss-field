@@ -19,7 +19,7 @@ const ext = []; page.on("request", r => { const u = r.url(); if (!u.startsWith(u
 const dialogs = []; page.on("dialog", async d => { dialogs.push(d.type() + ": " + d.message()); await d.accept(); });
 await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(SESSION);
 await page.reload({ waitUntil: "networkidle0" }); await sleep(800);
-check("running v48.32.0 with rpd.js loaded (rpd.js module version stays 48.29.0)", await page.evaluate(() => APP_VERSION === "48.32.1" && !!window.ENVSS_RPD && ENVSS_RPD.version === "48.29.0" && document.title === "ENVSS Field v48.32.1"));
+check("running v48.32.0 with rpd.js loaded (rpd.js module version stays 48.29.0)", await page.evaluate(() => APP_VERSION === "48.32.2" && !!window.ENVSS_RPD && ENVSS_RPD.version === "48.29.0" && document.title === "ENVSS Field v48.32.2"));
 check("sw-field precaches rpd.js", fs.readFileSync(path.resolve("sw-field.js"), "utf8").indexOf('"rpd.js?v=" + VERSION') > 0);
 await page.evaluate(TODAY => {
   window.ENVSS_CONFIG.admins = ["field.test@envss.com.au"];

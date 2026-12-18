@@ -12,7 +12,7 @@ const store = {}; await page.setRequestInterception(true); mockSupabase(page, st
 await page.goto(url + "/field.html", { waitUntil: "domcontentloaded" }); await page.evaluate(SESSION);
 await page.reload({ waitUntil: "networkidle0" }); await sleep(2500);
 const info = await page.evaluate(() => ({ v: APP_VERSION, title: document.title, head: document.getElementById("appVersion").textContent, suites: LAB_SUITES.map(s => [s.code, s.name, s.analytes.length]), all: LAB_SUITES.flatMap(s => s.analytes) }));
-check("chromebook: running v48.32.0 (APP_VERSION, title, header)", info.v === "48.32.1" && info.title === "ENVSS Field v48.32.1" && info.head === "v48.32.1", JSON.stringify([info.v, info.title, info.head]));
+check("chromebook: running v48.32.0 (APP_VERSION, title, header)", info.v === "48.32.2" && info.title === "ENVSS Field v48.32.2" && info.head === "v48.32.2", JSON.stringify([info.v, info.title, info.head]));
 const want = { E29810: 9, E29820: 32, E29830: 78, E29840: 93, E29600: 10 };
 check("chromebook: exactly the five suites with 9 / 32 / 78 / 93 / 10 analytes", info.suites.length === 5 && info.suites.every(s => want[s[0]] === s[2]), JSON.stringify(info.suites));
 check("chromebook: suite names", JSON.stringify(info.suites.map(s => s[1])) === JSON.stringify(["VOC - Air Suite 1","VOC - Air Suite 2","VOC - Air Suite 3","VOC - Air Suite 4","Alcohols - Full Suite"]), JSON.stringify(info.suites.map(s => s[1])));

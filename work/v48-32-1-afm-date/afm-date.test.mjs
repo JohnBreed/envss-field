@@ -54,7 +54,7 @@ const ev = (fn, ...a) => page.evaluate(fn, ...a);
 const shot = n => page.screenshot({ path: path.join(shotDir, vp + "-" + n + ".png"), fullPage: true });
 
 const boot = await ev(() => ({ v: window.APP_VERSION || (document.getElementById("appVersion") || {}).textContent, today: new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Perth", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()) }));
-ok(vp + ": running v48.32.1", String(boot.v).replace(/^v/, "") === "48.32.1", boot.v);
+ok(vp + ": running v48.32.2", String(boot.v).replace(/^v/, "") === "48.32.2", boot.v);
 ok(vp + ": app today (AWST) matches test today " + today, boot.today === today, boot.today);
 ok(vp + ": fixture has Podio samples for the cloned event (blank + pumps)", smRows.length >= 2 && smRows.some(s => Number(s.fields["sample-number"]) === 0), String(smRows.length));
 

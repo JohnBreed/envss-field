@@ -10,7 +10,7 @@
  *  - AT MOST ONCE. A row is claimed (queued -> sending) with a conditional update before anything is sent. If a send succeeds but the
  *    "sent" update fails, the row stays "sending" and is never retried by itself (it goes "failed: check Sent mail" after 15 min).
  *  - Recipients are re-checked here as well as in the table: kind=send -> the lab only, kind=alert -> John only, kind=test -> fieldapp@ only,
- *    From fieldapp@ only. Cc: lab@ only, plus (v48.28, send rows) the Podio event item's Email-to-item address that the worker itself read. No Bcc.
+ *    From fieldapp@ only. Cc: lab@ alone or (v48.32.2) lab@ + perth@envirolab.com.au, plus (v48.28, send rows) the Podio event item's Email-to-item address that the worker itself read. No Bcc.
  *  - If fieldapp@ is not this account's address or a verified Send-as, Gmail would silently send From the account's own address.
  *    This worker checks first and refuses to send otherwise.
  *  - The Supabase key is the Script Property coc-worker (a dedicated, revocable secret API key). Never in the app, the logs or git.
@@ -21,8 +21,16 @@ var FROM_ADDR = "fieldapp@envss.com.au";   /* v48.25.0 (John t1120u); was lab@ *
 var FROM_NAME = "ENVSS Field App";
 var REPLY_TO = "lab@envss.com.au";          /* lab replies and receipts keep going to lab@ */
 var ALLOWED_TO = { send: "ohlwa@mpl.com.au", alert: "john@envss.com.au", test: "fieldapp@envss.com.au" };
-/* v48.28 (John t1394u, 14 Dec 2026): the CoC to the lab is also Cc'd to lab@. That is the ONLY Cc ever allowed (send rows only); alert and test rows never carry one. */
+/* v48.28 (John t1394u, 14 Dec 2026): the CoC to the lab is also Cc'd to lab@. Alert and test rows never carry a Cc. */
 var ALLOWED_CC = { send: "lab@envss.com.au" };
+/* v48.32.2 (John, 18 Dec 2026 12:12 PM AWST): "Add Perth@envirolab.com.au as a Cc alongside lab@envss.com.au".
+ * A send row's Cc may now be exactly lab@ alone (older app versions / queued rows), or exactly lab@,perth@envirolab.com.au (v48.32.2 app).
+ * Anything else, any other order, or any extra address is refused. The Podio event item address is still appended after this check. */
+var ALLOWED_CC_LISTS = { send: ["lab@envss.com.au", "lab@envss.com.au,perth@envirolab.com.au"] };
+function ccAllowed_(kind, cc) {
+  var list = ALLOWED_CC_LISTS[kind] || [];
+  return list.indexOf(String(cc).toLowerCase()) >= 0;
+}
 /* v48.28 (John t1395u, 14 Dec 2026 5:28 PM): the CoC email is also copied to the Podio EVENT item (HYG Assessment Events or AFM Event) through that item's
  * generic "Email to item" address, so the email and its attachments land on the event item as a comment. Just before sending, the worker finds the event's
  * Podio item and reads its generic address (GET /email/contact/item_comment_app/item/{item_id}, read only). The address is added to the Cc header next to lab@.
@@ -116,7 +124,7 @@ function sendOne_(row) {
   /* checks that cannot be fixed by retrying */
   if (String(row.from_addr).toLowerCase() !== FROM_ADDR) { failRow_(row, "from address is not " + FROM_ADDR); return "failed"; }
   if (String(row.to_addr).toLowerCase() !== ALLOWED_TO[row.kind]) { failRow_(row, "recipient not allowed for kind " + row.kind); return "failed"; }
-  if (row.cc_addr && String(row.cc_addr).toLowerCase() !== ALLOWED_CC[row.kind]) { failRow_(row, "cc is not allowed (only " + (ALLOWED_CC[row.kind] || "nobody") + " for kind " + row.kind + ")"); return "failed"; }
+  if (row.cc_addr && !ccAllowed_(row.kind, row.cc_addr)) { failRow_(row, "cc is not allowed (only " + ((ALLOWED_CC_LISTS[row.kind] || []).join(" or ") || "nobody") + " for kind " + row.kind + ")"); return "failed"; }   /* v48.32.2: lab@ alone or lab@ + perth@envirolab.com.au */
   var files, total = 0;
   try {
     files = (row.attachments || []).map(fetchFile_);
